@@ -1,0 +1,83 @@
+# Plan
+
+## model and version
+
+DeepSeek v4.1 Flash Free , OpenCode 2.4.2
+Re-run: fresh DeepSeek session (GLM-5.3-Flash Free if it becomes available)
+
+## Question
+
+Q1: Main question (the comparison): does the deck weighted by the past exams' mix score higher on an unseen exam than the unweighted deck? 
+
+Q2: Automation question (the reliability): can the agents do the hard part, labelling cards and exam items, as well as i do by hand?
+
+## Theory / Hypothesis
+
+> H1 : The mix of question types repeats across exams, so studying more of the common types pays off.
+
+> H2: "The labeller agrees with my hand labels at kappa ≥ 0.6."
+
+> Why it might not: the mix changes between years. The data report shows newer exams are split into smaller parts, and some topics aren't in the slides at all.
+
+## Data
+
+- Source: 25 slide decks (Fall 2025) and 6 finals with solutions.
+- Location: check data/README.md
+- Description: Unit = part-level exam item, 303 in total (source: results/data_report.md).
+
+## Tests
+
+T1) Rotation: 6 rounds. Each round, one exam is held out and the other 5 build the target mix. (Q1)
+T2) Two decks with the same total number of copies: one unweighted (2 copies per card) and one weighted by the target mix. With headline: Δ = E(weighted) − E(baseline) on the held-out exam, in percentage points. (H1)
+T2.b)Placebo: 100 random-mix decks with fixed seeds. (control on T2)
+T3)Hand labels: 200 items, picked at random with a fixed seed, labelled by me before seeing any model label. 120 exam items + 80 cards. Plus a separate set of 20–30 items for building the codebook, so i don't tune the codebook on the items i'll use to test it. (Q2)
+> what result would confirm or refute the hypothesis.
+T1) -> Refuted if mean held-out Δ ≤ 0 or Δ > 0 in fewer than 4 of 6 rounds.
+T2) -> The unweighted dec obtains the same results or even superior ones to the weighted one.  
+T2.b) -> Refuted if the weighted deck beats fewer than 95 of the 100 random decks.
+T3) -> Refuted if kappa < 0.4 against my hand labels.
+
+Note on Memory rule: p = 1 − (1 − r)^m, r = 0.6 basic / 0.3 advanced; sensitivity at 0.8/0.5 and 0.4/0.2.
+
+## Decision rule
+R1(T1 + T2) Supported if the mean held-out Δ > 0 pp and Δ > 0 in at least 4 of 6 rounds
+R2.b(T2.b) The weighted deck's mean Δ is above the 95th percentile of the 100 random decks, meaning it beats ≥ 95 of 100
+R2(T2) Δ has the same sign in at least 2 of the 3 memory settings (0.6/0.3, 0.8/0.5, 0.4/0.2)
+R3(T3) Pass: Cohen's kappa ≥ 0.6 and F1 ≥ 0.7, for type and difficulty separately. Partial: kappa 0.4–0.6, so model labels are used but Δ is also recomputed with my labels. Fail: kappa < 0.4, so my own labels replace the model's for exam items
+
+## Pipeline
+
+| Step | Script / agent | Purpose | Outputs |
+|---|---|---|---|
+| 01 | `src/01_convert.py` (done) | PDF → Markdown, red answers tagged | `data/derived/`, `results/conversion_summary.csv` |
+| 02 | `src/02_split_items.py` | Cut each exam into part-level items, with points, question text and answer text (handles side-by-side items and answers on the next page) | `data/derived/items.csv` (303 rows expected) |
+| A | Card writer (agent) | Cards from one lecture at a time, each with its slide number | `data/derived/cards.csv` |
+| B | Labeller (agent + label-items skill) | Type and difficulty for every card and exam item, with the words that justify the label | `data/derived/labels.csv` |
+| 03 | `src/03_validate.py` | Labels exist in the codebook, evidence appears word for word, row counts match | `results/validation_report.csv` |
+| C | Examiner (agent) | For each exam item: which cards cover it (full / partial / none) | `data/derived/coverage.csv` |
+| 04 | `src/04_target_mix.py` | Type × difficulty mix from the 5 building exams, per round | `results/target_mix.csv` |
+| 05 | `src/05_decks.py` | Unweighted deck, weighted deck, 100 random-mix decks (fixed seeds) | `results/decks/` |
+| 06 | `src/06_score.py` | Expected score on the held-out exam, Δ, placebo percentile, 3 memory settings | `results/scores.csv` |
+| 07 | `src/07_agreement.py` | Kappa and F1, model labels vs my hand labels | `results/agreement.csv` |
+| 08 | `src/08_recompute.py` | Headline Δ recomputed without the agent's code | `results/headline_check.csv` |
+
+Design principle: course-specific settings live in one config file; the full pipeline runs from one command.
+
+## Interpretation Plan
+
+- R1 and R2.b both met → the exam mix helps, inside this memory model. Report Δ with its spread over the 6 rounds.
+- R1 met but R2.b not → the weighted deck is better, but no better than a random reshuffle. The gain comes from moving copies around, not from the exam mix.
+- Mean Δ ≈ 0 or < 0 → weighting does not help here. Check whether the exam mix changes a lot between years (data report: newer exams are split into smaller parts).
+- R2 fails → the answer depends on how fast students are assumed to learn; report it as such.
+- R3 pass → the labelling step can be automated. Partial → usable, but the headline is also shown with my labels. Fail → the agent cannot replace a human for this step.
+- In every case: this is a simulated expected score, not real students. No claim about how people actually learn.
+
+## Scope choices (fixed before the first run)
+
+- Unit = part-level exam item (303). Question headers and the Honor Code are not items.
+- Items that need a figure or table: kept; results reported with and without them.
+- Exam topics not in the Fall 2025 slides (k-medians, bagging, the climate guest lecture): no deck can cover them; reported separately as a ceiling.
+- Raw files are never renamed or edited.
+- Card budget: the card writer chooses the number of cards per lecture (between 5 and 30) and logs its reason; the numbers from run 1 are frozen for all later runs.
+- Two modes: rotation (build from 5 exams, test on the 6th) is only for measuring; the final deck for actual use is built from all 6 exams.
+- Optional, if time allows: agent learners (closed book, citing card IDs) as a usability check; and one sealed, unseen exam (e.g. Spring 2026 final), used once at the end after all choices are frozen.
