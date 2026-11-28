@@ -1,0 +1,56 @@
+# Data
+
+## Source
+
+- UC Berkeley Data 100 (Fall 2025). Slides from https://ds100.org/fa25/, past exams from https://ds100.org/fa25/resources/. Downloaded by hand on 11/16/2026.
+- Files kept exactly as downloaded, with their original names, in `data/raw/data100/`. Never edited or renamed.
+
+## Raw files (`data/raw/data100/`)
+
+- `slides/`: 25 lecture PDFs, Fall 2025 (Lec 01 to Lec 25).
+- `exams/`: 6 finals with their solutions (Sp23, Fa23, Sp24, Fa24, Sp25, Fa25), 12 PDFs.
+- `sources_hashes.csv`: SHA-256 fingerprint of each of the 37 PDFs. Made with PowerShell `Get-FileHash`. In this file the en dash in the names of Lec 07 and Lec 08 shows as "?" (PowerShell encoding); the hashes themselves are correct.
+
+## Derived files (`data/derived/`)
+
+- `slides/*.md`, `exams/*.md`: one Markdown file per PDF, made by `src/01_convert.py`. Markers: `## slide N` / `## page N` = PDF page N; `[ANSWER] ... [/ANSWER]` = text printed in red in the solution keys (the correct option or value).
+- `items.csv`: 303 part-level exam items, made by `src/02_split_items.py`. One row per part label with a point tag, e.g. `(b) [2 Pts]`.
+- `dev_items.csv`: 30 items (seed 42) used to draft the codebook.
+- `hand_labels_exam.csv`: 120 other items (seed 43) for my hand labels.
+
+## Format of the exams
+
+- Points are written as `[n Pts]` next to each part; they add up to each exam's stated total.
+- Multiple-choice and True/False answers are marked in red in the solutions; open answers follow "Solution:".
+
+## Known problems
+
+- Tables, plots, screenshots and code output are images: lost as text.
+- Math is partly garbled (subscripts on the next line, `(cid:N)` codes for symbols such as Σ and √).
+- Side-by-side sub-questions are merged on one line (8 fa24 items share an answer block).
+- 4 fa24 items have no answer text (combined solution box).
+- Slides are from Fall 2025, exams from 2023 to 2025: some exam topics are not in the slides (k-medians, bagging, a climate guest lecture).
+
+## Ontology (what the agents work with)
+
+Questions the agents must answer: which cards does each lecture give; what type and difficulty is each card and exam item; which cards cover each exam item.
+
+Things
+- Lecture: one slide deck (25).
+- Slide: one page of a lecture.
+- Exam: one final (6), with question paper and solution key.
+- Item: one scored part of an exam question (303).
+- Card: one flashcard (front = question, back = answer), written from one lecture.
+- Label: type (recall / compute / code / other-unclear), difficulty (basic / advanced), needs_figure (yes / no), as defined in `codebook.md`.
+
+Links
+- Each item belongs to one exam and one question, and has points.
+- Each card comes from one lecture and cites at least one slide number.
+- Each item and each card has one label.
+- Coverage links an exam item to cards: full, partial or none.
+
+Rules
+- Raw files are never changed.
+- Points of an exam's items add up to its stated total (minus the Honor Code point).
+- Labels come only from `codebook.md`; anything else is an error.
+- Every number in a write-up comes from a file in `results/`.
