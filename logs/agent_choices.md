@@ -23,6 +23,7 @@
 ### After run
 
 Layout and naming
+
 1. Output folders are exactly data/derived/slides/ and data/derived/exams/.
 2. Each output keeps the exact original stem plus .md, preserving brackets, en dashes and the space before the extension in SQL II .pdf.
 3. Exam pages are tagged ## page N; slides use ## slide N.
@@ -99,3 +100,24 @@ Added on my request: shared_block column (yes/no); answer_source = tag_glyph_onl
 20. Combined "Solution:" blocks are not split across subparts, so 4 fa24 items have no answer text (fa24_q3_e_i, fa24_q3_e_ii, fa24_q5_c_i, fa24_q5_d_i).
 21. Both scripts are deterministic: rerunning them gave identical SHA-256 hashes for all three outputs.
 22. Wrote entries 4 and 5 into mistakes.md on its own initiative.
+
+## 02c_sample_check — 11/29/2026, DeepSeek V4.1 Flash Free
+
+### Questions the agent asked before running (my answers)
+
+- Flat draw or one stratified by exam? → Flat, seed 44 (sp24 gets 0 items).
+- Log its choices in agent_choices.md itself? → No, chat list only.
+- Update plan.md and data/README.md? → Both, with my wording of the purpose.
+
+### After run
+
+1. random.Random(44).sample() on the sorted item_id list, same method as 02b.
+2. Output rows in items.csv order, not draw order.
+3. points copied verbatim as text; question_text and answer_text untouched.
+4. Empty label columns are "" (not NaN).
+5. Hard assert instead of 02b's collect-then-exit; all checks run before the write, so a failure leaves no file.
+6. Extra asserts: 303 unique ids, dev and hand disjoint and inside items.csv, remaining exactly 153, 20 unique ids, no overlap with dev or hand.
+7. UTF-8 with BOM, \n line endings; no timestamp, no CLI arguments, paths anchored to the repo root.
+8. Existing check_items.csv overwritten, never deleted; no model calls.
+9. plan.md: one new pipeline row (02c); data/README.md: one new line under Derived files. Both use my sentence verbatim.
+10. Result: 20 items (fa23 2, fa24 5, fa25 3, sp23 5, sp25 5, sp24 0), 29.5 points; identical SHA-256 on rerun.

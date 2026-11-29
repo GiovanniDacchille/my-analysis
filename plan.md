@@ -51,6 +51,7 @@ R3(T3) Pass: Cohen's kappa ≥ 0.6 and F1 ≥ 0.7, for type and difficulty separ
 |---|---|---|---|
 | 01 | `src/01_convert.py` (done) | PDF → Markdown, red answers tagged | `data/derived/`, `results/conversion_summary.csv` |
 | 02 | `src/02_split_items.py` | Cut each exam into part-level items, with points, question text and answer text (handles side-by-side items and answers on the next page) | `data/derived/items.csv` (303 rows expected) |
+| 02c | `src/02c_sample_check.py` | Draw 20 items (seed 44) from the 153 in neither sample — the codebook check set: I label these 20 blind with codebook v0, the model labels the same 20, we compare the disagreements, fix the codebook and freeze v1. | `data/derived/check_items.csv` |
 | A | Card writer (agent) | Cards from one lecture at a time, each with its slide number | `data/derived/cards.csv` |
 | B | Labeller (agent + label-items skill) | Type and difficulty for every card and exam item, with the words that justify the label | `data/derived/labels.csv` |
 | 03 | `src/03_validate.py` | Labels exist in the codebook, evidence appears word for word, row counts match | `results/validation_report.csv` |

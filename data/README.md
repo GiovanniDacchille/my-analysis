@@ -17,6 +17,7 @@
 - `items.csv`: 303 part-level exam items, made by `src/02_split_items.py`. One row per part label with a point tag, e.g. `(b) [2 Pts]`.
 - `dev_items.csv`: 30 items (seed 42) used to draft the codebook.
 - `hand_labels_exam.csv`: 120 other items (seed 43) for my hand labels.
+- `check_items.csv`: 20 items (seed 44), made by `src/02c_sample_check.py`, drawn from the 153 items in neither of the two samples above. Codebook check set: I label these 20 blind with codebook v0, the model labels the same 20, we compare the disagreements, fix the codebook and freeze v1.
 
 ## Format of the exams
 
