@@ -115,6 +115,8 @@ and you write nothing except the two files named below.
   `(cid:N)`, broken math), skip it. Do not repair it and do not guess. Never fill
   a gap from memory.
 - Keep symbols and code exactly as they appear in the file, including broken ones.
+- Every front and every back must stand alone. Never refer to "the slide", "the
+  lecture" or "the deck"; state the fact directly.
 
 ## Skip
 
