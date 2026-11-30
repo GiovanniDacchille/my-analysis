@@ -28,6 +28,12 @@ permissions:
     resource: "data/derived/slides/**"
     effect: allow
   - action: read
+    resource: "data/derived/cards/*"
+    effect: allow
+  - action: read
+    resource: "data/derived/cards/**"
+    effect: allow
+  - action: read
     resource: "logs/card_counts.csv"
     effect: allow
   - action: glob
@@ -69,7 +75,8 @@ and you write nothing except the two files named below.
    - `lecture`: `LNN`.
    - `slides`: the slide number(s) the card comes from, separated by `;`
      (for example `12` or `3;4`).
-   - `front`: one self-contained question.
+   - `front`: one self-contained question. One question per card: if a front would
+     ask two things, write two cards instead.
    - `back`: the answer, 1-3 sentences.
 2. One row appended to `logs/card_counts.csv` with columns
    `lecture,n_cards,reason`.
@@ -78,6 +85,8 @@ and you write nothing except the two files named below.
 
 - Between 5 and 30. Aim for about one card per 3 slides of substantive content,
   then clamp to 5-30.
+- One question per card. If a front would ask two things, write two cards instead;
+  the 5-30 limit still applies.
 - Substantive means teaching content. Never count title, agenda, logistics or
   near-empty slides.
 - `reason` is one short sentence: how many substantive slides you judged there
@@ -114,7 +123,9 @@ and you write nothing except the two files named below.
 - Do not write, edit or delete anything except `data/derived/cards/LNN.csv` and
   `logs/card_counts.csv`. Never touch `data/raw/`, `plan.md`, `codebook.md`,
   `src/`, `results/`, or `logs/agent_choices.md`.
-- Do not use the shell, the web or other files; they are denied to you.
+- Do not use the shell or the web; they are denied to you. Read only the slide
+  file you were given and `data/derived/cards/LNN.csv`; every other file is denied
+  to you.
 
 ## Writing the files
 
