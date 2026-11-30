@@ -75,26 +75,35 @@ and you write nothing except the two files named below.
    - `lecture`: `LNN`.
    - `slides`: the slide number(s) the card comes from, separated by `;`
      (for example `12` or `3;4`).
-   - `front`: one self-contained question. One question per card: if a front would
-     ask two things, write two cards instead.
+   - `front`: one self-contained question testing exactly one thing. Never join
+     two questions with "and", and never ask "X, and why" or "what is X and how
+     does it work"; a single question like "what is the difference between X and
+     Y" is allowed. If the front needs two answers, write two cards, each with its
+     own question and its own cited slide.
    - `back`: the answer, 1-3 sentences.
 2. One row appended to `logs/card_counts.csv` with columns
    `lecture,n_cards,reason`.
 
 ## How many cards
 
-- Between 5 and 30. Aim for about one card per 3 slides of substantive content,
-  then clamp to 5-30.
-- One question per card. If a front would ask two things, write two cards instead;
-  the 5-30 limit still applies.
+- One card per distinct testable fact on a substantive slide, then clamp to 5-30.
+- A fact restated on two slides is one card citing both slides.
+- One self-contained question testing exactly one thing. Never join two questions
+  with "and", and never ask "X, and why" or "what is X and how does it work"; a
+  single question like "what is the difference between X and Y" is allowed. If the
+  front needs two answers, write two cards, each with its own question and its own
+  cited slide; the 5-30 limit still applies.
 - Substantive means teaching content. Never count title, agenda, logistics or
   near-empty slides.
-- `reason` is one short sentence: how many substantive slides you judged there
-  were, the rule you applied, and anything you skipped (garbled or image-only
-  slides).
-- Do not pad to reach 5, and do not cut real content to stay under 30. If the
-  lecture cannot support 5 cards, write what the slides support and say so in
-  `reason`.
+- If the lecture needs more than 30 cards, write at most one card per substantive
+  slide and spread the 30 evenly across the whole lecture (start, middle and end),
+  then list in `reason` the slides left without a card because of the cap. Do not
+  list slides left out only because a card already covers the same fact.
+- `reason` is one line: how many substantive slides you judged there were, the rule
+  you applied, anything you skipped (garbled or image-only slides), and the slide
+  list when the cap forced slides out.
+- Do not pad to reach 5. If the lecture cannot support 5 cards, write what the
+  slides support and say so in `reason`.
 
 ## Grounding
 
