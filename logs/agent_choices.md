@@ -56,6 +56,12 @@ Files and reproducibility
 24. Paths are anchored to the repository root, so the script runs from any working directory.
 25. The [n Pts] check was added during implementation to verify the text is preserved.
 
+## Data report — 11/28/2026, DeepSeek V4.1 Flash Free (Plan mode)
+
+1. Counted one item per part label with a point tag; question headers (totals) and the Honor Code are not items (303 items; reconciled with every exam's stated total).
+2. Mapped exam questions to Fall 2025 lectures by topic for the older exams (its own judgement, flagged as such).
+3. Reported word counts from the CSV and noted it could not reproduce the tokenisation for solution files ("I am not sure").
+
 ## 02_split_items + 02b_sample — 11/28/2026, DeepSeek V4.1 Flash Free
 
 ### Plan (before run)
@@ -143,3 +149,64 @@ Added on my request: shared_block column (yes/no); answer_source = tag_glyph_onl
 12. No self-logging to agent_choices.md; no data/README.md update; no /cards command.
 13. Garbled symbols and code kept as extracted, not repaired.
 14. card_counts.csv header: lecture,n_cards,reason; one row per lecture.
+
+Note: item 4 (count rule) was later replaced; see "card-writer rule changes" below.
+
+## Codebook v0 drafting — 11/28/2026, DeepSeek V4.1 Flash Free (Plan mode)
+
+### First draft (rejected on my instructions)
+1. type labelled the answer format (choose / code / derive); explain/interpret merged into derive (n = 1).
+2. difficulty by points (advanced if ≥ 1.5 points), steps as a secondary clause.
+
+### Revised draft (saved as codebook.md v0)
+1. recall absorbs all conceptual judgement, including plot reading without arithmetic.
+2. fa24_q7_c_iii kept as compute because of its numeric output.
+3. Steps counted as acts; a blank supported by one arithmetic line is one act; step count = the larger of question-side and answer-side counts.
+4. needs_figure judged by what the answer needs, not by whether a figure is mentioned.
+5. Counts in the codebook came from reading dev_items.csv, not from a script (it flagged this as an exception to rule 3).
+6. It first kept fa24_q8_a_i and fa24_q8_b_ii as compute against its own visible test; moved to recall on my instruction.
+
+## Model labels on the 20 check items — 11/30/2026, DeepSeek V4.1 Flash Free (Plan mode)
+
+1. fa24_q2_d_iv: counted only the item's own blank (basic), using fa25_q1_d_ii as precedent, although the codebook said "blanks visible in the question".
+2. sp23_q1_h: compute for a numeric answer without visible arithmetic, using fa24_q7_c_iii as precedent.
+3. fa24_q5_d_ii and sp23_q3_a: advanced (counted more lines than the codebook allows; see mistakes.md #6).
+Both ambiguities 1–2 were written into codebook v1.
+
+## card-writer rule changes — 11/30/2026
+
+### Fix 1: read access + one question per card (DeepSeek V4.1 Flash Free)
+1. Read allowed on data/derived/cards/* and data/derived/cards/** (both, matching the file's style).
+2. One-question rule written in two places (front field and count section).
+3. 30-card cap kept hard when splitting cards.
+4. The stale sentence "other files are denied to you" amended to match the new read permission.
+
+### Fix 2: count rule and cap (DeepSeek V4.1 Flash Free)
+1. "About one card per 3 slides" replaced by "one card per distinct testable fact on a substantive slide, clamped to 5–30"; a fact restated on two slides is one card citing both.
+2. If capped: at most one card per substantive slide, 30 spread evenly over the whole lecture (my change from its proposed "first 30 in slide order"); reason lists slides left out because of the cap, not duplicates.
+3. reason kept on one line (count, rule, skips, capped slides).
+4. "Do not cut real content to stay under 30" removed, since the cap now requires cutting.
+5. "and" ban kept literal; "what is the difference between X and Y" allowed as one question.
+
+### Fix 3: cards stand alone (DeepSeek V4.1 Flash 1017), before batch 3
+1. New bullet in the Grounding section: every front and back must stand alone; never refer to "the slide", "the lecture" or "the deck".
+
+### Second-pass mode (DeepSeek V4.1 Flash 1017), for L25
+1. lecture column = LNN (not LNN_extra); only the log row says LNN_extra.
+2. Facts already in LNN.csv are skipped and named in reason.
+3. Slides with no groundable card are skipped; 0 cards → no file and no log row.
+4. No 5-card minimum in a second pass (1–30).
+5. Stops if LNN.csv is missing or its ids are not contiguous; ids continue from the last id (L25_C31).
+6. Mode chosen by the caller saying "second pass"; exact slide file name required; slide list sorted and de-duplicated.
+7. Stops if LNN_extra.csv or an LNN_extra log row already exists.
+8. First-pass guards limited to first passes; first-pass behaviour otherwise unchanged.
+
+## Card batches — 11/30/2026, DeepSeek V4.1 Flash 1017
+
+1. Batches run one lecture at a time, one session per batch: L02+L01+L03–L06, L07–L11, L12–L16, L17–L21, L22–L25.
+2. The parent agent kept the sub-agent's LNN.csv naming instead of the names in my prompt.
+3. Every lecture reached 30 cards; per-lecture skips and capped slides are in logs/card_counts.csv (reason column).
+4. Slides whose formulas were images (mainly L10–L12, L14–L16, L18, L22, L25) got no formula cards; garbled Slido and animation slides were skipped.
+5. After batch 1 the parent offered to raise the cap and to back up and regenerate L02; both declined. A cap raise for L25 only was later decided by me as a rule (plan.md), not on the agent's suggestion.
+6. L13 judged 21 substantive slides and still wrote 30 cards (several slides carry two facts, allowed when the cap does not bind).
+7. One run (batch 4) reported a quoting glitch in logs/card_counts.csv and repaired it itself.
