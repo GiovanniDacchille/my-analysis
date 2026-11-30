@@ -1,4 +1,4 @@
-# Codebook v0 (draft) — 11/28/2026, drafted by DeepSeek V4.1 Flash Free from data/derived/dev_items.csv (30 items), revised once on my instructions
+# Codebook v1 (frozen) — 11/30/2026. v0 drafted by DeepSeek V4.1 Flash Free from data/derived/dev_items.csv (30 items) on 11/28/2026; v1 adds three clarifications after the blind check on data/derived/check_items.csv (20 items). See "Changes from v0" at the end.
 
 Labels for Data 100 exam items and flashcards. Two dimensions: `type` (what the student must do) and `difficulty` (how many steps the answer takes). Every definition is written so that someone who does not know the course can apply it from the question and answer text alone.
 
@@ -44,6 +44,8 @@ All three working labels clear the ≥5 floor; `other/unclear` stays despite n=0
 - Numbers are visible in the question but the answer key shows no work: `fa24_q8_a_i` and `fa24_q8_b_ii` (coordinates and centres given, key is just a label). Under the strict test these are `recall`. The distance work behind them is real, but nothing is shown, and a label has to be readable from the text.
 - A formula is visible as context but nothing is combined in the answer: `fa24_q3_f`, `fa24_q3_h`, `sp25_q2_c_i`. Labelled `recall`.
 - A numeric result with no arithmetic: `fa24_q7_c_iii` ("reconstruction loss is 0"). Labelled `compute` because the test admits "a numeric result".
+
+> **Numeric answers (v1):** an answer that is a number counts as `compute` even when no arithmetic is written out (e.g. `sp23_q1_h`, "the minimum number of columns to remove is 2").
 
 **Positive:** `sp23_q7_c` — "Compute the variance of B, Var(B)." The solution writes Var(aX + b) = a²Var(X), then 0.25(225 + 300) = 131.25: the symbols and the numbers are on the page.
 
@@ -91,6 +93,10 @@ All three working labels clear the ≥5 floor; `other/unclear` stays despite n=0
 > **Count only steps you can see:** blanks and statements in the question, lines in the answer/solution. Never count work you assume happens in someone's head.
 
 **Counting procedure.** Count the blanks, the True/False lines or checkboxes, and the numbered sub-parts that each carry their own answer — all visible in the question. Separately count the lines of algebra or arithmetic in the answer or solution. The step count is the larger of the two numbers, so that a blank filled by one line of algebra is one act, not two.
+
+> **This item only (v1):** count only this item's own blanks, statements and answer lines. Blanks of other sub-parts printed in the same code block do not count (e.g. `fa24_q2_d_iv` fills blank (iv) only: 1 step). If the answer text also contains the solution of another sub-part, ignore those lines (e.g. `fa24_q5_d_ii`: only the lines under "Subpart (ii)" count).
+>
+> **Never add the two counts (v1):** take the larger one. `sp23_q3_a` has 2 answers (θ0, θ1) and 2 answer lines → 2 steps → `basic`.
 
 **Split on the 30: 9 advanced (30%), 21 basic (70%).**
 
@@ -166,6 +172,8 @@ A multiple-choice item converted to a card keeps the label it had as an item: st
 
 `needs_figure` rule: `yes` only if the graded answer cannot be produced from the item's text alone — it depends on a plot, diagram, or table image. Mentioning a figure is not enough. Still 5 items: the PCA scatterplots (`sp24_q9_a`), the KDE bandwidth plots (`fa24_q1_c_ii`), and the three PCA-output questions (`fa24_q7_c_i`, `_ii`, `_iii`). Items that say "shown below" but are answerable from prose stay `no`.
 
+> **Cues for `yes` (v1):** label `yes` when the question says "based on the plot / figure / graph" (e.g. `sp25_q3_c`), or when the answer needs something that only appears in a missing table or figure, such as column names or values read off a plot (e.g. `fa23_q1_b`: the primary key is a column name, and the columns are only in the missing table).
+
 ---
 
 ## 5. Choices made
@@ -201,3 +209,27 @@ fa25_q1_d_ii, code, basic, no, "Fill in the blank below" / "SELECT ____(i)____ F
 ```
 
 Anything you cannot defend from question plus answer alone goes to `other/unclear` with the reason in `evidence`, never to a best guess.
+
+---
+
+## 7. Changes from v0 (blind check, 11/30/2026)
+
+Check set: 20 items (`data/derived/check_items.csv`, seed 44), labelled by me blind with v0 (`check_items_me.csv`, committed before the model ran), then by DeepSeek V4.1 Flash Free with v0 in Plan mode (`check_labels_model.csv`).
+
+| dimension | agreement | Cohen's kappa |
+|---|---|---|
+| type | 20/20 | 1.00 |
+| difficulty | 18/20 | 0.79 |
+| needs_figure | 18/20 | −0.05 (only 1 `yes` each, so kappa is not informative) |
+
+Computed by Claude (checking assistant) for this check; to be recomputed by `src/07_agreement.py`.
+
+Disagreements and their cause:
+- `fa24_q5_d_ii` (me basic, model advanced): the answer text also holds the solution of sub-part (i); the model counted those lines. → rule "This item only".
+- `sp23_q3_a` (me basic, model advanced): the model added the answer count and the line count. → rule "Never add the two counts".
+- `fa23_q1_b` (me yes, model no): the answer is a column name that only appears in the missing table. → cues for `yes`.
+- `sp25_q3_c` (me no, model yes): the question says "Based on the plot"; my label was wrong. → cues for `yes`.
+
+Ambiguities the model flagged where we agreed, now written down: blanks of other sub-parts in a shared code block (`fa24_q2_d_iv`); a numeric answer without visible arithmetic (`sp23_q1_h`).
+
+The labels of the 30 dev items in section 4 are unchanged by these clarifications.
