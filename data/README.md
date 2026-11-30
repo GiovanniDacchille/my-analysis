@@ -18,6 +18,7 @@
 - `dev_items.csv`: 30 items (seed 42) used to draft the codebook.
 - `hand_labels_exam.csv`: 120 other items (seed 43) for my hand labels.
 - `check_items.csv`: 20 items (seed 44), made by `src/02c_sample_check.py`, drawn from the 153 items in neither of the two samples above. Codebook check set: I label these 20 blind with codebook v0, the model labels the same 20, we compare the disagreements, fix the codebook and freeze v1.
+- `hand_labels_cards.csv`: 80 cards (seed 45), made by `src/03b_sample_cards.py`, drawn flat from all 779 in `cards.csv` (no per-lecture quota, so L07 gets 0). The card half of the 200-item hand-label set: I fill in `type`, `difficulty` and `needs_figure` blind with codebook v1, the model labels the same 80, and `src/07_agreement.py` compares the two.
 
 ## Format of the exams
 
