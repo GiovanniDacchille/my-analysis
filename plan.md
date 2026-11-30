@@ -1,10 +1,17 @@
 # Plan
 
-## model and version
+## Model and version
 
-DeepSeek v4.1 Flash Free , OpenCode 2.4.2
-Re-run: fresh DeepSeek session (GLM-5.3-Flash Free if it becomes available)
+OpenCode 2.4.2.
 
+Used so far (11/27–11/30/2026): DeepSeek V4.1 Flash Free, for 01_convert, the data report, 02/02b/02c scripts, codebook v0–v1, the model labels on the 20 check items, and the card-writer tests on L02.
+
+Model per stage from 11/30/2026 (one model per stage; switches only between stages):
+- Card writer: DeepSeek V4.1 Flash 1017 ; reason: token shortages.
+- Labeller, examiner: to be decided at the start of each stage.
+- Script writing: DeepSeek V4.1 Flash Free.
+
+Re-run: fresh session, same model as run 1 for each stage.
 ## Question
 
 Q1: Main question (the comparison): does the deck weighted by the past exams' mix score higher on an unseen exam than the unweighted deck? 
