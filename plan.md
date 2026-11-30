@@ -91,3 +91,5 @@ Design principle: course-specific settings live in one config file; the full pip
 - Card budget: the card writer chooses the number of cards per lecture (between 5 and 30) and logs its reason; the numbers from run 1 are frozen for all later runs.
 - Two modes: rotation (build from 5 exams, test on the 6th) is only for measuring; the final deck for actual use is built from all 6 exams.
 - Optional, if time allows: agent learners (closed book, citing card IDs) as a usability check; and one sealed, unseen exam (e.g. Spring 2026 final), used once at the end after all choices are frozen.
+
+- Change (11/30/2026, after card writing, before any labels or scores): lectures where the 30-card cap left more than 20 substantive slides without a card get a second pass on those slides only (up to 30 extra cards). This applies to L25 (PCA, 134 slides, 27 slides uncarded). Reason: equal caps underrepresent very long lectures.
