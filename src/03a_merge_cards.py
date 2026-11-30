@@ -10,6 +10,9 @@ Reads (never modified)
 data/derived/cards/*.csv
     One file per lecture (LNN.csv), plus optional second-pass files
     (LNN_extra.csv).  Required columns: card_id, lecture, slides, front, back.
+    Every raw row, header included, must have exactly those 5 fields, counted
+    with csv.reader; a row with more or fewer is a hard error naming the
+    card_id and the field count.
 logs/card_counts.csv
     The card writer's row count per file, keyed by file stem.
 data/derived/slides/*.md
@@ -163,6 +166,32 @@ def count_warnings(front: str, back: str) -> dict[str, int]:
     return counts
 
 
+def check_field_counts(path: Path) -> list[str]:
+    """Return one message per raw row whose field count is not len(REQUIRED_FIELDS).
+
+    Counts fields with csv.reader, which keeps every field.  csv.DictReader
+    hides a row with extra fields (they land under the None key) and skips a
+    blank line, so this cannot be checked on the dict rows.
+    """
+    expected = len(REQUIRED_FIELDS)
+    messages: list[str] = []
+    with path.open(newline="", encoding="utf-8-sig") as handle:
+        reader = csv.reader(handle)
+        for row in reader:
+            if len(row) == expected:
+                continue
+            if reader.line_num == 1:
+                label = "header row"
+            else:
+                card_id = row[0].strip() if row else ""
+                label = f"card {card_id!r}" if card_id else "row with no card_id"
+            messages.append(
+                f"{path.name} line {reader.line_num}: {label} has "
+                f"{len(row)} field(s), expected {expected}"
+            )
+    return messages
+
+
 def main() -> int:
     errors: list[str] = []
     files = sorted(CARDS_DIR.glob("*.csv"), key=file_sort_key)
@@ -201,6 +230,10 @@ def main() -> int:
         rule_version = rule_version_for(lecture, is_extra)
 
         try:
+            field_errors = check_field_counts(path)
+            if field_errors:
+                errors.extend(field_errors)
+                continue
             with path.open(newline="", encoding="utf-8-sig") as handle:
                 reader = csv.DictReader(handle)
                 fieldnames = reader.fieldnames
@@ -426,6 +459,10 @@ def main() -> int:
             f"({row['pass']} pass, rule {row['rule_version']})"
         )
     print()
+    print(
+        f"Field count: all {total} data rows in {len(files)} card files "
+        f"have exactly {len(REQUIRED_FIELDS)} fields."
+    )
     print(
         f"Merged {len(per_file)} files -> {total} cards: "
         f"first pass {first_total}, second pass {second_total}; "
