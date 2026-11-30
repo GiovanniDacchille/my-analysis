@@ -210,3 +210,30 @@ Both ambiguities 1–2 were written into codebook v1.
 5. After batch 1 the parent offered to raise the cap and to back up and regenerate L02; both declined. A cap raise for L25 only was later decided by me as a rule (plan.md), not on the agent's suggestion.
 6. L13 judged 21 substantive slides and still wrote 30 cards (several slides carry two facts, allowed when the cap does not bind).
 7. One run (batch 4) reported a quoting glitch in logs/card_counts.csv and repaired it itself.
+
+## 03a_merge_cards — 12/01/2026, DeepSeek V4.1 Flash Free
+
+### Questions the agent asked (my answers)
+- L25_extra counted as lecture L25? → Yes.
+- Where in plan.md? → New row after row A (card writer).
+- Also require the card_id prefix to equal the lecture? → Yes, as a hard check.
+- Log choices in agent_choices.md itself? → No, chat only.
+
+### Choices
+1. Warnings: case-insensitive substring over front + back, counted once per card per phrase ("the slide", "the lecture", "the deck"); "this lecture" not searched (so L10_C01 is not counted; Claude's check counted 39 cards, the script 38).
+2. "Two question marks" = two or more "?" in the front; "and why" = substring in the front. L06_C20 is a regex false positive, still counted.
+3. slides parsed as ";"-separated integers; anything else is a hard error.
+4. Card numbering grouped by the lecture column; the LNN_C prefix must equal the lecture; no zero-padding rule.
+5. First-pass files must have 5–30 cards; _extra files are exempt.
+6. L25_extra rows keep lecture = L25; pass = second, rule_version = second_pass.
+7. card_counts.csv checked both ways (every file has a row, every row has a file); duplicate rows or non-integer n_cards are hard errors.
+8. Empty field = whitespace-only; extra input columns ignored.
+9. Slide files matched by "Lec NN" in the file name; headings matched with "## slide N".
+10. cards.csv columns: card_id, lecture, slides, front, back, pass, rule_version; rows by lecture, first pass before second.
+11. card_validation.csv: one row per file, no totals row; totals printed only.
+12. Outputs UTF-8 without BOM, LF (unlike conversion_summary.csv, which has a BOM); stdlib csv, not pandas.
+13. All hard-check failures collected and printed together; exit 1 and nothing written on failure; no timestamps.
+14. Tested its own failure path on a throwaway copy (9 broken cases → exit 1, nothing written), and fixed a print that broke in that test.
+
+### Result
+779 cards (750 first pass + 29 second pass; v2 330, v3 420, second_pass 29); all hard checks passed; 40 warnings on 40 cards (the slide 17, the lecture 21, two "?" 1, "and why" 1).
