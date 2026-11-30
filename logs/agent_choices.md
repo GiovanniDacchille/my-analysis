@@ -237,3 +237,39 @@ Both ambiguities 1–2 were written into codebook v1.
 
 ### Result
 779 cards (750 first pass + 29 second pass; v2 330, v3 420, second_pass 29); all hard checks passed; 40 warnings on 40 cards (the slide 17, the lecture 21, two "?" 1, "and why" 1).
+
+## 03b_sample_cards — 12/01/2026, DeepSeek V4.1 Flash Free
+
+### Questions the agent asked (my answers)
+- Flat draw gives L07 0 cards; switch to a stratified draw? → No, keep the flat draw as planned (switching after seeing the draw would be choosing the sample).
+- Update data/README.md? → Yes, one line. agent_choices.md → No.
+
+### Choices
+1. Flat draw: random.Random(45).sample over the sorted card_ids; rows written in cards.csv order. Result: 80 of 779; L07 0, L25 9 (59 in pool), others 1–6.
+2. Hard-coded constants: 779 cards, 80, seed 45; the script stops if the pool changes.
+3. Output UTF-8 with BOM, \n (copies hand_labels_exam.csv); empty labels are "".
+4. Extra checks: 80 unique ids, all in cards.csv, front/back unchanged, assert before write.
+5. Prints pool vs drawn per lecture; the 80 ids are not printed.
+6. The sheet has no lecture or slides column: labels must be readable from front and back alone.
+7. Rerun gave an identical file (same SHA-256).
+
+## 03a revision: field-count check — 12/01/2026, DeepSeek V4.1 Flash Free
+
+Replaces choice 8 of the 03a section ("extra input columns ignored"): rows with extra or missing fields now stop the run.
+
+### My answers
+- Header included in the 5-field rule → Yes. Success line → Keep. Negative test → Yes.
+
+### Choices
+1. A second read of each file with csv.reader before the DictReader pass (not a replacement).
+2. Expected count = len(REQUIRED_FIELDS), not a literal 5.
+3. Blank lines count as failures (0 fields).
+4. Line number = physical line where the record ends.
+5. card_id taken from field 1 of the bad row; empty → "row with no card_id".
+6. A file failing the count skips the other per-row checks; its errors join the same hard-failure block (exit 1, nothing written).
+7. Success line printed: "Field count: all 779 data rows in 26 card files have exactly 5 fields."
+8. Negative test on throwaway files in %TEMP% (6 cases, all caught as expected), deleted afterwards.
+9. Limitation it found itself: a stray quote without a comma still parses to 5 fields, so the check verifies field count, not quoting.
+
+### Result
+03a: 779 cards, all hard checks passed, warnings unchanged (40). 03b: same 80 ids. Diff: cards.csv 8 rows (the repaired cards), hand_labels_cards.csv 4 rows, card_validation.csv 0.

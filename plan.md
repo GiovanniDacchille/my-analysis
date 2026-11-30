@@ -8,7 +8,8 @@ Used so far (11/27–11/30/2026): DeepSeek V4.1 Flash Free, for 01_convert, the 
 
 Model per stage from 11/30/2026 (one model per stage; switches only between stages):
 - Card writer: DeepSeek V4.1 Flash 1017 ; reason: token shortages.
-- Labeller, examiner: to be decided at the start of each stage.
+- Labeller: DeepSeek V4.1 Flash 1017 (OpenCode Go, paid), from 12/01/2026; reason: about 1,080 labels, beyond the free daily cap.
+- examiner: to be decided at the start of each stage.
 - Script writing: DeepSeek V4.1 Flash Free.
 
 Re-run: fresh session, same model as run 1 for each stage.
