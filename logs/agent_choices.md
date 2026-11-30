@@ -121,3 +121,25 @@ Added on my request: shared_block column (yes/no); answer_source = tag_glyph_onl
 8. Existing check_items.csv overwritten, never deleted; no model calls.
 9. plan.md: one new pipeline row (02c); data/README.md: one new line under Derived files. Both use my sentence verbatim.
 10. Result: 20 items (fa23 2, fa24 5, fa25 3, sp23 5, sp25 5, sp24 0), 29.5 points; identical SHA-256 on rerun.
+
+## card-writer sub-agent setup — 11/30/2026, DeepSeek V4.1 Flash Free
+
+### Questions the agent asked (my answers)
+- plan.md row A said one cards.csv; per-lecture files? → Update plan.md to data/derived/cards/LNN.csv, merged later by a script.
+- Low temperature (needs a model variant in opencode.json)? → No; rely on the prompt.
+
+### Choices baked into .opencode/agents/card-writer.md
+1. lecture column = L02 (not the full file name).
+2. Slide numbers separated by ";".
+3. CSV: UTF-8, LF, no BOM, minimal quoting.
+4. Card count: about 1 card per 3 substantive slides, clamped to 5–30; the reason states the count and the rule.
+5. Refuses to overwrite an existing LNN.csv, or to add a lecture already in card_counts.csv.
+6. Cards in slide order, C01 first.
+7. Front = one self-contained question; back = 1–3 sentences; English.
+8. Duplicates allowed across lectures, avoided within one; title and agenda slides get no card.
+9. Model inherited from the parent session.
+10. steps: 40; no temperature (OpenCode 2.4.2 accepts but does not send it).
+11. Permissions: edit only data/derived/cards/* and logs/card_counts.csv; read only data/derived/slides/* and logs/card_counts.csv; shell, glob, grep, web and subagents denied.
+12. No self-logging to agent_choices.md; no data/README.md update; no /cards command.
+13. Garbled symbols and code kept as extracted, not repaired.
+14. card_counts.csv header: lecture,n_cards,reason; one row per lecture.
