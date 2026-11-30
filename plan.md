@@ -30,7 +30,7 @@ Q2: Automation question (the reliability): can the agents do the hard part, labe
 T1) Rotation: 6 rounds. Each round, one exam is held out and the other 5 build the target mix. (Q1)
 T2) Two decks with the same total number of copies: one unweighted (2 copies per card) and one weighted by the target mix. With headline: Δ = E(weighted) − E(baseline) on the held-out exam, in percentage points. (H1)
 T2.b)Placebo: 100 random-mix decks with fixed seeds. (control on T2)
-T3)Hand labels: 200 items, picked at random with a fixed seed, labelled by me before seeing any model label. 120 exam items + 80 cards. Plus a separate set of 20–30 items for building the codebook, so i don't tune the codebook on the items i'll use to test it. (Q2)
+T3)Hand labels: 200 items, picked at random with a fixed seed, labelled by me before seeing any model label. 120 exam items + 80 cards.Plus 30 items (dev_items.csv) to draft the codebook and 20 others (check_items.csv) to test it before freezing v1, so I don't tune the codebook on the items I'll use to test it. (Q2)
 > what result would confirm or refute the hypothesis.
 T1) -> Refuted if mean held-out Δ ≤ 0 or Δ > 0 in fewer than 4 of 6 rounds.
 T2) -> The unweighted dec obtains the same results or even superior ones to the weighted one.  

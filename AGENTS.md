@@ -10,23 +10,23 @@ session, and every agent must follow them.
 my-analysis/
 ├── AGENTS.md        standing instructions for the agent
 ├── plan.md          the question, the theory, and the test to run
+├── codebook.md      the only allowed labels and how to apply them
+├── data/README.md   what every data file is, its markers, known problems, ontology
 ├── data/raw/        the dataset exactly as given; NEVER edited
 ├── data/derived/    everything the code makes from the raw data
 ├── src/             the code, numbered in the order it runs
 ├── results/         every table and figure, each made by one script
+├── logs/            session exports and the list of agent choices
 └── mistakes.md      where the agent went wrong, and how it was found out
 ```
 
+Read `data/README.md` before working with any data file. Use labels only as defined in `codebook.md`.
+
 ## Rules
 
-1.Never modify anything in data/raw/ .
-
-2.After every filter, merge or drop, print the number of rows and the reason.
-
-3.Every number in a write-up comes from a file in results/ ; name the script that made it.
-
-4.Follow plan.md . Ask before changing anything in it, and list every analysis choice you make.
-
-5.Fix random seeds, and log the prompt, output and model name of every model call.
-
-6.No causal claims unless the design supports them. Say "I am not sure" when you are not.
+1. Never modify anything in data/raw/.
+2. After every filter, merge or drop, print the number of rows and the reason.
+3. Every number in a write-up comes from a file in results/; name the script that made it.
+4. Follow plan.md. Ask before changing anything in it, and list every analysis choice you make.
+5. Fix random seeds, and log the prompt, output and model name of every model call.
+6. No causal claims unless the design supports them. Say "I am not sure" when you are not.
