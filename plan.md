@@ -77,9 +77,9 @@ R3 details (fixed 12/01/2026, before script 07 runs): computed on the 200 hand-l
 | 03k | `src/03k_compare_examiner_tests.py` | Compare the examiner test outputs by `item_id`: coverage-level agreement for E1 (same input twice) and E2 (reversed order) against the bars in "Examiner", with `needs` and `covered` agreement and `card_ids` overlap reported and not graded | `results/examiner_tests.md` |
 | C | Examiner (agent + judge-coverage skill, called with /examine from a runner session) | For each exam item, from its 15 shortlisted cards: coverage (full / partial / none), up to 3 card ids, evidence quoted from the cards | `data/derived/coverage/ebatch_NNN.csv` (one file per batch) |
 | 03i | `src/03i_validate_coverage.py` | Check the examiner files (all 303 items, the 6-field header, `needs` and `covered` as whole numbers with the level they give, allowed levels, card ids inside the item's shortlist, evidence word for word from the cards) and merge | `results/coverage_validation.csv`, `data/derived/coverage.csv` |
-| 04 | `src/04_target_mix.py` | Type × difficulty mix from the 5 building exams, per round | `results/target_mix.csv` |
-| 05 | `src/05_decks.py` | Unweighted deck, weighted deck, 100 random-mix decks (fixed seeds) | `results/decks/` |
-| 06 | `src/06_score.py` | Expected score on the held-out exam, Δ, placebo percentile, 3 memory settings | `results/scores.csv` |
+| 04 | `src/04_target_mix.py` | Point shares per type × difficulty cell (and per type) from the 5 building exams, per round (see "Analysis design") | `results/target_mix.csv` |
+| 05 | `src/05_decks.py` | Per round: unweighted, weighted, type-only weighted and 100 random-mix decks (seeds 1001–1100), 1,558 copies each | `results/decks/round_<exam>.csv` |
+| 06 | `src/06_score.py` | Expected score on the held-out exam, Δ, placebo percentile, 3 memory settings, extra runs (a)–(d), ceiling per exam, R1/R2/R2.b verdicts | `results/scores.csv`, `results/decisions.md` |
 | 07 | `src/07_agreement.py` | Kappa, F1 and the R3 verdict, model labels vs my hand labels | `results/agreement.csv`, `results/agreement_details.md` |
 | 07b | `src/07b_coverage_agreement.py` | R4: coverage agreement between the examiner's merged coverage and my 30 blind judgements — exact level agreement x/30, unweighted Cohen's kappa with a 95% bootstrap interval (1,000 resamples, seed 49) and the 3x3 confusion matrix, then the R4 verdict; `card_ids` Jaccard overlap where both levels are full or partial, and every disagreement with `needs`, `covered` and evidence, reported and not graded | `results/coverage_agreement.csv`, `results/coverage_agreement.md` |
 | 08 | `src/08_recompute.py` | Headline Δ recomputed without the agent's code | `results/headline_check.csv` |
@@ -111,6 +111,27 @@ Examiner (row C; fixed 12/01/2026, before any examiner run).
 - R4 details (added 12/01/2026 after a preview of the numbers; it changes no rule): the 30 items of `hand_coverage_items_me.csv` joined to `data/derived/coverage.csv` on `item_id`; kappa is unweighted (nominal), with `pe` from the two sets of marginals over the three levels; the 95% interval is a percentile bootstrap over items (1,000 resamples, seed 49); `card_ids` overlap is Jaccard on the items where both levels are full or partial and is reported, not graded; each disagreement is listed with my level, the examiner's level, its `needs`/`covered` and its evidence.
 
 Design principle: course-specific settings live in one config file; the full pipeline runs from one command.
+
+## Analysis design (04–06; fixed 12/01/2026 before any of 04–06 is written)
+
+Settings live in `config.json` (seeds, memory rates, copies per card, placebo count, exam ids); every script reads it.
+Rounds: 6. In each round one exam is held out; the other 5 are the building exams.
+
+04 target mix: for each round, the share of POINTS of the 5 building exams in each type × difficulty cell (exam-item labels from `data/derived/labels.csv`, points from `data/derived/items.csv`), and the same by type only.
+
+05 decks (per round), all with the same total copies = 2 × 779 = 1,558:
+- unweighted: 2 copies of every card;
+- weighted: copies per cell = target share × 1,558, split equally over the cards of that cell (card labels from `labels.csv`), whole numbers by largest remainder; a cell with target share > 0 but no cards gives its copies to the other cells in proportion to their shares; cards in a cell with target share 0 get 0 copies;
+- weighted by type only (extra run d): the same rule with cells = type only;
+- 100 placebo decks: random shares over the cells that have cards (Dirichlet(1,…,1)), seeds 1001–1100, same allocation rule.
+
+06 scores (per round, per deck):
+- Memory: a card with m copies is remembered with p = 1 − (1 − r)^m; r = 0.6 for basic and 0.3 for advanced cards (card difficulty from `labels.csv`); also 0.8/0.5 and 0.4/0.2 (R2).
+- An exam item is answered with probability: full → the product of p over its cited cards; partial → (covered / needs) × the product of p over its cited cards; none → 0 (coverage from `data/derived/coverage.csv`).
+- Expected score E = sum over the held-out exam's items of points × that probability. Δ = E(weighted) − E(unweighted), in percentage points of the held-out exam's total points.
+- Placebo: each random deck's Δ against the unweighted deck. R2.b compares the weighted deck's mean Δ over the 6 rounds with the 100 random decks' mean Δ over the 6 rounds.
+- Extra runs, all reported next to the headline and none of them replacing it: (a) partial counted as none (R4 not passed); (b) items with needs_figure = yes removed; (c) r = 0.6 for every card, because the card difficulty labels are not reliable (cards80 difficulty kappa 0.00); (d) weighted by type only.
+- Ceiling per exam: the score with every card remembered (p = 1): the points of items whose coverage is not none, partial items at covered / needs. It shows how much of each exam no deck can reach.
 
 ## Interpretation Plan
 
