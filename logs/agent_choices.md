@@ -273,3 +273,21 @@ Replaces choice 8 of the 03a section ("extra input columns ignored"): rows with 
 
 ### Result
 03a: 779 cards, all hard checks passed, warnings unchanged (40). 03b: same 80 ids. Diff: cards.csv 8 rows (the repaired cards), hand_labels_cards.csv 4 rows, card_validation.csv 0.
+
+## 03c_make_batches — 12/01/2026, DeepSeek V4.1 Flash Free
+
+### My answers to its questions
+- Order: sort by id, then shuffle with random.Random(46), so every batch mixes cards and exam items (protects the card-vs-exam comparison from drift during the labelling run).
+- 4 fa24 items with empty answers: kept, printed.
+- Old batch files: deleted before writing (only batch_NNN.csv in that folder).
+- Docs: data/README.md line only; I log the choices myself.
+
+### Choices
+1. String sort on id before the shuffle (only affects which seed position maps to which row).
+2. Batches of 20; 55 files, the last with 2 rows; all 55 mix both kinds.
+3. No truncation; minimal CSV quoting; UTF-8 with BOM, LF.
+4. Hard-coded 779 / 303; the script stops if the pools change.
+5. Old batches deleted only after all checks pass.
+6. Name guard: refuses any path containing "hand_labels", "check_" or "_me" (tested on throwaway files); opens only its two inputs.
+7. No results/ file; counts printed only.
+8. Verified: 1,082 unique ids = cards.csv ∪ items.csv; rerun byte-identical (same SHA-256).

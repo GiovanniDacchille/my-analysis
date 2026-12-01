@@ -63,6 +63,7 @@ R3(T3) Pass: Cohen's kappa ≥ 0.6 and F1 ≥ 0.7, for type and difficulty separ
 | A | Card writer (agent) | Cards from one lecture at a time, each with its slide number | `data/derived/cards/LNN.csv` (one file per lecture) |
 | 03a | `src/03a_merge_cards.py` | Concatenate the per-lecture card files into one table, tag pass and rule version, run hard checks and count wording warnings | `data/derived/cards.csv`, `results/card_validation.csv` |
 | 03b | `src/03b_sample_cards.py` | Draw 80 cards (seed 45) at random from the 779 in `cards.csv` — the card half of the 200-item hand-label set in T3 | `data/derived/hand_labels_cards.csv` |
+| 03c | `src/03c_make_batches.py` | Concatenate the 779 cards and 303 exam items into one table (`id`, `kind`, `question`, `answer`), sort by id, shuffle with seed 46 so every batch mixes both kinds, cut into batches of 20 | `data/derived/label_batches/batch_NNN.csv` (55 files, 1082 rows) |
 | B | Labeller (agent + label-items skill) | Type and difficulty for every card and exam item, with the words that justify the label | `data/derived/labels.csv` |
 | 03 | `src/03_validate.py` | Labels exist in the codebook, evidence appears word for word, row counts match | `results/validation_report.csv` |
 | C | Examiner (agent) | For each exam item: which cards cover it (full / partial / none) | `data/derived/coverage.csv` |
