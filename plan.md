@@ -121,7 +121,7 @@ Rounds: 6. In each round one exam is held out; the other 5 are the building exam
 
 05 decks (per round), all with the same total copies = 2 × 779 = 1,558:
 - unweighted: 2 copies of every card;
-- weighted: every card first gets 1 copy (779 copies); the other 779 copies are shared out by cell: copies per cell = target share × 779, split equally over the cards of that cell (card labels from `labels.csv`), whole numbers by largest remainder; a cell with target share > 0 but no cards gives its copies to the other cells in proportion to their shares; cards in a cell with target share 0 get 0 copies;
+- weighted: every card first gets 1 copy (779 copies); the other 779 copies are shared out by cell: copies per cell = target share × 779, split equally over the cards of that cell (card labels from `labels.csv`), whole numbers by largest remainder; a cell with target share > 0 but no cards gives its copies to the other cells in proportion to their shares; cards in a cell with target share 0 get 0 extra copies (they keep their 1 floor copy);
 - weighted by type only (extra run d): the same rule with cells = type only;
 - 100 placebo decks: random shares over the cells that have cards (Dirichlet(1,…,1)), seeds 1001–1100, same allocation rule.
 - Ties: inside a cell every card has the same remainder, so the extra copies go to cards at evenly spaced positions in card_id order (not the first cards alphabetically, which would favour the early lectures). Shares are pooled points of the 5 building exams; the grid is the full 4 types × 2 difficulties, zero rows kept.

@@ -525,3 +525,23 @@ Source: results/examiner_tests.md (src/03k_compare_examiner_tests.py); E3 from t
 - Per plan.md, coverage is still used, but Δ is also recomputed with partial counted as none. To be built into 04–06.
 - R4 misses both bars narrowly, and the interval is wide (30 items). Agreement is not correctness: the disagreement list in coverage_agreement.md shows where the examiner and I read coverage differently.
 - The shortlist limits coverage: an item whose right card is not among its 15 is not covered for anyone.
+
+## config.json, 04 target mix, 05 decks — 12/02/2026, DeepSeek V4.1 Flash Free (Plan mode, then Build, same session)
+
+### What I decided
+1. The Plan-mode agent printed the copies per cell before writing any code. The weighted rule fixed on 12/01 would have left 430 of 709 recall/basic cards with 0 copies and put hundreds of copies on the two single advanced cards (only 2 of 779 cards are advanced; 0 code/advanced cards). This was a design mistake in the chat (mistakes #30). Changed in plan.md before any score was computed: every card gets 1 copy, the other 779 copies follow the target mix. The rule as first written is kept as extra run (e), column `weighted_nofloor`.
+2. D1: ties inside a cell broken by even spacing in card_id order, so the extra copies don't all go to the early lectures.
+3. D2: target shares are pooled points of the 5 building exams (not a mean of per-exam shares).
+4. D3: full 4 types × 2 difficulties grid, zero rows kept.
+5. Placebo: Dirichlet(1,…,1) via random.Random(seed).gammavariate, only over the 5 cells that have cards, same floor and allocation function as the weighted deck.
+6. Wording fix in plan.md after the run (no rule change): "cards in a cell with target share 0 get 0 extra copies (they keep their 1 floor copy)". No card cell has share 0 in this data, so no deck changes.
+
+### Results
+- 04 (results/target_mix.csv): 72 rows = 6 rounds × (8 cells + 4 types); 303 items, 523 points, 0 dropped; building totals 394, 434, 424, 435, 473, 455 points. Self-test 11/11.
+- 05 (results/decks/round_<exam>.csv): 6 files, 779 cards × 104 decks (unweighted, weighted, weighted_type, weighted_nofloor, 100 placebos); every deck = 1,558 copies; floor decks have no 0-copy card; no-floor deck has 430 0-copy cards in round 1. Self-test 23/23.
+- Round 1 (sp23 held out), weighted: recall/basic 849, recall/advanced 234, compute/basic 213, compute/advanced 84, code/basic 178. The empty code/advanced cell (share 0.071) passes its copies to the other cells.
+- My check: I recomputed the round 1 weighted and weighted_type cell totals by hand from the shares in target_mix.csv (share × 779 ÷ (1 − 0.071) + cards in the cell); all match.
+
+### What it means
+- The weighting moves copies mostly to the two single advanced cards (recall/advanced 234 copies on 1 card). This comes from the card difficulty labels (only 2 advanced cards; cards80 difficulty kappa 0.00), not from the exams. Extra runs (c) and (d) in 06 show how much of Δ depends on it.
+- With p = 1 − (1 − r)^m, copies beyond ~10 on one card add almost nothing, so most of those copies are wasted. Expect the weighted deck to lose on cards that drop from 2 copies to 1.
