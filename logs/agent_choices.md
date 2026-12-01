@@ -447,3 +447,24 @@ L4 prompts (same in both rounds): a "Using our codebook, give type, difficulty a
 - The all200 pass comes from the exam items. On cards alone both fields would fail (kappa below 0.4). The rule was fixed before the result and is not changed; the per-set results are reported next to it.
 - Kappa measures agreement, not who is right. Part of the card gap is a codebook gap: it does not say whether the items of a list in a card's answer count as separate steps (I counted them; the labeller did not).
 - Card difficulty feeds the memory rule in 06 (r = 0.6 basic / 0.3 advanced), so the card result must be handled when 04–06 are designed (for example a check of Δ with my card labels).
+
+
+## 03g_shortlist + 03h_sample_coverage — 12/01/2026, DeepSeek V4.1 Flash 1017 (Plan, then Build; Flash Free was out of messages)
+
+### My answers
+- 30 hand-coverage items drawn from all 303, no exclusions (overlap with my 200 label items does not bias R4). Scores written with 6 decimals.
+
+### Choices
+1. Standard library only, no model calls. Tokens: lowercase ASCII letters, digits and underscore, 2+ characters, 115 generic stopwords written in the script (no course words).
+2. TF-IDF with idf = ln(779/df) over the cards; cosine similarity; top 15 per item, ties broken by card_id. Item text = question_text + answer_text; 4 items with an empty answer are matched on the question alone.
+3. 31 examiner batches of 10 items in items.csv order (last has 3); UTF-8, no BOM, LF.
+4. Path guards: the scripts refuse any file whose name contains hand_labels, check_ or _me.
+5. Result: every item has 15 candidates; best-card score from 0.13 (sp23_q12_a, the climate guest lecture) to 0.76; none below 0.05.
+6. Limitation: items of the same question share their opening text, so their shortlists are similar.
+
+## coverage.md v1 — 12/01/2026, written by Claude (checking assistant), approved by me
+Rules for full / partial / none, written before my 30 blind judgements and before any examiner run. Worked examples (sp23_q7_c, sp24_q10_b, sp23_q12_a) taken from items outside my 30 and outside batch 1.
+
+## My 30 blind coverage judgements — 12/01/2026
+- Levels (full / partial / none) and card ids decided by me, reading each item and its 15 shortlisted cards, following coverage.md v1, before any examiner run.
+- Counts: full 5, partial 16, none 9.
