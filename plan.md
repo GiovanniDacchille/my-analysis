@@ -53,7 +53,7 @@ Note on Memory rule: p = 1 − (1 − r)^m, r = 0.6 basic / 0.3 advanced; sensit
 R1(T1 + T2) Supported if the mean held-out Δ > 0 pp and Δ > 0 in at least 4 of 6 rounds
 R2.b(T2.b) The weighted deck's mean Δ is above the 95th percentile of the 100 random decks, meaning it beats ≥ 95 of 100
 R2(T2) Δ has the same sign in at least 2 of the 3 memory settings (0.6/0.3, 0.8/0.5, 0.4/0.2)
-R3(T3) Pass: Cohen's kappa ≥ 0.6 and F1 ≥ 0.7, for type and difficulty separately. Partial: kappa 0.4–0.6, so model labels are used but Δ is also recomputed with my labels. Fail: kappa < 0.4, so my own labels replace the model's for exam items
+R3(T3) Pass: Cohen's kappa ≥ 0.6 and F1 ≥ 0.7, for type and difficulty separately. Partial: kappa 0.4–0.6, or kappa ≥ 0.6 with F1 < 0.7 (this second case added 12/01/2026 after the 07 run, to close a gap in the rule; it changes no verdict, because F1 ≥ 0.7 for both fields); in either case model labels are used but Δ is also recomputed with my labels. Fail: kappa < 0.4, so my own labels replace the model's for exam items
 R3 details (fixed 12/01/2026, before script 07 runs): computed on the 200 hand-labelled items (120 exam items + 80 cards), with exam items and cards also reported on their own; F1 = macro-F1 over the classes that appear in either my labels or the model's; 95% bootstrap interval for kappa (1,000 resamples, seed 47); needs_figure reported (agreement and kappa) but not part of R3, because so few items are yes that kappa is unstable; the 20 check items reported as a separate set; the 30 dev items left out (their labels are printed in the codebook).
 
 ## Pipeline
@@ -75,7 +75,7 @@ R3 details (fixed 12/01/2026, before script 07 runs): computed on the 200 hand-l
 | 04 | `src/04_target_mix.py` | Type × difficulty mix from the 5 building exams, per round | `results/target_mix.csv` |
 | 05 | `src/05_decks.py` | Unweighted deck, weighted deck, 100 random-mix decks (fixed seeds) | `results/decks/` |
 | 06 | `src/06_score.py` | Expected score on the held-out exam, Δ, placebo percentile, 3 memory settings | `results/scores.csv` |
-| 07 | `src/07_agreement.py` | Kappa and F1, model labels vs my hand labels | `results/agreement.csv` |
+| 07 | `src/07_agreement.py` | Kappa, F1 and the R3 verdict, model labels vs my hand labels | `results/agreement.csv`, `results/agreement_details.md` |
 | 08 | `src/08_recompute.py` | Headline Δ recomputed without the agent's code | `results/headline_check.csv` |
 
 Note (row A): the card writer writes one file per lecture, `data/derived/cards/LNN.csv`; a later script concatenates them into `data/derived/cards.csv`.

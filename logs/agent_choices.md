@@ -420,3 +420,30 @@ L4 prompts (same in both rounds): a "Using our codebook, give type, difficulty a
 2. Outputs UTF-8 without BOM; inputs read with utf-8-sig.
 3. L04_C21: a stray quote inside the cell makes an exact rebuild impossible; flagged (evidence_ok = no), not repaired.
 4. The reviewing session was refused a write outside the project (a scratch copy) and reported it instead of working around it (rule 7).
+
+
+## 07_agreement — 12/01/2026, DeepSeek V4.1 Flash 1017 (Plan, then Build; Flash Free was out of messages, so this script was written on the paid model)
+
+### My answers
+- R3 details fixed in plan.md before the script ran: all200 = 120 exam items + 80 cards; macro-F1 over the classes in either labeller's labels; 95% bootstrap interval for kappa (1,000 resamples, seed 47); needs_figure reported without a verdict; check20 reported apart; dev items left out.
+- Degenerate bootstrap replicates (only one class in the sample) → kappa 0.0, counted in the details file (499 in total, mostly cards80 needs_figure).
+- sp25_q3_c in check_items_me.csv kept as I labelled it (blind record), although codebook §7 says it is wrong.
+- kappa ≥ 0.6 with F1 < 0.7 → PARTIAL; clause added to plan.md after the run (it changes no verdict).
+- A side-by-side table of the four sets at the top of agreement_details.md, so the card result sits next to the all200 verdict.
+
+### Choices
+1. Unweighted Cohen's kappa and macro-F1 written by hand (standard library only), checked on hand-worked examples before every run (21 checks), and recomputed separately by the agent (same values).
+2. One random.Random(47) per set; the same 1,000 resamples for the three fields of a set; percentile interval by linear interpolation.
+3. The script stops and writes nothing if an id is missing, a label is empty or outside the codebook, or an id sits in two hand sets.
+4. Before writing the script, the agent computed preliminary numbers in Plan mode and showed them to me; the R3 rule was already fixed in plan.md, and the reported numbers come only from results/agreement.csv.
+
+### Results (src/07_agreement.py → results/agreement.csv, results/agreement_details.md)
+- R3 on all200: type kappa 0.733 [0.642–0.820], macro-F1 0.847, PASS; difficulty kappa 0.678 [0.553–0.791], macro-F1 0.837, PASS.
+- exam120: type kappa 0.922, difficulty kappa 0.838.
+- cards80: type kappa 0.297, difficulty kappa 0.000 (the model labels no card advanced; I labelled 16 of 80 advanced).
+- check20: type 20/20, difficulty 19/20, needs_figure 19/20.
+
+### What the verdict hides
+- The all200 pass comes from the exam items. On cards alone both fields would fail (kappa below 0.4). The rule was fixed before the result and is not changed; the per-set results are reported next to it.
+- Kappa measures agreement, not who is right. Part of the card gap is a codebook gap: it does not say whether the items of a list in a card's answer count as separate steps (I counted them; the labeller did not).
+- Card difficulty feeds the memory rule in 06 (r = 0.6 basic / 0.3 advanced), so the card result must be handled when 04–06 are designed (for example a check of Δ with my card labels).
