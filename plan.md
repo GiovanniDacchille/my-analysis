@@ -81,6 +81,7 @@ R3 details (fixed 12/01/2026, before script 07 runs): computed on the 200 hand-l
 | 05 | `src/05_decks.py` | Unweighted deck, weighted deck, 100 random-mix decks (fixed seeds) | `results/decks/` |
 | 06 | `src/06_score.py` | Expected score on the held-out exam, Δ, placebo percentile, 3 memory settings | `results/scores.csv` |
 | 07 | `src/07_agreement.py` | Kappa, F1 and the R3 verdict, model labels vs my hand labels | `results/agreement.csv`, `results/agreement_details.md` |
+| 07b | `src/07b_coverage_agreement.py` | R4: coverage agreement between the examiner's merged coverage and my 30 blind judgements — exact level agreement x/30, unweighted Cohen's kappa with a 95% bootstrap interval (1,000 resamples, seed 49) and the 3x3 confusion matrix, then the R4 verdict; `card_ids` Jaccard overlap where both levels are full or partial, and every disagreement with `needs`, `covered` and evidence, reported and not graded | `results/coverage_agreement.csv`, `results/coverage_agreement.md` |
 | 08 | `src/08_recompute.py` | Headline Δ recomputed without the agent's code | `results/headline_check.csv` |
 
 Note (row A): the card writer writes one file per lecture, `data/derived/cards/LNN.csv`; a later script concatenates them into `data/derived/cards.csv`.
@@ -107,6 +108,7 @@ Examiner (row C; fixed 12/01/2026, before any examiner run).
 - The examiner only sees the 15 shortlisted cards of each item. If the right card is not in the shortlist, the item counts as not covered; this limit is reported.
 - Examiner tests (pass bars fixed before any run): E1 same batch twice, at least 9 of 10 items with the same coverage level; E2 the same batch in reversed order, at least 9 of 10 the same as E1 run 1; E3 triggers, 3 of 3 requests that should load the judge-coverage skill do, 0 of 2 that should not. If one fails: log it, change the skill, rerun all three.
 - R4 (verification check 8): coverage agreement with my 30 blind judgements. Pass: at least 21 of 30 items with the same level and kappa >= 0.5. Otherwise coverage is still used, but Δ is also recomputed with "partial" counted as "none".
+- R4 details (added 12/01/2026 after a preview of the numbers; it changes no rule): the 30 items of `hand_coverage_items_me.csv` joined to `data/derived/coverage.csv` on `item_id`; kappa is unweighted (nominal), with `pe` from the two sets of marginals over the three levels; the 95% interval is a percentile bootstrap over items (1,000 resamples, seed 49); `card_ids` overlap is Jaccard on the items where both levels are full or partial and is reported, not graded; each disagreement is listed with my level, the examiner's level, its `needs`/`covered` and its evidence.
 
 Design principle: course-specific settings live in one config file; the full pipeline runs from one command.
 
