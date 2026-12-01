@@ -11,10 +11,12 @@ data/derived/labels_test/t1_run1.csv
 data/derived/labels_test/t1_run2.csv
     L1: batch_001 labelled in two fresh sessions; must agree by id.
 data/derived/labels_test/t2_dev.csv
-data/derived/labels_test/t2_key.csv
+data/derived/label_tests/t2_key.csv
     L2: the 30 dev items, ids t2_01 ... t2_30, against their labels in
     codebook.md section 4.  t2_key.csv is written by src/03d_make_label_tests.py
-    and is denied to the labeller.
+    into the input folder and is denied to the labeller; it is read where it
+    lies and never copied into data/derived/labels_test/.  The labeller's own
+    output for this test is data/derived/labels_test/t2_dev.csv.
 data/derived/labels_test/t3_reversed.csv
     L3: batch_001 with its rows reversed, against L1 run 1.
 
@@ -41,6 +43,7 @@ Stops without writing results/label_tests.md if a file is missing, a required
 column is missing, a row has an empty id, an id is duplicated, the two id sets
 differ, a row count is not the expected 20 or 30, or a label value is not one
 of the codebook's allowed values.  This script never deletes a label file.
+It never copies or moves `t2_key.csv` either.
 """
 
 from __future__ import annotations
@@ -53,6 +56,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 LABELS_TEST_DIR = ROOT / "data" / "derived" / "labels_test"
 LABEL_TESTS_DIR = ROOT / "data" / "derived" / "label_tests"
+KEY_FILE = "t2_key.csv"  # the L2 answer key stays in the input folder
 OUT_MD = ROOT / "results" / "label_tests.md"
 
 # codebook.md section 6, "Allowed labels"; the codebook is frozen at v1.
@@ -157,10 +161,17 @@ def passes(test: dict, field: str, result: dict) -> bool:
     return result["agree"][field] >= test["bar"]
 
 
-def collect(test: dict, labels_dir: Path) -> dict:
+def test_input(name: str, labels_dir: Path, key_dir: Path) -> Path:
+    """Resolve one test file: the L2 key is read where 03d wrote it."""
+    if name == KEY_FILE:
+        return key_dir / name
+    return labels_dir / name
+
+
+def collect(test: dict, labels_dir: Path, key_dir: Path) -> dict:
     """Load the two files of one test and count agreements by id."""
-    a_path = labels_dir / test["a"]
-    b_path = labels_dir / test["b"]
+    a_path = test_input(test["a"], labels_dir, key_dir)
+    b_path = test_input(test["b"], labels_dir, key_dir)
     a_header, a_rows = read_labels(a_path)
     b_header, b_rows = read_labels(b_path)
 
@@ -221,13 +232,14 @@ def collect(test: dict, labels_dir: Path) -> dict:
     }
 
 
-def render(results: list[dict], labels_dir: Path) -> str:
+def render(results: list[dict], labels_dir: Path, key_dir: Path) -> str:
     lines: list[str] = []
     lines.append("# Labeller tests L1-L3: comparison")
     lines.append("")
     lines.append(
         "Made by `src/03e_compare_label_tests.py` from "
-        f"`{display_path(labels_dir)}/`. "
+        f"`{display_path(labels_dir)}/` and the L2 key `{KEY_FILE}`, read in "
+        f"place from `{display_path(key_dir)}/`. "
         "Pass bars: `plan.md`, section \"Labeller tests\", fixed 12/01/2026 before "
         "any test run."
     )
@@ -392,9 +404,14 @@ def check_freshness() -> None:
                 )
 
 
-def main(labels_dir: Path | None = None, out_md: Path | None = None) -> int:
+def main(
+    labels_dir: Path | None = None,
+    key_dir: Path | None = None,
+    out_md: Path | None = None,
+) -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     labels_dir = Path(labels_dir) if labels_dir else LABELS_TEST_DIR
+    key_dir = Path(key_dir) if key_dir else LABEL_TESTS_DIR
     out_md = Path(out_md) if out_md else OUT_MD
 
     if not labels_dir.is_dir():
@@ -410,7 +427,7 @@ def main(labels_dir: Path | None = None, out_md: Path | None = None) -> int:
     problems: list[str] = []
     for test in TESTS:
         try:
-            results.append(collect(test, labels_dir))
+            results.append(collect(test, labels_dir, key_dir))
         except InputError as exc:
             problems.extend(exc.messages)
     if problems:
@@ -436,7 +453,9 @@ def main(labels_dir: Path | None = None, out_md: Path | None = None) -> int:
     print()
 
     out_md.parent.mkdir(parents=True, exist_ok=True)
-    out_md.write_text(render(results, labels_dir), encoding="utf-8", newline="\n")
+    out_md.write_text(
+        render(results, labels_dir, key_dir), encoding="utf-8", newline="\n"
+    )
     print(f"Wrote {display_path(out_md)}")
     return 0
 
