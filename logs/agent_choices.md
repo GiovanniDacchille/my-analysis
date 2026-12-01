@@ -504,3 +504,24 @@ Source: results/examiner_tests.md (src/03k_compare_examiner_tests.py); E3 from t
 - v2 and v3 were written knowing the test items and the disagreements, so rounds 2–3 are a weaker check than round 1. R4 (agreement with my 30 blind judgements) is the independent check.
 - Items whose answer text was cut by the item split (e.g. sp24_q1_g: blanks A–D printed, only A's answer present) are counted with uncovered places, so they lean to partial.
 - needs is still a judgement for free-response items.
+
+
+
+## Full examiner run, 03i and 07b (R4) — 12/01/2026, DeepSeek V4.1 Flash 1017 (examiner via /examine in runner sessions; scripts planned and written on 1017, Flash Free was out of messages)
+
+### What I decided
+1. 31 batches, one /examine per message in runner sessions (4 tabs). The runner's "maximum steps reached" text after each run is OpenCode's standard summary for a one-step agent; it did nothing else (no tools).
+2. Raw examiner output committed before any check.
+3. 03i found 2 cited cards outside the item's shortlist (mistakes #29). Option chosen: keep the check hard, remove ebatch_002 and ebatch_025, rerun each once, accept the result.
+4. The planning agent computed an R4 preview (19/30, kappa 0.44) before 07b existed. The R4 rule had been fixed in plan.md before any examiner run; the extra "R4 details" line was added after the preview and says so.
+5. ebatch_012 not rerun: its two needs = 0 rows (fa24_q3_e_i, fa24_q3_e_ii, the items with an empty answer) are allowed by the skill for unreadable items and are a soft finding, not a hard failure.
+6. Extra checks accepted: batch sizes, 15 cards per item, unique card ids per row, evidence present; needs >= 1 kept soft.
+
+### Results
+- 03i (results/coverage_validation.csv, data/derived/coverage.csv): 303 items, 0 hard problems, 2 soft (the needs = 0 rows), evidence_ok no on 0. Levels: full 93, partial 81, none 129.
+- 07b (results/coverage_agreement.csv, results/coverage_agreement.md): R4 NOT PASS — 20/30 agree (bar 21), kappa 0.483 [0.250–0.728] (bar 0.5). Card overlap (Jaccard) 0.74 on the 15 items both judged full or partial.
+
+### What it means
+- Per plan.md, coverage is still used, but Δ is also recomputed with partial counted as none. To be built into 04–06.
+- R4 misses both bars narrowly, and the interval is wide (30 items). Agreement is not correctness: the disagreement list in coverage_agreement.md shows where the examiner and I read coverage differently.
+- The shortlist limits coverage: an item whose right card is not among its 15 is not covered for anyone.
