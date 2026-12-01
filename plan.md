@@ -8,11 +8,12 @@ Used so far (11/27–11/30/2026): DeepSeek V4.1 Flash Free, for 01_convert, the 
 
 Model per stage from 11/30/2026 (one model per stage; switches only between stages):
 - Card writer: DeepSeek V4.1 Flash 1017 ; reason: token shortages.
-- Labeller: DeepSeek V4.1 Flash 1017 (OpenCode Go, paid), from 12/01/2026; reason: about 1,080 labels, beyond the free daily cap.
+- Labeller: DeepSeek V4.1 Flash 1017 (OpenCode Go, paid), pinned as opencode-go/deepseek-v4.1-flash#label (variant "label" = temperature 0 in opencode.json), from 12/01/2026; reason: about 1,080 labels, beyond the free daily cap. Run 2 and the re-run use the same pinned id.
 - examiner: to be decided at the start of each stage.
 - Script writing: DeepSeek V4.1 Flash Free.
 
 Re-run: fresh session, same model as run 1 for each stage.
+
 ## Question
 
 Q1: Main question (the comparison): does the deck weighted by the past exams' mix score higher on an unseen exam than the unweighted deck? 
@@ -38,7 +39,7 @@ Q2: Automation question (the reliability): can the agents do the hard part, labe
 T1) Rotation: 6 rounds. Each round, one exam is held out and the other 5 build the target mix. (Q1)
 T2) Two decks with the same total number of copies: one unweighted (2 copies per card) and one weighted by the target mix. With headline: Δ = E(weighted) − E(baseline) on the held-out exam, in percentage points. (H1)
 T2.b)Placebo: 100 random-mix decks with fixed seeds. (control on T2)
-T3)Hand labels: 200 items, picked at random with a fixed seed, labelled by me before seeing any model label. 120 exam items + 80 cards.Plus 30 items (dev_items.csv) to draft the codebook and 20 others (check_items.csv) to test it before freezing v1, so I don't tune the codebook on the items I'll use to test it. (Q2)
+T3)Hand labels: 200 items, picked at random with a fixed seed, labelled by me before seeing any model label. 120 exam items + 80 cards. Plus 30 items (dev_items.csv) to draft the codebook and 20 others (check_items.csv) to test it before freezing v1, so I don't tune the codebook on the items I'll use to test it. (Q2)
 > what result would confirm or refute the hypothesis.
 T1) -> Refuted if mean held-out Δ ≤ 0 or Δ > 0 in fewer than 4 of 6 rounds.
 T2) -> The unweighted dec obtains the same results or even superior ones to the weighted one.  
@@ -64,7 +65,7 @@ R3(T3) Pass: Cohen's kappa ≥ 0.6 and F1 ≥ 0.7, for type and difficulty separ
 | 03a | `src/03a_merge_cards.py` | Concatenate the per-lecture card files into one table, tag pass and rule version, run hard checks and count wording warnings | `data/derived/cards.csv`, `results/card_validation.csv` |
 | 03b | `src/03b_sample_cards.py` | Draw 80 cards (seed 45) at random from the 779 in `cards.csv` — the card half of the 200-item hand-label set in T3 | `data/derived/hand_labels_cards.csv` |
 | 03c | `src/03c_make_batches.py` | Concatenate the 779 cards and 303 exam items into one table (`id`, `kind`, `question`, `answer`), sort by id, shuffle with seed 46 so every batch mixes both kinds, cut into batches of 20 | `data/derived/label_batches/batch_NNN.csv` (55 files, 1082 rows) |
-| B | Labeller (agent + label-items skill) | Type and difficulty for every card and exam item, with the words that justify the label | `data/derived/labels.csv` |
+| B | Labeller (agent + label-items skill) | Type, difficulty and needs_figure for every card and exam item, one batch at a time, with the words that justify the label | `data/derived/labels/batch_NNN.csv` (one file per batch) |
 | 03 | `src/03_validate.py` | Labels exist in the codebook, evidence appears word for word, row counts match | `results/validation_report.csv` |
 | C | Examiner (agent) | For each exam item: which cards cover it (full / partial / none) | `data/derived/coverage.csv` |
 | 04 | `src/04_target_mix.py` | Type × difficulty mix from the 5 building exams, per round | `results/target_mix.csv` |
@@ -74,6 +75,8 @@ R3(T3) Pass: Cohen's kappa ≥ 0.6 and F1 ≥ 0.7, for type and difficulty separ
 | 08 | `src/08_recompute.py` | Headline Δ recomputed without the agent's code | `results/headline_check.csv` |
 
 Note (row A): the card writer writes one file per lecture, `data/derived/cards/LNN.csv`; a later script concatenates them into `data/derived/cards.csv`.
+
+Note (row B): the labeller writes one file per batch, `data/derived/labels/batch_NNN.csv`; script 03 checks them and merges them into `data/derived/labels.csv`.
 
 Design principle: course-specific settings live in one config file; the full pipeline runs from one command.
 
