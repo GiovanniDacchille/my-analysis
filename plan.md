@@ -71,7 +71,10 @@ R3 details (fixed 12/01/2026, before script 07 runs): computed on the 200 hand-l
 | 03e | `src/03e_compare_label_tests.py` | Compare the L1, L2 and L3 label outputs by id, count agreements per field, and check them against the pass bars in "Labeller tests" | `results/label_tests.md` |
 | B | Labeller (agent + label-items skill v2.1, called with /label from a runner session) | Type, the step count, difficulty and needs_figure for every card and exam item, one batch at a time, with the words that justify the label; `difficulty` is advanced exactly when `steps` >= 3 | `data/derived/labels/batch_NNN.csv` (one file per batch, columns `id,type,difficulty,steps,needs_figure,evidence`) |
 | 03 | `src/03_validate.py` | Hard checks (55 files, header, 6 fields per raw row, same ids and order as the input, allowed values, difficulty matches steps, 1082 rows = 779 cards + 303 items); soft checks on evidence (at most 2 spans, 25 words, word for word); merge | `results/validation_report.csv`, `data/derived/labels.csv` (with `batch` and `evidence_ok`) |
-| C | Examiner (agent) | For each exam item: which cards cover it (full / partial / none) | `data/derived/coverage.csv` |
+| 03g | `src/03g_shortlist.py` | For each exam item, rank all 779 cards by TF-IDF cosine similarity between the item (question + answer) and the card (front + back); keep the top 15; cut the 303 items into examiner batches of 10 | `data/derived/shortlist.csv`, `data/derived/exam_batches/ebatch_NNN.csv` |
+| 03h | `src/03h_sample_coverage.py` | Draw 30 exam items (seed 48) for my blind coverage judgements, with their 15 shortlisted cards | `data/derived/hand_coverage_items.csv`, `data/derived/hand_coverage_cards.csv` |
+| C | Examiner (agent + judge-coverage skill, called with /examine from a runner session) | For each exam item, from its 15 shortlisted cards: coverage (full / partial / none), up to 3 card ids, evidence quoted from the cards | `data/derived/coverage/ebatch_NNN.csv` (one file per batch) |
+| 03i | `src/03i_validate_coverage.py` | Check the examiner files (all 303 items, allowed levels, card ids inside the item's shortlist, evidence word for word from the cards) and merge | `results/coverage_validation.csv`, `data/derived/coverage.csv` |
 | 04 | `src/04_target_mix.py` | Type × difficulty mix from the 5 building exams, per round | `results/target_mix.csv` |
 | 05 | `src/05_decks.py` | Unweighted deck, weighted deck, 100 random-mix decks (fixed seeds) | `results/decks/` |
 | 06 | `src/06_score.py` | Expected score on the held-out exam, Δ, placebo percentile, 3 memory settings | `results/scores.csv` |
@@ -92,6 +95,12 @@ Labeller tests (before row B; pass bars fixed 12/01/2026, before any test run). 
 - L3 Reversed order: batch_001 with rows reversed. Pass: at least 19 of 20 rows agree with L1 run 1, for each field.
 - L4 Triggers: 3 requests that should load the label-items skill and 2 that shouldn't, each in a fresh Plan-mode session. Pass: 3 of 3 load it, 0 of 2 load it.
 - If any test fails: stop, log it in mistakes.md, change the skill (not the codebook, which is frozen), save it as a new version, and rerun all four tests.
+
+Examiner (row C; fixed 12/01/2026, before any examiner run).
+- Coverage rules live in `coverage.md` (full / partial / none, with examples), written before my hand judgements.
+- The examiner only sees the 15 shortlisted cards of each item. If the right card is not in the shortlist, the item counts as not covered; this limit is reported.
+- Examiner tests (pass bars fixed before any run): E1 same batch twice, at least 9 of 10 items with the same coverage level; E2 the same batch in reversed order, at least 9 of 10 the same as E1 run 1; E3 triggers, 3 of 3 requests that should load the judge-coverage skill do, 0 of 2 that should not. If one fails: log it, change the skill, rerun all three.
+- R4 (verification check 8): coverage agreement with my 30 blind judgements. Pass: at least 21 of 30 items with the same level and kappa >= 0.5. Otherwise coverage is still used, but Δ is also recomputed with "partial" counted as "none".
 
 Design principle: course-specific settings live in one config file; the full pipeline runs from one command.
 
