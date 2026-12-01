@@ -9,9 +9,9 @@ Used so far (11/27–11/30/2026): DeepSeek V4.1 Flash Free, for 01_convert, the 
 Model per stage from 11/30/2026 (one model per stage; switches only between stages):
 - Card writer: DeepSeek V4.1 Flash 1017 ; reason: token shortages.
 - Labeller: DeepSeek V4.1 Flash 1017 (OpenCode Go, paid), pinned as opencode-go/deepseek-v4.1-flash#label (variant "label" = temperature 0 in opencode.json), from 12/01/2026; reason: about 1,080 labels, beyond the free daily cap. Run 2 and the re-run use the same pinned id.
-- examiner: to be decided at the start of each stage.
+- Examiner: DeepSeek V4.1 Flash 1017 (OpenCode Go, paid), pinned as opencode-go/deepseek-v4.1-flash#label (temperature 0), from 12/01/2026; reason: the same pinned model and variant as the labeller, so the two judges differ only in their task.
 - Script writing: DeepSeek V4.1 Flash Free.
-- Runner (session agent for /label, no tools): DeepSeek V4.1 Flash 1017, chosen in the session's model menu; the model written in runner.md is overridden by the session's choice.
+- Runner (session agent for /label and /examine, no tools): DeepSeek V4.1 Flash 1017, chosen in the session's model menu; the model written in runner.md is overridden by the session's choice.
 
 Re-run: fresh session, same model as run 1 for each stage.
 
@@ -73,6 +73,8 @@ R3 details (fixed 12/01/2026, before script 07 runs): computed on the 200 hand-l
 | 03 | `src/03_validate.py` | Hard checks (55 files, header, 6 fields per raw row, same ids and order as the input, allowed values, difficulty matches steps, 1082 rows = 779 cards + 303 items); soft checks on evidence (at most 2 spans, 25 words, word for word); merge | `results/validation_report.csv`, `data/derived/labels.csv` (with `batch` and `evidence_ok`) |
 | 03g | `src/03g_shortlist.py` | For each exam item, rank all 779 cards by TF-IDF cosine similarity between the item (question + answer) and the card (front + back); keep the top 15; cut the 303 items into examiner batches of 10 | `data/derived/shortlist.csv`, `data/derived/exam_batches/ebatch_NNN.csv` |
 | 03h | `src/03h_sample_coverage.py` | Draw 30 exam items (seed 48) for my blind coverage judgements, with their 15 shortlisted cards | `data/derived/hand_coverage_items.csv`, `data/derived/hand_coverage_cards.csv` |
+| 03j | `src/03j_make_examiner_tests.py` | Build the inputs for the examiner tests E1-E2 from `ebatch_001.csv`: two byte copies, and the same batch with its 10 items in reverse order (each item keeps its 15 cards in rank order) | `data/derived/exam_tests/` (3 files) |
+| 03k | `src/03k_compare_examiner_tests.py` | Compare the examiner test outputs by `item_id`: coverage-level agreement for E1 (same input twice) and E2 (reversed order) against the bars in "Examiner", with `card_ids` overlap reported and not graded | `results/examiner_tests.md` |
 | C | Examiner (agent + judge-coverage skill, called with /examine from a runner session) | For each exam item, from its 15 shortlisted cards: coverage (full / partial / none), up to 3 card ids, evidence quoted from the cards | `data/derived/coverage/ebatch_NNN.csv` (one file per batch) |
 | 03i | `src/03i_validate_coverage.py` | Check the examiner files (all 303 items, allowed levels, card ids inside the item's shortlist, evidence word for word from the cards) and merge | `results/coverage_validation.csv`, `data/derived/coverage.csv` |
 | 04 | `src/04_target_mix.py` | Type × difficulty mix from the 5 building exams, per round | `results/target_mix.csv` |
@@ -88,6 +90,8 @@ Note (row B): the labeller writes one file per batch, `data/derived/labels/batch
 Note (row B, added 12/01/2026): `steps` is a check column, not a codebook label; it is the one column beyond the codebook's five (§6), added so every `difficulty` label can be recomputed.
 
 Note (row B, added 12/01/2026): every labeller run is one batch, started by typing `/label <batch path>` in a session whose agent is `runner` (no tools), so no other agent can start, change or repeat a run. Script 03 repairs a row with an unquoted comma in `evidence` at read time (the extra fields are joined back with ","); the label files are never edited.
+
+Note (row C, added 12/01/2026): every examiner run is one batch, started by typing `/examine <batch path>` in a session whose agent is `runner` (no tools), so no other agent can start, change or repeat a run.
 
 Labeller tests (before row B; pass bars fixed 12/01/2026, before any test run). Inputs in `data/derived/label_tests/`, outputs in `data/derived/labels_test/`, comparison in `results/label_tests.md`.
 - L1 Same input twice: batch_001 labelled in two fresh sessions. Pass: at least 19 of 20 rows agree, for each of type, difficulty, needs_figure.

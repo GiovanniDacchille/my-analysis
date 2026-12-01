@@ -18,7 +18,7 @@ my-analysis/
 ├── results/         every table and figure, each made by one script
 ├── logs/            session exports and the list of agent choices
 ├── mistakes.md      where the agent went wrong, and how it was found out
-└── .opencode/       agents (card-writer, labeller, runner), skills, commands (/label)
+└── .opencode/       agents (card-writer, labeller, examiner, runner), skills, commands (/label, /examine)
 ```
 
 Read `data/README.md` before working with any data file. Sub-agents follow their own file in `.opencode/agents/` instead, and read only what it allows. Use labels only as defined in `codebook.md`.
@@ -35,5 +35,6 @@ Read `data/README.md` before working with any data file. Sub-agents follow their
    (another tool, another agent, a copy).
 8. Never write into data/derived/label_batches/ or data/derived/label_tests/ (inputs).
 9. Never edit logs/ or mistakes.md unless I ask; propose the text instead.
-10. Never start a sub-agent run (card-writer, labeller) or edit its output on your own;
-    only the runs I type. Labeller runs go through /label in a runner session.
+10. Never start a sub-agent run (card-writer, labeller, examiner) or edit its output
+    on your own; only the runs I type. Labeller and examiner runs go through /label
+    and /examine in a runner session.
