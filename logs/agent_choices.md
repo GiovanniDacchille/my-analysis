@@ -291,3 +291,33 @@ Replaces choice 8 of the 03a section ("extra input columns ignored"): rows with 
 6. Name guard: refuses any path containing "hand_labels", "check_" or "_me" (tested on throwaway files); opens only its two inputs.
 7. No results/ file; counts printed only.
 8. Verified: 1,082 unique ids = cards.csv ∪ items.csv; rerun byte-identical (same SHA-256).
+
+## Labeller sub-agent, label-items skill, temperature-0 variant — 12/01/2026, DeepSeek V4.1 1017
+
+### My answers
+- Labeller model → DeepSeek V4.1 Flash 1017 (OpenCode Go, paid), pinned as opencode-go/deepseek-v4.1-flash#label; reason: about 1,080 labels, beyond the free daily cap.
+- Temperature 0 → through a model variant "label" in opencode.json (temperature set in the agent file is ignored).
+
+### Choices
+1. labeller.md: subagent, steps 40, model pinned. Permissions: deny everything, then allow reading codebook.md, the label-items skill, data/derived/label_batches/* and data/derived/labels/*, and editing data/derived/labels/* only.
+2. Input: one batch_NNN.csv; output data/derived/labels/batch_NNN.csv, header id,type,difficulty,needs_figure,evidence, no BOM, LF. Refuses to overwrite an existing output.
+3. Skill procedure: read the whole codebook; label type, then difficulty, then needs_figure; each row on its own. Evidence: at most 25 words, at most 2 exact spans joined by " / ". other/unclear when unsure (difficulty from the question side).
+4. CSV quoting rule with doubled inner quotes and a worked example (lesson from mistakes #14–#15). Self-check list before the report.
+
+## Labeller tests setup: 03d, 03e, labeller and skill edits — 12/01/2026, DeepSeek V4.1 Flash Free
+
+### My answers
+- kind in t2_dev.csv → exam_item, as in the real batches (my prompt said "exam"; the agent flagged the conflict). No extra line in labeller.md.
+- Hardcoded paths in SKILL.md → replaced by "as given in labeller.md"; nothing else in the skill changed.
+- 03e stops on values outside the codebook's allowed sets → Yes. No script deletes label files → Agreed.
+- Rows 03d/03e in plan.md and two bullets in data/README.md → Yes, same commit.
+
+### Choices
+1. t1_run1/t1_run2 are byte copies of batch_001 (same SHA-256); t3_reversed is rewritten with rows reversed, header first.
+2. t2_dev: ids t2_01…t2_30 in dev-file order, question_text → question, answer_text → answer (as in 03c). t2_key parsed from codebook §4; checked: 14 recall / 10 compute / 6 code, 9 advanced, 5 needs_figure = yes.
+3. 03d checks everything before writing and writes nothing on error; rerun gave byte-identical files.
+4. 03e compares by id, never by row position; bars (19/20, 27/30, 19/20) hardcoded with a plan.md citation. Hard errors: missing file, missing column, duplicate id, different id sets, wrong row count, illegal value.
+5. 03e tested on throwaway files in %TEMP% (4 negative cases stop with exit 1), deleted afterwards. The numbers in that test were fake, not results.
+6. labeller.md: reads label_tests/*, reads and edits labels_test/*, t2_key.csv denied as the last rule. Only the 4 test names are accepted as test inputs. A written rule says its own output is the only file in labels_test/ it may open (a permission can't enforce this per run, so I check the read calls in each transcript).
+7. The agent committed on its own (4e2c77c) without being asked; I checked the files in the commit afterwards.
+8. Run t1_run1 (DeepSeek V4.1 Flash 1017, confirmed): the main agent suggested letting the labeller read data/README.md. Refused: the labeller reads only codebook.md, the skill and its input, by design.
