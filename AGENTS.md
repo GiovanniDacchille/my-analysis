@@ -20,7 +20,7 @@ my-analysis/
 └── mistakes.md      where the agent went wrong, and how it was found out
 ```
 
-Read `data/README.md` before working with any data file. Use labels only as defined in `codebook.md`.
+Read `data/README.md` before working with any data file. Sub-agents follow their own file in `.opencode/agents/` instead, and read only what it allows. Use labels only as defined in `codebook.md`.
 
 ## Rules
 
@@ -30,3 +30,6 @@ Read `data/README.md` before working with any data file. Use labels only as defi
 4. Follow plan.md. Ask before changing anything in it, and list every analysis choice you make.
 5. Fix random seeds, and log the prompt, output and model name of every model call.
 6. No causal claims unless the design supports them. Say "I am not sure" when you are not.
+7. If a tool or permission denies an action, report it and stop; never work around it
+   (another tool, another agent, a copy).
+8. Never write into data/derived/label_batches/ or data/derived/label_tests/ (inputs).

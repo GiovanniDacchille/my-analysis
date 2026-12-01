@@ -1,9 +1,9 @@
 ---
 name: Label items
-description: Label cards and exam items with type, difficulty, needs_figure and verbatim evidence from codebook.md — a whole batch file, a single item, or a quick question about one item's type (recall or compute), difficulty or needs_figure
+description: Label a flashcard, an exam item, a quick question about one item, or one batch or label_tests file: type (recall, compute, code or other/unclear), difficulty, steps, needs_figure, and evidence copied word for word from the item
 ---
 
-# Label items (v2, 12/01/2026)
+# Label items (v2.1, 12/01/2026)
 
 You label every row of one batch file and write one labels file. `codebook.md` is the
 only source of definitions; this skill is the order of work, the procedure and the
@@ -27,8 +27,8 @@ Three clarifications carry most of the weight in v1:
 ## 2. Read the batch
 
 - One file, header `id,kind,question,answer`, with a byte-order mark before `id` that
-  you ignore. The input and output paths are as given in `labeller.md`; this skill names
-  no path.
+  you ignore. The input and output paths come from your own agent instructions, not from
+  this skill; this skill names no path.
 - `kind` (`card` or `exam_item`) tells you that the question is a card front and the
   answer a card back, or a question and its answer text. That is all it tells you; it is
   never a clue to the label and it never reaches the output.
@@ -184,7 +184,8 @@ list, `Fill in blank (iii):` is enough; there is no need for a second span.
 
 ## 6. Write the CSV
 
-- Path: the input and output paths are as given in `labeller.md`.
+- Path: the one your own agent instructions give for this input (the input's folder
+  decides the output folder).
 - Header, exactly: `id,type,difficulty,steps,needs_figure,evidence`
 - `steps` is a whole number, 0 or more: the count from Step B c). It is not a codebook
   label; it is the number `difficulty` is made from, and the only column beyond the
@@ -220,7 +221,7 @@ same line is quoted.
 
 Re-read the file you wrote; do not trust the write call.
 
-1. The path matches the input, as `labeller.md` gives it.
+1. The path is the output your agent instructions name for this input.
 2. Header is exactly `id,type,difficulty,steps,needs_figure,evidence`.
 3. Row count equals the input row count (the last batch has 2 rows, the others 20).
 4. The ids are identical to the input ids, in the same order.
@@ -265,3 +266,13 @@ the run, and anything you could not label or check.
    about one item's type, difficulty or needs_figure, not only a batch file.
 4. §4: judge only the text of the row you were given; never look the item up in another
    file.
+
+## Changes from v2 (12/01/2026)
+
+1. Description reworded: all four `type` values are named, not "recall or compute" only,
+   and evidence is "copied word for word from the item", not "from codebook.md". These
+   two phrases were read as instructions by callers handing work to the labeller
+   (mistakes #19).
+2. §2, §6 and §7: "as given in `labeller.md`" replaced by "your own agent instructions",
+   because a sub-agent receives that file's text as its instructions and cannot open it.
+3. No labelling rule, allowed value or check changed; v2 procedure stands.

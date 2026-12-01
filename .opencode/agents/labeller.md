@@ -1,5 +1,5 @@
 ---
-description: Labels one batch file of cards and exam items, or one labeller test file (L1-L3), with type, difficulty, steps, needs_figure and verbatim evidence, using codebook.md and the label-items skill; writes data/derived/labels/batch_NNN.csv or data/derived/labels_test/<same name>.csv and refuses to overwrite
+description: Labels one batch file of cards and exam items, or one labeller test file (L1-L3), with type, difficulty, steps, needs_figure and evidence quoted from the item, using codebook.md for the definitions and the label-items skill; writes data/derived/labels/batch_NNN.csv or data/derived/labels_test/<same name>.csv and refuses to overwrite
 mode: subagent
 steps: 40
 model: opencode-go/deepseek-v4.1-flash#label
@@ -78,7 +78,8 @@ mode and no different procedure.
 ## Order of work
 
 1. Load the `label-items` skill (skill tool, id `label-items`) and follow it. The skill
-   holds the labelling procedure; this file gives the run shape.
+   holds the labelling procedure; this file gives the run shape. Where the skill says
+   "your agent instructions", it means this file.
 2. Read `codebook.md` in full, before you look at the batch.
 3. Check that the output does not already exist (below).
 4. Read the batch.
