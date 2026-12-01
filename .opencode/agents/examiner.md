@@ -127,8 +127,7 @@ mode and no different procedure.
   (at least 1) is `full`, anything else is `partial`. Put the two numbers in their
   columns on every row.
 - Unsure whether one card states one need: that need is not covered (`coverage.md` §2
-  step 5, applied need by need). Unsure whether the answer makes one need or two: list
-  two and mark each part.
+  step 5, applied need by need).
 - Count only this item's own needs. Ignore blanks and solutions of other sub-parts
   printed with it.
 - Do not use course knowledge, and do not infer from neighbouring items. Do not aim at

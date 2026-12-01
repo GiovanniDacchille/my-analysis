@@ -3,7 +3,7 @@ name: Judge coverage
 description: Judge coverage for an exam item from its 15 shortlisted cards or from a batch or exam_tests file: coverage (full, partial or none), up to 3 card ids from that item's own cards, and evidence copied word for word from those cards; also answers a quick question about whether one card covers one exam item
 ---
 
-# Judge coverage (v2, 12/01/2026)
+# Judge coverage (v3, 12/01/2026)
 
 You judge every exam item of one batch file and write one coverage file.
 `coverage.md` is the only source of definitions; this skill is the order of work, the
@@ -41,36 +41,81 @@ One item at a time, from its `question`, its `answer` and its own 15 cards only.
 `coverage.md` §2 in this order, and do it in writing for every item, even a short one.
 
 **Step A: read the answer first.**
-The answer shows what knowledge the graded answer actually uses. A question can promise
-more than the answer needs; the answer decides.
+The answer shows what knowledge the graded answer actually uses, slot by slot. A question
+can promise more than the answer needs; the answer decides how each slot is answered and
+whether the item is the free-response shape (Step B).
 
-**Step B: list what the answer needs, then count the list — `needs`.**
-`coverage.md` §2 step 2 lists "one item per blank, line or statement, plus any rule or
-formula it applies". So one need for each of: a blank filled; a True/False line; a
-checkbox statement; a numbered sub-part answer; a rule, formula, definition or code
-pattern the answer applies. `needs` is the number of entries in that list.
-- Count at the size `coverage.md` names: do not split one statement into two needs, and
-  do not fold two blanks into one need. The list is counted, so the same item must give
-  the same list on a second run.
-- "Var(aX + b) = a²Var(X)" is one need; "the variance of a sum of independent variables"
-  is another.
-- Write the list, however short, before you look at the cards.
+**Step B: decide the item's shape, then count what it needs — `needs`.**
+An item is one of two shapes. Decide the shape from the answer places the item prints,
+never from its length, its points or its topic.
 
-**Step C: check each need against the cards, one need at a time, and count the covered
-ones — `covered`.**
-For each need, look among the item's 15 cards for one that states it. A card counts only
-for what it says, not for what it suggests, hints at, or is adjacent to (§2 step 3):
-- working with numbers or names given in the item counts as covered (the card gives the
-  formula, the item gives the numbers);
-- a card that defines a term does not thereby state a claim about it;
-- a card that uses the same words ("cluster", "gradient", "variance") but is about a
-  different idea does not cover the need;
-- a card outside the 15 cannot cover it, however well it would fit;
-- **unsure whether a card states that need → the need is not covered.** This is
-  `coverage.md` §2 step 5 ("Unsure between two levels → take the lower one") applied to
-  the smallest decision there is: an unsure need sits on the lower side, so it is not
-  covered. Do not carry the doubt up and settle it at the level instead.
-`covered` is the number of needs you marked covered.
+- **Slot item:** the item prints its own answer places to be completed and the graded
+  answer is what goes in them. One slot for each of:
+  - a blank printed in the item's text or code, including a labelled one
+    (`____A____`, `Fill in blank A`, `A:`, `B:`); a blank printed twice, once in the code
+    and again as a "Fill in blank A" line, is one slot, not two;
+  - a True/False line;
+  - a checkbox statement of a select-all or true-statements list (`□ A. ...`), one per
+    statement;
+  - a numbered or lettered sub-part that prints its own line to write the answer on, one
+    per sub-part — but count the answer place, not its container: a sub-part whose answer
+    place is itself a blank, a True/False line, a checkbox list or a choose-one list is
+    counted once, as that place, not again as a sub-part;
+  - a choose-one option list (`⃝ A. ... ⃝ B. ...`): **one slot for the whole list**,
+    because the answer is one option. How many options the answer cell happens to name
+    does not change this.
+  `needs` = the number of slots.
+
+  A rule, formula, method, definition or code pattern the student must know in order to
+  fill a slot is **not** another need: it is what a card must state to cover that slot
+  (Step C). `coverage.md` §2 step 2's "plus any rule or formula it applies" is that
+  card-side demand, the same one §1 words as "the fact, definition, rule, formula or code
+  pattern that the graded answer depends on". Counting it a second time beside its slot
+  is what lets two runs count the same one-slot item 1 and 2, and the same five-slot item
+  2 and 5.
+
+- **Free-response item:** the item prints no such answer places — a sentence, a short
+  explanation, "explain", "write a statement". An item that asks you to justify your
+  answer, show your work or derive something is this shape even when it prints a result
+  line, because the graded answer is the working, not one printed place. `needs` = the
+  number of distinct rules, formulas or results the answer text writes out, at least 1.
+
+Then, for either shape:
+
+- Write the list before you look at the cards: one entry per slot, named ("blank A: which
+  pattern"), or one entry per rule, formula or result.
+- Count at the size the item prints. Do not split one statement or one rule into two
+  needs, and do not fold two blanks or two distinct rules into one.
+- Count only this item's own answer places (Step F). Never drop a printed slot, and never
+  add one, to reach a level you expect.
+
+**Step C: one test per need, then count the covered ones — `covered`.**
+Take the needs one at a time and ask the same question of each. There is no second test.
+
+> A student who read only this card — with the item's own question, names, numbers and
+> column descriptions in front of them — could write the graded answer for this slot, or
+> state this rule as the answer states it?
+
+- Yes, from what the card itself states → the need is covered.
+- No → not covered. **Unsure → not covered.**
+
+`covered` is the number of needs answered yes. Applying that one question, not a list of
+extra rules:
+
+- The item's own names and numbers are already in the student's hands: using them is not
+  new knowledge (`coverage.md` §1: "the card gives the formula, the item gives the
+  numbers"). A card that states the rule with a different instance of the same role still
+  lets the student write this item's answer, and covers the need.
+- A card that only shares the topic's words ("cluster", "gradient", "variance"), or only
+  defines a term the answer uses as a claim, leaves the student unable to write the
+  answer, so it does not cover the need.
+- One card per need. A need that only two cards together could answer is not covered:
+  §1's "up to 3 cards together" is reached by citing one card per need, never by letting
+  one need lean on two.
+- A card outside the 15 cannot cover the need, however well it fits.
+- Unsure is an answer, and it is not covered: `coverage.md` §2 step 5 ("Unsure between two
+  levels → take the lower one") applied to the smallest decision there is. Do not carry
+  the doubt up and settle it at the level.
 
 **Step D: the level is what the two numbers give.**
 - `covered` = 0 → `none`.
@@ -85,27 +130,20 @@ uncovered and is `partial`.
 
 The three examples in §4, counted this way, give the levels §4 gives:
 
-| §4 example | `needs` | `covered` | level |
-|---|---|---|---|
-| `sp23_q7_c` | 2 — the two variance rules | 2 | `full` |
-| `sp24_q10_b` | 4 — statements A, B, C, D | 3 — A stated, B and C shown false | `partial` |
-| `sp23_q12_a` | 1 or more | 0 | `none` |
+| §4 example | shape | `needs` | `covered` | level |
+|---|---|---|---|---|
+| `sp23_q7_c` | free response — it asks to justify, so the working is the graded answer | 2 — the two variance rules | 2 | `full` |
+| `sp24_q10_b` | slots — four checkbox statements A–D | 4 | 3 — A stated, B and C shown false | `partial` |
+| `sp23_q12_a` | slots — one choose-one list | 1 | 0 | `none` |
 
 §4 says of the first "Both needs covered" and of the second "One need uncovered", so
 these are §4's own counts, not a new way of counting. Use the table to check your
 counting, never as evidence, and never copy its levels.
 
-**Step E: the lower-level rule, at the list.** §2 step 5 governs in two places. In Step C
-it makes an unsure need uncovered. And when you are unsure whether the answer makes one
-need or two, list two and mark each part separately: listing two cannot give a higher
-level than listing one (1 of 2 is `partial` where 1 of 1 is `full`; 2 of 2 is `full`,
-as 1 of 1 is). Never merge two needs to reach a level. Say in your report which needs you
-counted as not covered only because you were unsure, and the two readings you weighed.
-
-**Step F: a missing figure or table.** If the answer depends on a figure or table that
+**Step E: a missing figure or table.** If the answer depends on a figure or table that
 is not in the text, judge the knowledge needed to read it, not the figure itself.
 
-**Step G: this item only.** Count only this item's own blanks, lines and statements.
+**Step F: this item only.** Count only this item's own blanks, lines and statements.
 Ignore the blanks and solutions of other sub-parts printed in the same block, and ignore
 anything the batch shows about a neighbouring item.
 
@@ -212,9 +250,9 @@ overwrite. If a check cannot be fixed, report which one failed and stop.
 ## 7. Report
 
 One short block: input and output path, items in and rows out, counts per level, the
-`none` ids, every need you counted as not covered only because you were unsure (item,
-need, and the two readings you weighed), confirmation that the output was absent before
-the run, and anything you could not judge or check.
+`none` ids, every need where Step C's question was a close call (item, the slot or rule,
+the answer you gave it, and what the other reading would have changed), confirmation that
+the output was absent before the run, and anything you could not judge or check.
 
 ## 8. Never
 
@@ -226,6 +264,34 @@ the run, and anything you could not judge or check.
 - Never use outside knowledge of the course, the slides or the exams; the batch is the
   whole world for this run.
 - Never leave an item out because it is long, garbled or hard.
+
+## Changes from v2 (12/01/2026)
+
+1. §3 step B: `needs` now comes from the item's shape. An item that prints its own answer
+   places is counted by those places (blank, True/False line, checkbox statement, sub-part
+   answer line, a choose-one list as one), and a rule or formula is what a card must state
+   to cover such a place, not a need of its own. Only an item that prints no answer places
+   is counted by the distinct rules, formulas or results its answer writes out. In E1 the
+   two runs had counted a one-slot item 1 and 2, and a five-slot item 2 and 5.
+2. §3 step C: one test replaces the checklist of clauses. A need is covered only if a
+   student who read only that card, holding the item's own names and numbers, could write
+   the graded answer for that slot or state that rule; unsure is not covered. The two
+   runs split on the same card because one asked "is this card about the item's dataset?"
+   and the other "does this card supply the rule?", and v2 said both. §1's "the item gives
+   the numbers" bullet is the answer: the item's names are given, so a card that states the
+   rule with another instance of the same role covers the need.
+3. Old §3 step E removed: with `needs` fixed by the printed slots, the one-need-or-two
+   question no longer arises, and keeping the rule would re-open it. Steps re-lettered
+   (old F, G → E, F).
+4. Unchanged: §3 step D (the level is what the counts give), §4 (one card per covered need,
+   at most 3, evidence word for word), §5 and §6 (six fields, the level checked against its
+   own counts), §1 and §2, and the description.
+5. `coverage.md` unchanged. §4's own examples still count to §4's own levels, as the table
+   in §3 shows: `sp24_q10_b` 4 slots, `sp23_q7_c` 2 rules.
+6. Known limitation: a free-response `needs` is still a judgement; a slot item's is now a
+   count of printed places, which is why the same item gives the same number twice. An
+   item whose answer text gives only some of its printed slots has the others counted as
+   not covered.
 
 ## Changes from v1 (12/01/2026)
 
