@@ -292,7 +292,7 @@ Replaces choice 8 of the 03a section ("extra input columns ignored"): rows with 
 7. No results/ file; counts printed only.
 8. Verified: 1,082 unique ids = cards.csv ∪ items.csv; rerun byte-identical (same SHA-256).
 
-## Labeller sub-agent, label-items skill, temperature-0 variant — 12/01/2026, DeepSeek V4.1 1017
+## Labeller sub-agent, label-items skill, temperature-0 variant — 12/01/2026, DeepSeek V4.1 Flash Free
 
 ### My answers
 - Labeller model → DeepSeek V4.1 Flash 1017 (OpenCode Go, paid), pinned as opencode-go/deepseek-v4.1-flash#label; reason: about 1,080 labels, beyond the free daily cap.
