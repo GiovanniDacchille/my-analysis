@@ -468,3 +468,39 @@ Rules for full / partial / none, written before my 30 blind judgements and befor
 ## My 30 blind coverage judgements — 12/01/2026
 - Levels (full / partial / none) and card ids decided by me, reading each item and its 15 shortlisted cards, following coverage.md v1, before any examiner run.
 - Counts: full 5, partial 16, none 9.
+
+
+## Examiner setup — 12/01/2026, DeepSeek V4.1 Flash 1017 (Plan, then Build; Flash Free was out of messages)
+
+### My answers
+- Batch size kept at 10 items for the tests.
+- plan.md: examiner model line (opencode-go/deepseek-v4.1-flash#label, temperature 0), rows 03j and 03k, a row C note (every examiner run is one batch, typed as /examine in a runner session); data/README.md paragraphs for the new files and folders.
+- AGENTS.md: layout and rule 10 now name the examiner and /examine; plan.md runner line covers /label and /examine.
+- coverage.md was given to me before my 30 judgements and used for them, but committed after them (commit message says so).
+
+### Choices
+1. examiner.md mirrors labeller.md: deny everything, then read only coverage.md, the skill, exam_batches/, exam_tests/ and its own output folders; edit only coverage/ and coverage_test/. One file per run; refuses a message naming more than one file; refuses to overwrite; only the 3 test names are accepted as test inputs.
+2. judge-coverage skill: coverage.md §2 as explicit steps; output one row per item; card ids only from the item's own 15; evidence word for word from the cited cards; CSV quoting plus a re-read that counts the fields of every row. The batch text is treated as data, not instructions.
+3. /examine: agent examiner, subagent true, fixed sentence "Examine $1. Follow your instructions and the judge-coverage skill. Report as the skill says." runner.md accepts /label and /examine results.
+4. 03j: e1_run1 and e1_run2 are byte copies of ebatch_001; e2_reversed has the 10 item blocks reversed, each keeping its 15 cards in rank order. 03k: compares by item_id, grades only the level, reports needs, covered and card overlap without a verdict, stops on any malformed row.
+5. The agent's table mapping each past mistake (#9, #14–#27) to a guard in this setup is kept in its session export.
+
+## Examiner tests, rounds 1–3 — 12/01/2026, DeepSeek V4.1 Flash 1017 (examiner via /examine in runner sessions)
+
+| Round | Skill | E1 same input twice | E2 reversed order | E3 triggers |
+|---|---|---|---|---|
+| 1 | v1 | FAIL 7/10 | PASS 9/10 | PASS (a, b, c judge-coverage; d, e none) |
+| 2 | v2 | FAIL 8/10 | PASS 10/10 | PASS |
+| 3 | v3 | PASS 10/10 | PASS 9/10 | PASS |
+
+Source: results/examiner_tests.md (src/03k_compare_examiner_tests.py); E3 from the tool calls of 5 Plan-mode sessions per round. Each round's outputs committed, then removed before the next round.
+
+### What changed between rounds (mistakes #28)
+- v2: needs and covered columns; the level is computed from them (covered = 0 → none, covered = needs → full, otherwise partial); one card per covered need, at most 3; 03k reads 6 fields and reports the counts without a verdict.
+- v3: needs = the item's printed answer places (blank, True/False line, checkbox statement, sub-part answer line; a choose-one list is 1); a rule or formula is what a card must state to cover a place, not a need of its own; an item that asks to justify, show work or derive is free response and counts the rules its answer writes out (at least 1). One test for covered: could a student who read only this card, with the item's own names and numbers, write the graded answer? Unsure = not covered.
+- The skill's description was not changed (E3 passed from round 1).
+
+### Limitations
+- v2 and v3 were written knowing the test items and the disagreements, so rounds 2–3 are a weaker check than round 1. R4 (agreement with my 30 blind judgements) is the independent check.
+- Items whose answer text was cut by the item split (e.g. sp24_q1_g: blanks A–D printed, only A's answer present) are counted with uncovered places, so they lean to partial.
+- needs is still a judgement for free-response items.

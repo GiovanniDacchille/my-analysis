@@ -8,10 +8,10 @@ Items are matched by `item_id`, never by row position. Only the coverage level i
 
 | test | what | items compared | coverage agreement | needs agreement | covered agreement | bar | result | identical card sets | mean Jaccard |
 |---|---|---|---|---|---|---|---|---|---|
-| E1 | same input twice | 10 | 8/10 (80.0%) | 8/10 (80.0%) | 8/10 (80.0%) | 9/10 | FAIL | 8/10 | 0.80 |
-| E2 | reversed item order | 10 | 10/10 (100.0%) | 8/10 (80.0%) | 8/10 (80.0%) | 9/10 | PASS | 6/10 | 0.73 |
+| E1 | same input twice | 10 | 10/10 (100.0%) | 9/10 (90.0%) | 9/10 (90.0%) | 9/10 | PASS | 8/10 | 0.88 |
+| E2 | reversed item order | 10 | 9/10 (90.0%) | 8/10 (80.0%) | 8/10 (80.0%) | 9/10 | PASS | 7/10 | 0.78 |
 
-**1 of 2 tests pass.**
+**2 of 2 tests pass.**
 
 ## E1: same input twice
 
@@ -22,48 +22,43 @@ Items are matched by `item_id`, never by row position. Only the coverage level i
 | A | `data/derived/coverage_test/e1_run1.csv` | `item_id`, `coverage`, `needs`, `covered`, `card_ids`, `evidence` |
 | B | `data/derived/coverage_test/e1_run2.csv` | `item_id`, `coverage`, `needs`, `covered`, `card_ids`, `evidence` |
 
-Coverage agreement: 8/10 (80.0%) — FAIL (bar 9 of 10).
+Coverage agreement: 10/10 (100.0%) — PASS (bar 9 of 10).
 
-### Level disagreements (2), in the item order of `e1_run1.csv`
-
-| item_id | level A | level B |
-|---|---|---|
-| `sp24_q1_b` | full | none |
-| `sp24_q1_e` | full | partial |
+### Level disagreements: none, all 10 items agree
 
 ### Needs and covered, reported and not graded
 
 | item_id | needs A | needs B | covered A | covered B | level agrees | counts agree |
 |---|---|---|---|---|---|---|
 | `sp24_q1_a` | 1 | 1 | 0 | 0 | yes | yes |
-| `sp24_q1_b` | 1 | 1 | 1 | 0 | no | no |
+| `sp24_q1_b` | 1 | 1 | 1 | 1 | yes | yes |
 | `sp24_q1_c` | 1 | 1 | 1 | 1 | yes | yes |
-| `sp24_q1_d` | 2 | 5 | 1 | 1 | yes | no |
-| `sp24_q1_e` | 1 | 2 | 1 | 1 | no | no |
-| `sp24_q1_f` | 3 | 3 | 2 | 2 | yes | yes |
-| `sp24_q1_g` | 1 | 1 | 1 | 1 | yes | yes |
+| `sp24_q1_d` | 5 | 5 | 1 | 1 | yes | yes |
+| `sp24_q1_e` | 1 | 1 | 1 | 1 | yes | yes |
+| `sp24_q1_f` | 3 | 2 | 2 | 1 | yes | no |
+| `sp24_q1_g` | 4 | 4 | 1 | 1 | yes | yes |
 | `sp24_q2_a` | 2 | 2 | 2 | 2 | yes | yes |
-| `sp24_q2_b` | 4 | 4 | 3 | 2 | yes | no |
+| `sp24_q2_b` | 4 | 4 | 3 | 3 | yes | yes |
 | `sp24_q3_a` | 1 | 1 | 0 | 0 | yes | yes |
 
-Needs agree on 8/10 (80.0%) and covered on 8/10 (80.0%) of the items; mean |Δneeds| 0.40, mean |Δcovered| 0.20. The level agrees while the counts differ on 2 item(s): `sp24_q1_d`, `sp24_q2_b`.
+Needs agree on 9/10 (90.0%) and covered on 9/10 (90.0%) of the items; mean |Δneeds| 0.10, mean |Δcovered| 0.10. The level agrees while the counts differ on 1 item(s): `sp24_q1_f`.
 
 ### Card ids, reported and not graded
 
 | item_id | card_ids A | card_ids B | identical set | Jaccard |
 |---|---|---|---|---|
 | `sp24_q1_a` | — | — | yes | 1.00 |
-| `sp24_q1_b` | L07_C07 | — | no | 0.00 |
+| `sp24_q1_b` | L07_C07 | L07_C07 | yes | 1.00 |
 | `sp24_q1_c` | L07_C29 | L07_C29 | yes | 1.00 |
 | `sp24_q1_d` | L06_C23 | L06_C23 | yes | 1.00 |
 | `sp24_q1_e` | L21_C22 | L21_C22 | yes | 1.00 |
-| `sp24_q1_f` | L04_C25;L04_C16 | L04_C25;L04_C16 | yes | 1.00 |
-| `sp24_q1_g` | L03_C11 | L03_C28 | no | 0.00 |
+| `sp24_q1_f` | L04_C25;L04_C16 | L04_C25 | no | 0.50 |
+| `sp24_q1_g` | L03_C28 | L03_C28 | yes | 1.00 |
 | `sp24_q2_a` | L14_C14;L15_C13 | L14_C14;L15_C13 | yes | 1.00 |
-| `sp24_q2_b` | L22_C24;L15_C13 | L22_C24;L15_C13 | yes | 1.00 |
+| `sp24_q2_b` | L22_C24;L15_C08 | L22_C24;L14_C23;L15_C13 | no | 0.25 |
 | `sp24_q3_a` | — | — | yes | 1.00 |
 
-Identical card sets on 8 of 10 items; mean Jaccard 0.80. Two empty sets (both `none`) count as identical.
+Identical card sets on 8 of 10 items; mean Jaccard 0.88. Two empty sets (both `none`) count as identical.
 
 ## E2: reversed item order
 
@@ -74,9 +69,13 @@ Identical card sets on 8 of 10 items; mean Jaccard 0.80. Two empty sets (both `n
 | A | `data/derived/coverage_test/e2_reversed.csv` | `item_id`, `coverage`, `needs`, `covered`, `card_ids`, `evidence` |
 | B | `data/derived/coverage_test/e1_run1.csv` | `item_id`, `coverage`, `needs`, `covered`, `card_ids`, `evidence` |
 
-Coverage agreement: 10/10 (100.0%) — PASS (bar 9 of 10).
+Coverage agreement: 9/10 (90.0%) — PASS (bar 9 of 10).
 
-### Level disagreements: none, all 10 items agree
+### Level disagreements (1), in the item order of `e2_reversed.csv`
+
+| item_id | level A | level B |
+|---|---|---|
+| `sp24_q1_f` | none | partial |
 
 ### Needs and covered, reported and not graded
 
@@ -84,42 +83,42 @@ Coverage agreement: 10/10 (100.0%) — PASS (bar 9 of 10).
 |---|---|---|---|---|---|---|
 | `sp24_q3_a` | 1 | 1 | 0 | 0 | yes | yes |
 | `sp24_q2_b` | 4 | 4 | 3 | 3 | yes | yes |
-| `sp24_q2_a` | 2 | 2 | 2 | 2 | yes | yes |
-| `sp24_q1_g` | 1 | 1 | 1 | 1 | yes | yes |
-| `sp24_q1_f` | 3 | 3 | 1 | 2 | yes | no |
-| `sp24_q1_e` | 2 | 1 | 2 | 1 | yes | no |
-| `sp24_q1_d` | 3 | 2 | 1 | 1 | yes | no |
+| `sp24_q2_a` | 1 | 2 | 1 | 2 | yes | no |
+| `sp24_q1_g` | 4 | 4 | 1 | 1 | yes | yes |
+| `sp24_q1_f` | 1 | 3 | 0 | 2 | no | no |
+| `sp24_q1_e` | 1 | 1 | 1 | 1 | yes | yes |
+| `sp24_q1_d` | 5 | 5 | 1 | 1 | yes | yes |
 | `sp24_q1_c` | 1 | 1 | 1 | 1 | yes | yes |
 | `sp24_q1_b` | 1 | 1 | 1 | 1 | yes | yes |
 | `sp24_q1_a` | 1 | 1 | 0 | 0 | yes | yes |
 
-Needs agree on 8/10 (80.0%) and covered on 8/10 (80.0%) of the items; mean |Δneeds| 0.20, mean |Δcovered| 0.20. The level agrees while the counts differ on 3 item(s): `sp24_q1_f`, `sp24_q1_e`, `sp24_q1_d`.
+Needs agree on 8/10 (80.0%) and covered on 8/10 (80.0%) of the items; mean |Δneeds| 0.30, mean |Δcovered| 0.30. The level agrees while the counts differ on 1 item(s): `sp24_q2_a`.
 
 ### Card ids, reported and not graded
 
 | item_id | card_ids A | card_ids B | identical set | Jaccard |
 |---|---|---|---|---|
 | `sp24_q3_a` | — | — | yes | 1.00 |
-| `sp24_q2_b` | L22_C24;L15_C08 | L22_C24;L15_C13 | no | 0.33 |
-| `sp24_q2_a` | L14_C14;L15_C13 | L14_C14;L15_C13 | yes | 1.00 |
-| `sp24_q1_g` | L03_C28 | L03_C11 | no | 0.00 |
-| `sp24_q1_f` | L04_C25 | L04_C25;L04_C16 | no | 0.50 |
-| `sp24_q1_e` | L21_C22;L21_C18 | L21_C22 | no | 0.50 |
+| `sp24_q2_b` | L22_C24;L15_C13 | L22_C24;L15_C08 | no | 0.33 |
+| `sp24_q2_a` | L14_C14 | L14_C14;L15_C13 | no | 0.50 |
+| `sp24_q1_g` | L03_C28 | L03_C28 | yes | 1.00 |
+| `sp24_q1_f` | — | L04_C25;L04_C16 | no | 0.00 |
+| `sp24_q1_e` | L21_C22 | L21_C22 | yes | 1.00 |
 | `sp24_q1_d` | L06_C23 | L06_C23 | yes | 1.00 |
 | `sp24_q1_c` | L07_C29 | L07_C29 | yes | 1.00 |
 | `sp24_q1_b` | L07_C07 | L07_C07 | yes | 1.00 |
 | `sp24_q1_a` | — | — | yes | 1.00 |
 
-Identical card sets on 6 of 10 items; mean Jaccard 0.73. Two empty sets (both `none`) count as identical.
+Identical card sets on 7 of 10 items; mean Jaccard 0.78. Two empty sets (both `none`) count as identical.
 
 ## Input and output files
 
 | file | rows | sha256 (first 12) |
 |---|---|---|
-| `data/derived/coverage_test/e1_run1.csv` | 10 | `83acf6bca5a1` |
-| `data/derived/coverage_test/e1_run2.csv` | 10 | `6133174ca60e` |
-| `data/derived/coverage_test/e2_reversed.csv` | 10 | `c5a1816c064e` |
-| `data/derived/coverage_test/e1_run1.csv` | 10 | `83acf6bca5a1` |
+| `data/derived/coverage_test/e1_run1.csv` | 10 | `0c122454cf46` |
+| `data/derived/coverage_test/e1_run2.csv` | 10 | `239d67ae5de9` |
+| `data/derived/coverage_test/e2_reversed.csv` | 10 | `ab6477cfd4de` |
+| `data/derived/coverage_test/e1_run1.csv` | 10 | `0c122454cf46` |
 
 ## The test inputs
 
