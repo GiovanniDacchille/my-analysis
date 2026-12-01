@@ -121,16 +121,18 @@ Rounds: 6. In each round one exam is held out; the other 5 are the building exam
 
 05 decks (per round), all with the same total copies = 2 × 779 = 1,558:
 - unweighted: 2 copies of every card;
-- weighted: copies per cell = target share × 1,558, split equally over the cards of that cell (card labels from `labels.csv`), whole numbers by largest remainder; a cell with target share > 0 but no cards gives its copies to the other cells in proportion to their shares; cards in a cell with target share 0 get 0 copies;
+- weighted: every card first gets 1 copy (779 copies); the other 779 copies are shared out by cell: copies per cell = target share × 779, split equally over the cards of that cell (card labels from `labels.csv`), whole numbers by largest remainder; a cell with target share > 0 but no cards gives its copies to the other cells in proportion to their shares; cards in a cell with target share 0 get 0 copies;
 - weighted by type only (extra run d): the same rule with cells = type only;
 - 100 placebo decks: random shares over the cells that have cards (Dirichlet(1,…,1)), seeds 1001–1100, same allocation rule.
+- Ties: inside a cell every card has the same remainder, so the extra copies go to cards at evenly spaced positions in card_id order (not the first cards alphabetically, which would favour the early lectures). Shares are pooled points of the 5 building exams; the grid is the full 4 types × 2 difficulties, zero rows kept.
+- Change on 12/02/2026, made after seeing the card counts per cell and before any score was computed: the 1-copy floor was added. Without it, 410–450 of the 709 recall/basic cards got 0 copies in every round, and the two single advanced cards got 155–430 copies each, because only 2 of 779 cards are labelled advanced. The rule as first written (no floor) is kept as extra run (e).
 
 06 scores (per round, per deck):
 - Memory: a card with m copies is remembered with p = 1 − (1 − r)^m; r = 0.6 for basic and 0.3 for advanced cards (card difficulty from `labels.csv`); also 0.8/0.5 and 0.4/0.2 (R2).
 - An exam item is answered with probability: full → the product of p over its cited cards; partial → (covered / needs) × the product of p over its cited cards; none → 0 (coverage from `data/derived/coverage.csv`).
 - Expected score E = sum over the held-out exam's items of points × that probability. Δ = E(weighted) − E(unweighted), in percentage points of the held-out exam's total points.
 - Placebo: each random deck's Δ against the unweighted deck. R2.b compares the weighted deck's mean Δ over the 6 rounds with the 100 random decks' mean Δ over the 6 rounds.
-- Extra runs, all reported next to the headline and none of them replacing it: (a) partial counted as none (R4 not passed); (b) items with needs_figure = yes removed; (c) r = 0.6 for every card, because the card difficulty labels are not reliable (cards80 difficulty kappa 0.00); (d) weighted by type only.
+- Extra runs, all reported next to the headline and none of them replacing it: (a) partial counted as none (R4 not passed); (b) items with needs_figure = yes removed; (c) r = 0.6 for every card, because the card difficulty labels are not reliable (cards80 difficulty kappa 0.00); (d) weighted by type only; (e) decks without the 1-copy floor (the 05 rule as first written).
 - Ceiling per exam: the score with every card remembered (p = 1): the points of items whose coverage is not none, partial items at covered / needs. It shows how much of each exam no deck can reach.
 
 ## Interpretation Plan
