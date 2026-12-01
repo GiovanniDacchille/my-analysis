@@ -33,3 +33,4 @@ Read `data/README.md` before working with any data file. Sub-agents follow their
 7. If a tool or permission denies an action, report it and stop; never work around it
    (another tool, another agent, a copy).
 8. Never write into data/derived/label_batches/ or data/derived/label_tests/ (inputs).
+9. Never edit logs/ or mistakes.md unless I ask; propose the text instead.

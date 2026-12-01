@@ -362,3 +362,24 @@ L4 prompts (same in both rounds): a "Using our codebook, give type, difficulty a
 - sp25_q1_c_iii, needs_figure: no in run 1, yes in run 2. The column name it needs appears only in a table that is not shown.
 - t2_05 = fa23_q3_a, difficulty: basic, steps 1 (codebook: advanced, 3 blanks). The item's answer text holds only blank A (the item split cut off B and C), so the labeller counted one slot. Limitation: missing answer text can pull the step count down. The same item is a worked example in the skill.
 - The steps number varies between runs although the label did not (sp23_q3_b: 4, 3, 5; sp25_q3_d: 1, 2, 1).
+
+## Labeller call fix and v2.1 check — 12/01/2026, DeepSeek V4.1 Flash Free (edits), DeepSeek V4.1 Flash 1017 (runs)
+
+### My answers
+- C1 → skill v2.1 (description and path wording only; the counting procedure is unchanged). C2 → yes, bridge sentence in labeller.md. C3 → yes, labeller.md description reworded.
+- AGENTS.md: README line now says sub-agents follow their own file in .opencode/agents/ and read only what it allows. Rules added: 7 never work around a denial, 8 never write into the input folders, 9 never edit logs/ or mistakes.md unless asked.
+- How to record the new t1_run2 → regenerate results with 03e. Run 1 is v2, run 2 is v2.1; the change is wording only, so it is still a valid repeatability check.
+- The agent's offer to run L4 itself → refused; I ran L4.
+
+### Choices
+1. New command .opencode/commands/label.md: agent labeller, subagent: true, no model field (the labeller's pinned model applies); fixed body "Label $1. Follow your instructions and the label-items skill. Report as the skill says."
+2. Skill description now names all four types and says the evidence is copied word for word from the item.
+3. "as given in labeller.md" replaced by "your own agent instructions" in SKILL.md; labeller.md says this means itself.
+4. The agent ran its check by starting OpenCode sessions through the server API; a first attempt with `opencode run` sent the literal text to a Plan session, which only read files. Not asked for; nothing written. /label works only when typed in the input box.
+5. Check: /label on an existing output → the labeller refused to overwrite and wrote nothing; git status unchanged.
+
+### Results
+- t1_run2 rerun through /label (v2.1): L1 20/20 on type, difficulty and needs_figure (round 2: needs_figure 19/20). L2 and L3 unchanged, pass. Source: results/label_tests.md (src/03e_compare_label_tests.py).
+- L4 rerun (v2.1 description): a, b, c loaded the skill; d, e did not. Pass.
+- steps changed on 9 of 20 rows between run 1 and the new run 2 while no label changed (e.g. L21_C19 0→2, sp23_q3_b 4→3). Limitation: steps is a check column and is not stable enough to be used on its own.
+- The main agent again wrote into logs/agent_choices.md without being asked (third time today); undone with git restore. Rule 9 added.

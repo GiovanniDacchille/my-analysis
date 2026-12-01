@@ -8,7 +8,7 @@ Rows are matched by `id`, never by row position. Agreements are counted per fiel
 
 | test | what | rows compared | `type` | `difficulty` | `needs_figure` | result |
 |---|---|---|---|---|---|---|
-| L1 | same input twice | 20 | 20/20 (100.0%) PASS | 20/20 (100.0%) PASS | 19/20 (95.0%) PASS | PASS |
+| L1 | same input twice | 20 | 20/20 (100.0%) PASS | 20/20 (100.0%) PASS | 20/20 (100.0%) PASS | PASS |
 | L2 | codebook items | 30 | 30/30 (100.0%) PASS | 29/30 (96.7%) PASS | 30/30 (100.0%) PASS | PASS |
 | L3 | reversed order | 20 | 20/20 (100.0%) PASS | 20/20 (100.0%) PASS | 20/20 (100.0%) PASS | PASS |
 
@@ -27,13 +27,9 @@ Rows are matched by `id`, never by row position. Agreements are counted per fiel
 |---|---|---|---|
 | `type` | 20/20 (100.0%) | 19/20 | PASS |
 | `difficulty` | 20/20 (100.0%) | 19/20 | PASS |
-| `needs_figure` | 19/20 (95.0%) | 19/20 | PASS |
+| `needs_figure` | 20/20 (100.0%) | 19/20 | PASS |
 
-### Disagreements (1), in the row order of `t1_run1.csv`
-
-| id | field | value A | value B |
-|---|---|---|---|
-| `sp25_q1_c_iii` | `needs_figure` | no | yes |
+### Disagreements: none, all 20 rows agree on all three fields
 
 ## L2: codebook items
 
@@ -78,7 +74,7 @@ The 30 dev items, ids replaced by `t2_01` ... `t2_30`, against their labels in `
 | file | rows | sha256 (first 12) |
 |---|---|---|
 | `data/derived/labels_test/t1_run1.csv` | 20 | `39eab05a6832` |
-| `data/derived/labels_test/t1_run2.csv` | 20 | `749643d5b187` |
+| `data/derived/labels_test/t1_run2.csv` | 20 | `156a01972cf1` |
 | `data/derived/labels_test/t2_dev.csv` | 30 | `55d1d05668a9` |
 | `data/derived/label_tests/t2_key.csv` | 30 | `9d80bf632245` |
 | `data/derived/labels_test/t3_reversed.csv` | 20 | `de81875f3733` |
