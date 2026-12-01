@@ -54,6 +54,7 @@ R1(T1 + T2) Supported if the mean held-out Δ > 0 pp and Δ > 0 in at least 4 of
 R2.b(T2.b) The weighted deck's mean Δ is above the 95th percentile of the 100 random decks, meaning it beats ≥ 95 of 100
 R2(T2) Δ has the same sign in at least 2 of the 3 memory settings (0.6/0.3, 0.8/0.5, 0.4/0.2)
 R3(T3) Pass: Cohen's kappa ≥ 0.6 and F1 ≥ 0.7, for type and difficulty separately. Partial: kappa 0.4–0.6, so model labels are used but Δ is also recomputed with my labels. Fail: kappa < 0.4, so my own labels replace the model's for exam items
+R3 details (fixed 12/01/2026, before script 07 runs): computed on the 200 hand-labelled items (120 exam items + 80 cards), with exam items and cards also reported on their own; F1 = macro-F1 over the classes that appear in either my labels or the model's; 95% bootstrap interval for kappa (1,000 resamples, seed 47); needs_figure reported (agreement and kappa) but not part of R3, because so few items are yes that kappa is unstable; the 20 check items reported as a separate set; the 30 dev items left out (their labels are printed in the codebook).
 
 ## Pipeline
 
