@@ -8,11 +8,11 @@ Rows are matched by `id`, never by row position. Agreements are counted per fiel
 
 | test | what | rows compared | `type` | `difficulty` | `needs_figure` | result |
 |---|---|---|---|---|---|---|
-| L1 | same input twice | 20 | 20/20 (100.0%) PASS | 19/20 (95.0%) PASS | 20/20 (100.0%) PASS | PASS |
-| L2 | codebook items | 30 | 30/30 (100.0%) PASS | 30/30 (100.0%) PASS | 30/30 (100.0%) PASS | PASS |
-| L3 | reversed order | 20 | 20/20 (100.0%) PASS | 18/20 (90.0%) FAIL | 20/20 (100.0%) PASS | FAIL (1 of 3 fields) |
+| L1 | same input twice | 20 | 20/20 (100.0%) PASS | 20/20 (100.0%) PASS | 19/20 (95.0%) PASS | PASS |
+| L2 | codebook items | 30 | 30/30 (100.0%) PASS | 29/30 (96.7%) PASS | 30/30 (100.0%) PASS | PASS |
+| L3 | reversed order | 20 | 20/20 (100.0%) PASS | 20/20 (100.0%) PASS | 20/20 (100.0%) PASS | PASS |
 
-**2 of 3 tests pass.**
+**3 of 3 tests pass.**
 
 ## L1: same input twice
 
@@ -20,20 +20,20 @@ Rows are matched by `id`, never by row position. Agreements are counted per fiel
 
 | side | file | columns |
 |---|---|---|
-| A | `data/derived/labels_test/t1_run1.csv` | `id`, `type`, `difficulty`, `needs_figure`, `evidence` |
-| B | `data/derived/labels_test/t1_run2.csv` | `id`, `type`, `difficulty`, `needs_figure`, `evidence` |
+| A | `data/derived/labels_test/t1_run1.csv` | `id`, `type`, `difficulty`, `steps`, `needs_figure`, `evidence` |
+| B | `data/derived/labels_test/t1_run2.csv` | `id`, `type`, `difficulty`, `steps`, `needs_figure`, `evidence` |
 
 | field | agreements | bar | result |
 |---|---|---|---|
 | `type` | 20/20 (100.0%) | 19/20 | PASS |
-| `difficulty` | 19/20 (95.0%) | 19/20 | PASS |
-| `needs_figure` | 20/20 (100.0%) | 19/20 | PASS |
+| `difficulty` | 20/20 (100.0%) | 19/20 | PASS |
+| `needs_figure` | 19/20 (95.0%) | 19/20 | PASS |
 
 ### Disagreements (1), in the row order of `t1_run1.csv`
 
 | id | field | value A | value B |
 |---|---|---|---|
-| `fa24_q6_g_i` | `difficulty` | advanced | basic |
+| `sp25_q1_c_iii` | `needs_figure` | no | yes |
 
 ## L2: codebook items
 
@@ -41,16 +41,20 @@ The 30 dev items, ids replaced by `t2_01` ... `t2_30`, against their labels in `
 
 | side | file | columns |
 |---|---|---|
-| A | `data/derived/labels_test/t2_dev.csv` | `id`, `type`, `difficulty`, `needs_figure`, `evidence` |
+| A | `data/derived/labels_test/t2_dev.csv` | `id`, `type`, `difficulty`, `steps`, `needs_figure`, `evidence` |
 | B | `data/derived/label_tests/t2_key.csv` | `id`, `item_id`, `type`, `difficulty`, `needs_figure` |
 
 | field | agreements | bar | result |
 |---|---|---|---|
 | `type` | 30/30 (100.0%) | 27/30 | PASS |
-| `difficulty` | 30/30 (100.0%) | 27/30 | PASS |
+| `difficulty` | 29/30 (96.7%) | 27/30 | PASS |
 | `needs_figure` | 30/30 (100.0%) | 27/30 | PASS |
 
-### Disagreements: none, all 30 rows agree on all three fields
+### Disagreements (1), in the row order of `t2_dev.csv`
+
+| id | field | value A | value B |
+|---|---|---|---|
+| `t2_05` | `difficulty` | basic | advanced |
 
 ## L3: reversed order
 
@@ -58,31 +62,26 @@ The 30 dev items, ids replaced by `t2_01` ... `t2_30`, against their labels in `
 
 | side | file | columns |
 |---|---|---|
-| A | `data/derived/labels_test/t3_reversed.csv` | `id`, `type`, `difficulty`, `needs_figure`, `evidence` |
-| B | `data/derived/labels_test/t1_run1.csv` | `id`, `type`, `difficulty`, `needs_figure`, `evidence` |
+| A | `data/derived/labels_test/t3_reversed.csv` | `id`, `type`, `difficulty`, `steps`, `needs_figure`, `evidence` |
+| B | `data/derived/labels_test/t1_run1.csv` | `id`, `type`, `difficulty`, `steps`, `needs_figure`, `evidence` |
 
 | field | agreements | bar | result |
 |---|---|---|---|
 | `type` | 20/20 (100.0%) | 19/20 | PASS |
-| `difficulty` | 18/20 (90.0%) | 19/20 | FAIL |
+| `difficulty` | 20/20 (100.0%) | 19/20 | PASS |
 | `needs_figure` | 20/20 (100.0%) | 19/20 | PASS |
 
-### Disagreements (2), in the row order of `t3_reversed.csv`
-
-| id | field | value A | value B |
-|---|---|---|---|
-| `fa23_q9_c` | `difficulty` | advanced | basic |
-| `fa24_q6_g_i` | `difficulty` | basic | advanced |
+### Disagreements: none, all 20 rows agree on all three fields
 
 ## Input files
 
 | file | rows | sha256 (first 12) |
 |---|---|---|
-| `data/derived/labels_test/t1_run1.csv` | 20 | `ca81744edc31` |
-| `data/derived/labels_test/t1_run2.csv` | 20 | `4470c11d231f` |
-| `data/derived/labels_test/t2_dev.csv` | 30 | `6da408ae5899` |
+| `data/derived/labels_test/t1_run1.csv` | 20 | `39eab05a6832` |
+| `data/derived/labels_test/t1_run2.csv` | 20 | `749643d5b187` |
+| `data/derived/labels_test/t2_dev.csv` | 30 | `55d1d05668a9` |
 | `data/derived/label_tests/t2_key.csv` | 30 | `9d80bf632245` |
-| `data/derived/labels_test/t3_reversed.csv` | 20 | `b2da31d8e129` |
+| `data/derived/labels_test/t3_reversed.csv` | 20 | `de81875f3733` |
 
 `t2_key.csv` carries no `evidence` column: it is an answer key, not a labeller output.
 

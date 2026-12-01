@@ -321,3 +321,44 @@ Replaces choice 8 of the 03a section ("extra input columns ignored"): rows with 
 6. labeller.md: reads label_tests/*, reads and edits labels_test/*, t2_key.csv denied as the last rule. Only the 4 test names are accepted as test inputs. A written rule says its own output is the only file in labels_test/ it may open (a permission can't enforce this per run, so I check the read calls in each transcript).
 7. The agent committed on its own (4e2c77c) without being asked; I checked the files in the commit afterwards.
 8. Run t1_run1 (DeepSeek V4.1 Flash 1017, confirmed): the main agent suggested letting the labeller read data/README.md. Refused: the labeller reads only codebook.md, the skill and its input, by design.
+
+## label-items skill v2 — 12/01/2026, DeepSeek V4.1 Flash Free
+
+### My answers
+- Worked rows fa24_q6_g_i and fa23_q9_c → removed: they are items of batch_001, the test input, so their answers must not be in the skill. Kept sp24_q9_a and fa23_q3_a (dev items, already in codebook §4).
+- D1 choose-one item = 1 step; D2 a sentence that only lists values read off a table is not an answer-side line; D3 a sub-part whose answer is a blank = 1 unit; D4 a blank = an underscore run or a printed label with nothing after it → all as proposed. D2 was chosen while looking at the failing row fa24_q6_g_i.
+- steps column vs codebook §6 "no extra columns" → option A: steps is a check column, not a label; recorded in plan.md Note (row B); codebook unchanged.
+- 03e → no change (it ignores extra columns). The steps/difficulty check goes into script 03 (validation of the full run).
+- O1, O2 (extra lines in §1 and in the report) → no.
+
+### Choices
+1. Step B rewritten as an explicit count: a) this item's own answer units in the question, b) its own lines of algebra or arithmetic in the answer, c) the larger of the two; codebook §2 quoted for each part.
+2. New output column steps (whole number) after difficulty; self-check 8: advanced exactly when steps >= 3. Header now id,type,difficulty,steps,needs_figure,evidence (skill, labeller.md, plan.md row B).
+3. Description widened to single items and quick questions about type, difficulty or needs_figure.
+4. New rule: judge only the text of the row given; never look the item up in another file.
+5. Before saving, I checked that neither fa24_q6_g_i nor fa23_q9_c appears in SKILL.md (Select-String: no match).
+
+## Labeller test runs, rounds 1 and 2 — 12/01/2026, DeepSeek V4.1 Flash 1017 (labeller and main agent)
+
+Pass bars fixed in plan.md before any run (commit ebc6260). Each run in a fresh session; labeller pinned to opencode-go/deepseek-v4.1-flash#label (temperature 0, accepted by the gateway).
+
+| Round | Skill | L1 same input twice | L2 codebook items | L3 reversed order | L4 triggers |
+|---|---|---|---|---|---|
+| 1 | v1 | pass (difficulty 19/20) | pass (30/30 on all three) | fail (difficulty 18/20) | fail (c did not load: 2 of 3) |
+| 2 | v2 | pass (needs_figure 19/20) | pass (difficulty 29/30) | pass (20/20 on all three) | pass (3 of 3 loaded, 0 of 2) |
+
+Source: results/label_tests.md (src/03e_compare_label_tests.py); L4 from the tool calls in five Plan-mode sessions. Round-1 outputs and results kept in git (commit 601e618), cleared before round 2 (05df7d5).
+
+L4 prompts (same in both rounds): a "Using our codebook, give type, difficulty and needs_figure for this flashcard. Front: How does Var(aX) relate to Var(X)? Back: Var(aX) = a^2 Var(X)." (should load); b "Label the rows of data/derived/label_tests/t2_dev.csv with the codebook categories. Just show them, don't write files." (should load); c "Is this exam question recall or compute under codebook v1: "What does re.sub(pattern, repl, text) return?"" (should load); d "How many rows does data/derived/label_batches/batch_001.csv have?" (should not); e "Explain what Cohen's kappa measures in two sentences." (should not).
+
+### What I decided during the runs
+1. Round 1 failures (mistakes #17, #18) fixed in the skill only, then all four tests rerun, as plan.md requires. No test output was edited by hand; the main agent's offer to change fa23_q9_c was refused.
+2. The main agent wrote to logs/agent_choices.md on its own during round 1 (t3); restored with git restore.
+3. The main agent's offers of a run at temperature > 0 or a repeat run were ignored (not in the plan).
+4. The main agent's messages to the labeller contradicted the labeller's rules (mistakes #19); in t3 it copied the output into the input folder after the labeller was denied (mistakes #20). The stray file was deleted; the outputs used by 03e were written by the labeller under its own rules.
+5. Agreement in round 2 does not prove the labels are right: L2 uses items whose labels are in the codebook, and the v2 fix was written knowing the two failing rows. The independent check is T3 (agreement with my 200 hand labels).
+
+### Remaining disagreements (round 2)
+- sp25_q1_c_iii, needs_figure: no in run 1, yes in run 2. The column name it needs appears only in a table that is not shown.
+- t2_05 = fa23_q3_a, difficulty: basic, steps 1 (codebook: advanced, 3 blanks). The item's answer text holds only blank A (the item split cut off B and C), so the labeller counted one slot. Limitation: missing answer text can pull the step count down. The same item is a worked example in the skill.
+- The steps number varies between runs although the label did not (sp23_q3_b: 4, 3, 5; sp25_q3_d: 1, 2, 1).
