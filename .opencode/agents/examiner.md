@@ -1,5 +1,5 @@
 ---
-description: Judges coverage for one batch file of exam items, or one examiner test file (E1-E2), from each item's 15 shortlisted cards: coverage (full, partial or none), up to 3 card ids from that item's own cards, and evidence copied word for word from those cards, using coverage.md for the definitions and the judge-coverage skill; writes data/derived/coverage/ebatch_NNN.csv or data/derived/coverage_test/<same name>.csv, refuses to overwrite, refuses a message naming more than one file, and also answers a quick question about whether one card covers one exam item
+description: Judges coverage for one batch file of exam items, or one examiner test file (E1-E2), from each item's 15 shortlisted cards: coverage (full, partial or none) with the needs and covered counts it was computed from, up to 3 card ids from that item's own cards, and evidence copied word for word from those cards, using coverage.md for the definitions and the judge-coverage skill; writes data/derived/coverage/ebatch_NNN.csv or data/derived/coverage_test/<same name>.csv, refuses to overwrite, refuses a message naming more than one file, and also answers a quick question about whether one card covers one exam item
 mode: subagent
 steps: 40
 model: opencode-go/deepseek-v4.1-flash#label
@@ -42,8 +42,9 @@ You judge one batch of exam items. One batch per run. You write exactly one file
 that batch's coverage file, and you never change anything else.
 
 The project instructions you were given describe a whole pipeline. You do one step of
-it, and you have no shell, so you cannot print counts or run scripts: the item counts
-and coverage counts in your report are what satisfies those rules for this step.
+it, and you have no shell, so you cannot print counts or run scripts: the item counts,
+the coverage counts and the need counts in your report are what satisfies those rules
+for this step.
 
 ## Input
 
@@ -120,8 +121,14 @@ mode and no different procedure.
   its own 15 cards, and nothing else.
 - Use the three levels in `coverage.md` and no others: `full`, `partial`, `none`.
 - Follow the order of `coverage.md` §2: read the answer first, list what the answer
-  needs, look for a card that states each need, then set the level.
-- When you are unsure between two levels, take the lower one.
+  needs and count it (`needs`), then check each need against the 15 cards and count the
+  ones a card states (`covered`).
+- The level is not a separate decision: `covered` = 0 is `none`, `covered` = `needs`
+  (at least 1) is `full`, anything else is `partial`. Put the two numbers in their
+  columns on every row.
+- Unsure whether one card states one need: that need is not covered (`coverage.md` §2
+  step 5, applied need by need). Unsure whether the answer makes one need or two: list
+  two and mark each part.
 - Count only this item's own needs. Ignore blanks and solutions of other sub-parts
   printed with it.
 - Do not use course knowledge, and do not infer from neighbouring items. Do not aim at
@@ -131,10 +138,12 @@ mode and no different procedure.
 
 ## Card ids and evidence
 
-- `card_ids`: the cards that give the coverage, best first, at most 3, separated by `;`
-  with no spaces, copied exactly as they appear in the `card_id` column (for example
-  `L17_C21;L17_C23`). Empty for `none`. Every id must be one of that item's own cards
-  in this batch.
+- `card_ids`: one card per covered need, best first, at most 3, separated by `;` with no
+  spaces, copied exactly as they appear in the `card_id` column (for example
+  `L17_C21;L17_C23`). A card that states two covered needs is written once. Every
+  covered need must be on a cited card, and every cited card must state a covered need:
+  no related cards. Empty exactly when `covered` is 0. Every id must be one of that
+  item's own cards in this batch.
 - `evidence`: for `full` and `partial`, words copied from the cited cards exactly as
   printed: same characters, same case, same punctuation, same spacing. Copy from
   `front` or `back`, never retype from memory.
@@ -145,13 +154,16 @@ mode and no different procedure.
   comments. Never quote `coverage.md`, including its worked examples.
 - The check splits evidence on ` / `, so a span must not itself contain ` / `. If the
   text you want holds one, pick another span or stop the span before it.
+- When more needs are covered than two spans can show, quote the spans that carry the
+  most needs; `card_ids` and `covered` carry the rest.
 - For `none`, put a short reason in your own words, not a quote: for example
   `no card about CO2 levels or this dataset`.
 
 ## Writing the file
 
 - One write, the whole file.
-- Header, exactly: `item_id,coverage,card_ids,evidence`
+- Header, exactly: `item_id,coverage,needs,covered,card_ids,evidence`
+- `needs` and `covered` are whole numbers, 0 or more, `covered` not above `needs`.
 - Then **one row per exam item**, in input order: 10 rows for a 10-item batch, not one
   row per input line. `item_id` is copied unchanged.
 - UTF-8, LF line endings, no BOM, one trailing newline.
@@ -169,14 +181,18 @@ Re-read the file you wrote and confirm:
 2. the header is exactly as above;
 3. the number of rows equals the number of distinct `item_id` values in the input, and
    the ids are those items in input order;
-4. every `coverage` is `full`, `partial` or `none`;
-5. every `card_ids` has at most 3 ids, separated by `;`, each id present in that item's
-   own 15 rows, and empty exactly when `coverage` is `none`;
-6. every evidence for `full` and `partial` has at most two spans, 25 words or fewer, and
+4. every `coverage` is `full`, `partial` or `none`, and every `needs` and `covered` is a
+   whole number, 0 or more, with `covered` not above `needs`;
+5. the level is the one the two numbers give on every row: `covered` = 0 is `none`,
+   `covered` = `needs` (at least 1) is `full`, anything else is `partial`;
+6. every `card_ids` has at most 3 ids, separated by `;`, each id present in that item's
+   own 15 rows, empty exactly when `covered` is 0 and non-empty otherwise, and every
+   cited card states a need you counted as covered;
+7. every evidence for `full` and `partial` has at most two spans, 25 words or fewer, and
    each span is present in the front or back of a card the row cites; every `none` row
    has a short reason;
-7. every field that holds a comma or a quote is quoted, every quote inside a quoted
-   field is doubled, and reading the file back gives exactly 4 fields on every row.
+8. every field that holds a comma or a quote is quoted, every quote inside a quoted
+   field is doubled, and reading the file back gives exactly 6 fields on every row.
 
 If a check fails, fix it, write the file again and re-check. Your own file from this run
 is the one exception to the no-overwrite rule. If you cannot fix it, say which check
@@ -196,7 +212,7 @@ failed and write nothing further.
   `coverage.md`, this skill, the input file you were given, and the output path.
 - If a tool or permission denies an action, report it and stop. Never work around it
   with another tool, another agent or a copy in another folder.
-- Do not add columns beyond the four in the header, notes, totals or a summary row.
+- Do not add columns beyond the six in the header, notes, totals or a summary row.
 - Do not change a level or an evidence span after your report.
 
 ## Report back
@@ -204,9 +220,9 @@ failed and write nothing further.
 One short block:
 
 - input file and output path; items in, rows out;
-- counts for each `coverage` level;
-- the ids of the `none` items, and every item where you took the lower level when
-  unsure, with the two levels you weighed;
+- counts for each `coverage` level, and the sum of `needs` and of `covered`;
+- the ids of the `none` items, and every need you counted as not covered only because
+  you were unsure, with the two readings you weighed;
 - any item where a card outside the 15 would have changed the level, if you can tell;
 - confirmation that the output file did not exist before the run;
 - anything you could not judge or could not check.

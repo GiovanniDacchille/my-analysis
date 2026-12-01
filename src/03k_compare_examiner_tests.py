@@ -21,24 +21,29 @@ Writes
 ------
 results/examiner_tests.md
     Items compared, coverage-level agreement, pass/fail against the bars in
-    plan.md, every disagreement, and the card_ids overlap per item.
+    plan.md, every disagreement, the needs/covered counts of both runs, and the
+    card_ids overlap per item.
 
 Bars (plan.md, section "Examiner", fixed 12/01/2026, before any examiner run):
     E1  9 of 10    E2  9 of 10
-Only the coverage level is graded.  card_ids overlap is reported and carries no
-verdict: the plan grades the level, and the ids are checked against each item's
-shortlist by src/03i_validate_coverage.py, not here.
+Only the coverage level is graded.  The needs and covered counts and the
+card_ids overlap are reported and carry no verdict: the plan grades the level,
+the counts are the examiner's own bookkeeping (judge-coverage skill v2,
+12/01/2026), and the ids are checked against each item's shortlist by
+src/03i_validate_coverage.py, not here.
 
 Items are matched by item_id, never by row position: E2 holds the same items in
 a different order, so a positional match would test nothing.
 
 Stops without writing results/examiner_tests.md if a file is missing, a header is
-not exactly item_id,coverage,card_ids,evidence, a row does not have exactly 4
-fields, an item_id is empty or duplicated, the two id sets of a test differ, a
-file does not hold the 10 items of ebatch_001, a coverage value is not full,
-partial or none, or e2_reversed.csv is not the item order of e1_run1.csv
-reversed.  Rows are read with csv.reader, so an unquoted comma shows up as a row
-of 5 or 6 fields instead of being silently trimmed.
+not exactly item_id,coverage,needs,covered,card_ids,evidence, a row does not
+have exactly 6 fields, an item_id is empty or duplicated, the two id sets of a
+test differ, a file does not hold the 10 items of ebatch_001, a coverage value
+is not full, partial or none, needs or covered is not a whole number, covered is
+above needs, coverage is not the level the two counts give, or e2_reversed.csv
+is not the item order of e1_run1.csv reversed.  Rows are read with csv.reader,
+so an unquoted comma shows up as a row of 7 fields instead of being silently
+trimmed.
 
 No random numbers and no model calls, so the same inputs give the same file.
 Input freshness is checked against file times and reported on stdout only, so
@@ -58,11 +63,12 @@ COVERAGE_TEST_DIR = ROOT / "data" / "derived" / "coverage_test"
 EXAM_TESTS_DIR = ROOT / "data" / "derived" / "exam_tests"
 OUT_MD = ROOT / "results" / "examiner_tests.md"
 
-FIELDS = ["item_id", "coverage", "card_ids", "evidence"]
+FIELDS = ["item_id", "coverage", "needs", "covered", "card_ids", "evidence"]
 HEADER = ",".join(FIELDS)
 INPUT_FIELDS = ["item_id", "question", "answer", "rank", "card_id", "front", "back"]
 LEVELS = {"full", "partial", "none"}
 GRADED = "coverage"
+COUNT_FIELDS = ("needs", "covered")
 
 EXPECTED_ITEMS = 10
 MAX_CARDS = 3
@@ -148,8 +154,17 @@ def read_item_order(path: Path) -> list[str]:
     return order
 
 
+def implied_level(needs: int, covered: int) -> str:
+    """The level the two counts give (judge-coverage skill v2, §3 step D)."""
+    if covered == 0:
+        return "none"
+    if covered == needs:
+        return "full"
+    return "partial"
+
+
 def read_coverage(path: Path) -> list[dict]:
-    """Read one coverage file, checking the header and 4 fields per row."""
+    """Read one coverage file, checking the header and 6 fields per row."""
     if not path.is_file():
         raise InputError([f"missing input: {display_path(path)}"])
     with path.open("r", encoding="utf-8-sig", newline="") as handle:
@@ -172,13 +187,42 @@ def read_coverage(path: Path) -> list[dict]:
                     f"expected {len(FIELDS)}"
                 )
                 continue
-            item_id, level, card_ids, evidence = (cell.strip() for cell in row)
+            item_id, level, needs_raw, covered_raw, card_ids, evidence = (
+                cell.strip() for cell in row
+            )
             if not item_id:
                 problems.append(f"{path.name}: line {number} has an empty item_id")
                 continue
             if level not in LEVELS:
                 problems.append(
                     f"{path.name} {item_id}: coverage={level!r}, not an allowed value"
+                )
+                continue
+            counts: dict[str, int] = {}
+            bad_count = False
+            for name, raw in zip(COUNT_FIELDS, (needs_raw, covered_raw)):
+                if not raw.isdigit():
+                    problems.append(
+                        f"{path.name} {item_id}: {name}={raw!r}, "
+                        "not a whole number"
+                    )
+                    bad_count = True
+                else:
+                    counts[name] = int(raw)
+            if bad_count:
+                continue
+            if counts["covered"] > counts["needs"]:
+                problems.append(
+                    f"{path.name} {item_id}: covered={counts['covered']} is above "
+                    f"needs={counts['needs']}"
+                )
+                continue
+            implied = implied_level(counts["needs"], counts["covered"])
+            if level != implied:
+                problems.append(
+                    f"{path.name} {item_id}: coverage={level!r}, but needs="
+                    f"{counts['needs']} and covered={counts['covered']} give "
+                    f"{implied!r}"
                 )
                 continue
             ids = [card_id.strip() for card_id in card_ids.split(";") if card_id.strip()]
@@ -188,8 +232,9 @@ def read_coverage(path: Path) -> list[dict]:
                     f"{MAX_CARDS} are allowed"
                 )
             rows.append(
-                {"item_id": item_id, "coverage": level, "card_ids": ids,
-                 "evidence": evidence}
+                {"item_id": item_id, "coverage": level,
+                 "needs": counts["needs"], "covered": counts["covered"],
+                 "card_ids": ids, "evidence": evidence}
             )
     if problems:
         raise InputError(problems)
@@ -258,6 +303,7 @@ def collect(test: dict, expected: list[str]) -> dict:
     agree = 0
     disagreements: list[tuple[str, str, str]] = []
     overlap: list[dict] = []
+    count_rows: list[dict] = []
     for row in a_rows:
         item_id = row["item_id"]
         other = b_by_id[item_id]
@@ -274,6 +320,20 @@ def collect(test: dict, expected: list[str]) -> dict:
                 "jaccard": jaccard(row["card_ids"], other["card_ids"]),
             }
         )
+        count_rows.append(
+            {
+                "item_id": item_id,
+                "needs_a": row["needs"],
+                "needs_b": other["needs"],
+                "covered_a": row["covered"],
+                "covered_b": other["covered"],
+                "level_same": row[GRADED] == other[GRADED],
+                "counts_same": (
+                    row["needs"] == other["needs"]
+                    and row["covered"] == other["covered"]
+                ),
+            }
+        )
 
     return {
         "test": test,
@@ -285,6 +345,24 @@ def collect(test: dict, expected: list[str]) -> dict:
         "overlap": overlap,
         "same_sets": sum(1 for entry in overlap if entry["same"]),
         "mean_jaccard": sum(entry["jaccard"] for entry in overlap) / len(overlap),
+        "count_rows": count_rows,
+        "needs_agree": sum(
+            1 for entry in count_rows if entry["needs_a"] == entry["needs_b"]
+        ),
+        "covered_agree": sum(
+            1 for entry in count_rows if entry["covered_a"] == entry["covered_b"]
+        ),
+        "same_counts": sum(1 for entry in count_rows if entry["counts_same"]),
+        "mean_needs_gap": sum(
+            abs(entry["needs_a"] - entry["needs_b"]) for entry in count_rows
+        ) / len(count_rows),
+        "mean_covered_gap": sum(
+            abs(entry["covered_a"] - entry["covered_b"]) for entry in count_rows
+        ) / len(count_rows),
+        "count_drift": [
+            entry["item_id"] for entry in count_rows
+            if entry["level_same"] and not entry["counts_same"]
+        ],
         "a_sha": short_sha(a_path),
         "b_sha": short_sha(b_path),
     }
@@ -307,8 +385,8 @@ def render(results: list[dict], expected: list[str], reversed_order: list[str]) 
     lines.append("")
     lines.append(
         "Items are matched by `item_id`, never by row position. Only the "
-        "coverage level is graded. `card_ids` overlap is reported per item and "
-        "carries no verdict."
+        "coverage level is graded. The `needs` and `covered` counts and the "
+        "`card_ids` overlap are reported per item and carry no verdict."
     )
     lines.append("")
 
@@ -316,15 +394,17 @@ def render(results: list[dict], expected: list[str], reversed_order: list[str]) 
     lines.append("## Summary")
     lines.append("")
     lines.append(
-        "| test | what | items compared | coverage agreement | bar | result | "
-        "identical card sets | mean Jaccard |"
+        "| test | what | items compared | coverage agreement | needs agreement | "
+        "covered agreement | bar | result | identical card sets | mean Jaccard |"
     )
-    lines.append("|---|---|---|---|---|---|---|---|")
+    lines.append("|---|---|---|---|---|---|---|---|---|---|")
     for result in results:
         test = result["test"]
         lines.append(
             f"| {test['name']} | {test['what']} | {result['rows']} | "
             f"{pct(result['agree'], result['rows'])} | "
+            f"{pct(result['needs_agree'], result['rows'])} | "
+            f"{pct(result['covered_agree'], result['rows'])} | "
             f"{test['bar']}/{test['rows']} | "
             f"{'PASS' if passes(result) else 'FAIL'} | "
             f"{result['same_sets']}/{result['rows']} | "
@@ -371,6 +451,32 @@ def render(results: list[dict], expected: list[str], reversed_order: list[str]) 
             lines.append(
                 f"### Level disagreements: none, all {result['rows']} items agree"
             )
+        lines.append("")
+        lines.append("### Needs and covered, reported and not graded")
+        lines.append("")
+        lines.append(
+            "| item_id | needs A | needs B | covered A | covered B | "
+            "level agrees | counts agree |"
+        )
+        lines.append("|---|---|---|---|---|---|---|")
+        for entry in result["count_rows"]:
+            lines.append(
+                f"| `{entry['item_id']}` | {entry['needs_a']} | "
+                f"{entry['needs_b']} | {entry['covered_a']} | "
+                f"{entry['covered_b']} | "
+                f"{'yes' if entry['level_same'] else 'no'} | "
+                f"{'yes' if entry['counts_same'] else 'no'} |"
+            )
+        lines.append("")
+        drift = "`, `".join(result["count_drift"])
+        lines.append(
+            f"Needs agree on {pct(result['needs_agree'], result['rows'])} and "
+            f"covered on {pct(result['covered_agree'], result['rows'])} of the items; "
+            f"mean |Δneeds| {result['mean_needs_gap']:.2f}, "
+            f"mean |Δcovered| {result['mean_covered_gap']:.2f}. The level agrees "
+            f"while the counts differ on {len(result['count_drift'])} item(s)"
+            + (f": `{drift}`." if drift else ".")
+        )
         lines.append("")
         lines.append("### Card ids, reported and not graded")
         lines.append("")
@@ -425,8 +531,10 @@ def render(results: list[dict], expected: list[str], reversed_order: list[str]) 
     lines.append(
         "`src/03k_compare_examiner_tests.py` reads the coverage files with "
         "`csv.reader` and `utf-8-sig`, requires the header "
-        f"`{HEADER}` and exactly 4 fields on every row, rejects any coverage "
-        "value outside `full`, `partial`, `none`, requires each file to hold the "
+        f"`{HEADER}` and exactly 6 fields on every row, rejects any coverage "
+        "value outside `full`, `partial`, `none`, any `needs` or `covered` that "
+        "is not a whole number, `covered` above `needs`, and any level that its "
+        "own two counts do not give, requires each file to hold the "
         "10 items of `ebatch_001.csv`, matches rows by `item_id`, and writes this "
         "file only when every check passes. No random numbers, no model calls. A "
         "coverage file older than its test input is reported on stdout, not here."
@@ -450,6 +558,14 @@ def render(results: list[dict], expected: list[str], reversed_order: list[str]) 
         "level. Whether each id is inside the item's shortlist is a hard check in "
         "`src/03i_validate_coverage.py`; whether the cited cards are the best "
         "ones is not checked anywhere."
+    )
+    lines.append(
+        "- **`needs` and `covered` are not graded either.** They are the "
+        "examiner's own working, written so a level can be recomputed from it, "
+        "the way `steps` lets a `difficulty` label be recomputed. Two runs that "
+        "agree on a level can count differently, and two runs that agree on both "
+        "counts can both be wrong: only R4, against my 30 blind judgements, "
+        "checks whether the levels are right."
     )
     lines.append(
         "- **Only the 15 shortlisted cards are in reach.** An item whose right "
@@ -532,6 +648,8 @@ def main() -> int:
         print(
             f"  {test['name']}  {test['a']} vs {test['b']}  "
             f"{result['rows']} items  coverage {result['agree']}/{result['rows']}  "
+            f"needs {result['needs_agree']}/{result['rows']}  "
+            f"covered {result['covered_agree']}/{result['rows']}  "
             f"{'PASS' if passes(result) else 'FAIL'}  "
             f"card sets identical {result['same_sets']}/{result['rows']}  "
             f"mean Jaccard {result['mean_jaccard']:.2f}"
