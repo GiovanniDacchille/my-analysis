@@ -78,6 +78,13 @@ Note (row A): the card writer writes one file per lecture, `data/derived/cards/L
 
 Note (row B): the labeller writes one file per batch, `data/derived/labels/batch_NNN.csv`; script 03 checks them and merges them into `data/derived/labels.csv`.
 
+Labeller tests (before row B; pass bars fixed 12/01/2026, before any test run). Inputs in `data/derived/label_tests/`, outputs in `data/derived/labels_test/`, comparison in `results/label_tests.md`.
+- L1 Same input twice: batch_001 labelled in two fresh sessions. Pass: at least 19 of 20 rows agree, for each of type, difficulty, needs_figure.
+- L2 Codebook items: the 30 dev items with their ids replaced (t2_01…t2_30), so the labeller can't look them up in codebook section 4. Pass: at least 27 of 30 match section 4, for each field. This is a floor, not the accuracy measure (that is T3).
+- L3 Reversed order: batch_001 with rows reversed. Pass: at least 19 of 20 rows agree with L1 run 1, for each field.
+- L4 Triggers: 3 requests that should load the label-items skill and 2 that shouldn't, each in a fresh Plan-mode session. Pass: 3 of 3 load it, 0 of 2 load it.
+- If any test fails: stop, log it in mistakes.md, change the skill (not the codebook, which is frozen), save it as a new version, and rerun all four tests.
+
 Design principle: course-specific settings live in one config file; the full pipeline runs from one command.
 
 ## Interpretation Plan
