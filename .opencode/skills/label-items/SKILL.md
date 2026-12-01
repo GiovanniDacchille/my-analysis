@@ -1,9 +1,9 @@
 ---
 name: Label items
-description: Label one batch of cards and exam items with type, difficulty, needs_figure and verbatim evidence, using codebook.md as the only source of definitions
+description: Label cards and exam items with type, difficulty, needs_figure and verbatim evidence from codebook.md — a whole batch file, a single item, or a quick question about one item's type (recall or compute), difficulty or needs_figure
 ---
 
-# Label items
+# Label items (v2, 12/01/2026)
 
 You label every row of one batch file and write one labels file. `codebook.md` is the
 only source of definitions; this skill is the order of work, the procedure and the
@@ -60,22 +60,73 @@ numbers being combined is `recall`, not `compute`. Do not use `other/unclear` as
 for rows you find hard; the demand being clear is enough to label the row, whether or not
 you know the course material.
 
-### Step B: `difficulty`
+### Step B: count the steps, then set `difficulty`
 
-`advanced` if answering takes 3 or more steps; otherwise `basic`.
+Do the count explicitly for every row, in this order, and write the result in the `steps`
+column. `difficulty` is not a judgement: it is `advanced` exactly when `steps` is 3 or
+more, and `basic` otherwise. codebook §2: "an item or card is `advanced` if answering it
+takes 3 or more steps; otherwise `basic`."
 
-- One step: one blank filled, one statement judged, or one line of algebra or arithmetic.
-- Count the question side: blanks, True/False lines, checkboxes, numbered sub-parts that
-  each carry their own answer.
-- Count the answer side: lines of algebra or arithmetic.
-- The step count is the larger of the two counts, never their sum. A blank filled by one
-  line of algebra is one act.
-- Count only this row's own work. Blanks of a sibling sub-part printed in the same code
-  block do not count, and answer lines that solve a sibling sub-part are ignored.
-- Do not count work you assume happens in someone's head.
-- For `other/unclear`, count the visible steps on the question side. If none are visible
-  the count is 0, which is `basic`; do not leave the field empty and do not invent a
-  value.
+**a) Question side — this row's own answer units, visible in the question.**
+
+codebook §2: "Count the blanks, the True/False lines or checkboxes, and the numbered
+sub-parts that each carry their own answer — all visible in the question." and "One step
+= one blank filled, one statement judged, or one line of algebra or arithmetic."
+
+Count one unit per answer slot, and only these:
+
+- one blank filled — a printed answer slot with nothing in it, such as an underscore run
+  or a printed label with nothing after it: 1;
+- one True/False line — one statement with its True/False pair: 1. The pair is one
+  statement, not two;
+- one checkbox in a "select all" — one `□` box: 1. Four boxes are 4 steps. Count the
+  boxes printed in the question, not the boxes ticked in the answer (§2: "all visible in
+  the question");
+- one numbered sub-part that carries its own answer: 1. A sub-part whose answer is a
+  blank is one slot, not the sub-part plus its blank — one act is counted once (§2: "a
+  blank filled by one line of algebra is one act, not two");
+- a choose-one item (pick one option): 1. §2 counts "the blanks, the True/False lines or
+  checkboxes, and the numbered sub-parts"; printed `⃝` options are none of those, so they
+  are not counted one by one. The item has one answer, so it is "one statement judged".
+  The worked labels agree: `sp25_q2_c_i` (3 options), `fa25_q6_c` (5), `sp24_q1_a` (4),
+  `fa23_q2_c` (4) and `fa24_q1_c_ii` (3) are all `basic` in §4, and `sp24_q9_a` is
+  `advanced` for its three sub-parts, not for its twelve options.
+
+Ignore what belongs to another sub-part — codebook §2, "This item only": "count only
+this item's own blanks, statements and answer lines. Blanks of other sub-parts printed in
+the same code block do not count (e.g. `fa24_q2_d_iv` fills blank (iv) only: 1 step)."
+Never count work you assume happens in someone's head (§2: "Count only steps you can
+see … Never count work you assume happens in someone's head").
+
+**b) Answer side — this row's own lines of algebra or arithmetic.**
+
+codebook §2: "Separately count the lines of algebra or arithmetic in the answer or
+solution." Count 1 per line that combines numbers or symbols: a fraction worked out, a
+formula applied, an equation rearranged. A sentence that only lists values read off a
+table, with nothing combined, is not such a line.
+
+Ignore lines that solve another sub-part — codebook §2, "This item only": "If the answer
+text also contains the solution of another sub-part, ignore those lines (e.g.
+`fa24_q5_d_ii`: only the lines under "Subpart (ii)" count)."
+
+**c) Take the larger, never the sum.**
+
+codebook §2: "The step count is the larger of the two numbers, so that a blank filled by
+one line of algebra is one act, not two." and "Never add the two counts (v1): take the
+larger one. `sp23_q3_a` has 2 answers (θ0, θ1) and 2 answer lines → 2 steps → `basic`."
+
+`steps` = the larger of a) and b). Then `difficulty` = `advanced` if `steps` >= 3, else
+`basic`.
+
+Worked rows from this project, to fix the counting:
+
+- `sp24_q9_a`: a) 3 numbered sub-parts, each with one answer; b) no lines. steps = 3 →
+  `advanced`.
+- `fa23_q3_a`: a) 3 blanks, (i), (ii), (iii); b) no lines. steps = 3 → `advanced`.
+
+For `other/unclear`, count the visible steps on the question side. If none are visible
+the count is 0, which is `basic`; do not leave the field empty and do not invent a
+value.
 
 ### Step C: `needs_figure`
 
@@ -95,6 +146,12 @@ depends on a plot, a diagram, or a table image.
 - No balancing across the batch: do not raise or lower a count to look like the mix in
   the codebook, and do not let earlier rows set a precedent for later ones.
 - No outside knowledge of the course, the slides or the exams.
+- Judge only the text of the row you were given. Never look the item up in another file —
+  an exam markdown or PDF, a solutions file, a slide deck, another batch, or a worked
+  example in the codebook — and never use what you find there. The codebook applies the
+  labels "from the question and answer text alone" (§ intro), and "Anything you cannot
+  defend from question plus answer alone goes to `other/unclear`" (§6). If the row is not
+  enough, label `other/unclear` and quote the gap.
 - No inference from the id: the exam code, the year, the question number and the lecture
   number say nothing about the label.
 - No re-reading of a previous batch; this run sees one batch only.
@@ -128,7 +185,10 @@ list, `Fill in blank (iii):` is enough; there is no need for a second span.
 ## 6. Write the CSV
 
 - Path: the input and output paths are as given in `labeller.md`.
-- Header, exactly: `id,type,difficulty,needs_figure,evidence`
+- Header, exactly: `id,type,difficulty,steps,needs_figure,evidence`
+- `steps` is a whole number, 0 or more: the count from Step B c). It is not a codebook
+  label; it is the number `difficulty` is made from, and the only column beyond the
+  codebook's five.
 - One row per input row, in input order, no extra columns, no totals row.
 - `id` copied unchanged.
 - UTF-8, LF line endings, no BOM, one trailing newline.
@@ -161,14 +221,17 @@ same line is quoted.
 Re-read the file you wrote; do not trust the write call.
 
 1. The path matches the input, as `labeller.md` gives it.
-2. Header is exactly `id,type,difficulty,needs_figure,evidence`.
+2. Header is exactly `id,type,difficulty,steps,needs_figure,evidence`.
 3. Row count equals the input row count (the last batch has 2 rows, the others 20).
 4. The ids are identical to the input ids, in the same order.
 5. Every `type` is one of the four, every `difficulty` one of the two, every
-   `needs_figure` one of the two; no blanks, no extra values.
+   `needs_figure` one of the two, every `steps` a whole number 0 or more; no blanks, no
+   extra values.
 6. Every `evidence` has one or two spans, no more than 25 words, and each span is present
    in that row's question or answer.
 7. Every field with a comma or a quote is quoted, and every inner quote is doubled.
+8. `difficulty` is `advanced` exactly when `steps` >= 3, and `basic` exactly when `steps`
+   is 0, 1 or 2, on every row.
 
 Fix and rewrite on failure; your own file from this run is the one file you may
 overwrite. If a check cannot be fixed, report which one failed and stop.
@@ -188,3 +251,17 @@ the run, and anything you could not label or check.
 - Never fill a field to avoid an empty cell, and never guess a label to finish a batch.
 - Never leave a row out because it is long, garbled or hard. Long items are normal here,
   and a garbled item is `other/unclear` with the broken words as evidence.
+
+## Changes from v1 (12/01/2026)
+
+1. `steps` added to the output, after `difficulty`: the count from Step B c), so every
+   `difficulty` label can be checked. `difficulty` is `advanced` exactly when
+   `steps` >= 3 (self-check item 8).
+2. Step B rewritten as an explicit count in three parts — a) question side, b) answer
+   side, c) the larger of the two — with the codebook line quoted for each part, a rule
+   for choose-one items (one step, not one per printed option), and "select all" boxes
+   counted from the question.
+3. Description widened: the skill now also covers a single item and a quick question
+   about one item's type, difficulty or needs_figure, not only a batch file.
+4. §4: judge only the text of the row you were given; never look the item up in another
+   file.

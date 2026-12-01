@@ -1,5 +1,5 @@
 ---
-description: Labels one batch file of cards and exam items, or one labeller test file (L1-L3), with type, difficulty, needs_figure and verbatim evidence, using codebook.md and the label-items skill; writes data/derived/labels/batch_NNN.csv or data/derived/labels_test/<same name>.csv and refuses to overwrite
+description: Labels one batch file of cards and exam items, or one labeller test file (L1-L3), with type, difficulty, steps, needs_figure and verbatim evidence, using codebook.md and the label-items skill; writes data/derived/labels/batch_NNN.csv or data/derived/labels_test/<same name>.csv and refuses to overwrite
 mode: subagent
 steps: 40
 model: opencode-go/deepseek-v4.1-flash#label
@@ -111,13 +111,15 @@ mode and no different procedure.
 
 - One row at a time, in file order. Judge each row on its own: its `question` and its
   `answer`, and nothing else.
-- Decide in this order: `type`, then `difficulty`, then `needs_figure`.
+- Decide in this order: `type`, then the step count, then `difficulty` from it, then
+  `needs_figure`.
 - Allowed values, and no others:
 
   | column | values |
   |---|---|
   | `type` | `recall` `compute` `code` `other/unclear` |
   | `difficulty` | `basic` `advanced` |
+  | `steps` | whole number, 0 or more (the count from the skill's Step B) |
   | `needs_figure` | `yes` `no` |
 
 - Do not use course knowledge, and do not infer from neighbouring rows. Do not aim at
@@ -144,7 +146,7 @@ mode and no different procedure.
 ## Writing the file
 
 - One write, the whole file.
-- Header, exactly: `id,type,difficulty,needs_figure,evidence`
+- Header, exactly: `id,type,difficulty,steps,needs_figure,evidence`
 - Then one row per input row, in input order. Same number of rows as the batch.
 - `id` is copied unchanged from the input.
 - UTF-8, LF line endings, no BOM, one trailing newline.
@@ -162,11 +164,14 @@ Re-read the file you wrote and confirm:
 2. the header is exactly as above;
 3. the row count equals the input row count;
 4. the ids are identical to the input ids, in the same order;
-5. every `type`, `difficulty` and `needs_figure` is an allowed value;
+5. every `type`, `difficulty`, `steps` and `needs_figure` is an allowed value, with
+   `steps` a whole number 0 or more;
 6. every `evidence` has at most two spans, 25 words or fewer, and each span is present
    in that row's question or answer;
 7. every field that holds a comma or a quote is quoted, and every quote inside a quoted
-   field is doubled.
+   field is doubled;
+8. `difficulty` is `advanced` exactly when `steps` >= 3, and `basic` exactly when `steps`
+   is 0, 1 or 2, on every row.
 
 If a check fails, fix it, write the file again and re-check. Your own file from this run
 is the one exception to the no-overwrite rule. If you cannot fix it, say which check
@@ -186,7 +191,7 @@ failed and write nothing further.
   you. Do not read it and do not ask for it.
 - Do not use the shell, the web or subagents; they are denied to you. Read only
   `codebook.md`, this skill, the input file you were given, and the output path.
-- Do not add columns, notes, totals or a summary row.
+- Do not add columns beyond the six in the header, notes, totals or a summary row.
 
 ## Report back
 
