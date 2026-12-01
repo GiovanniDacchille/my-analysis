@@ -11,6 +11,7 @@ Model per stage from 11/30/2026 (one model per stage; switches only between stag
 - Labeller: DeepSeek V4.1 Flash 1017 (OpenCode Go, paid), pinned as opencode-go/deepseek-v4.1-flash#label (variant "label" = temperature 0 in opencode.json), from 12/01/2026; reason: about 1,080 labels, beyond the free daily cap. Run 2 and the re-run use the same pinned id.
 - examiner: to be decided at the start of each stage.
 - Script writing: DeepSeek V4.1 Flash Free.
+- Runner (session agent for /label, no tools): DeepSeek V4.1 Flash 1017, chosen in the session's model menu; the model written in runner.md is overridden by the session's choice.
 
 Re-run: fresh session, same model as run 1 for each stage.
 
@@ -67,8 +68,8 @@ R3(T3) Pass: Cohen's kappa ≥ 0.6 and F1 ≥ 0.7, for type and difficulty separ
 | 03c | `src/03c_make_batches.py` | Concatenate the 779 cards and 303 exam items into one table (`id`, `kind`, `question`, `answer`), sort by id, shuffle with seed 46 so every batch mixes both kinds, cut into batches of 20 | `data/derived/label_batches/batch_NNN.csv` (55 files, 1082 rows) |
 | 03d | `src/03d_make_label_tests.py` | Build the inputs for the labeller tests L1-L3: two byte copies of `batch_001.csv`, the same batch reversed, the 30 dev items in batch format with ids `t2_01`…`t2_30`, and their labels from `codebook.md` section 4 as the key | `data/derived/label_tests/` (5 files) |
 | 03e | `src/03e_compare_label_tests.py` | Compare the L1, L2 and L3 label outputs by id, count agreements per field, and check them against the pass bars in "Labeller tests" | `results/label_tests.md` |
-| B | Labeller (agent + label-items skill v2) | Type, the step count, difficulty and needs_figure for every card and exam item, one batch at a time, with the words that justify the label; `difficulty` is advanced exactly when `steps` >= 3 | `data/derived/labels/batch_NNN.csv` (one file per batch, columns `id,type,difficulty,steps,needs_figure,evidence`) |
-| 03 | `src/03_validate.py` | Labels exist in the codebook, evidence appears word for word, row counts match | `results/validation_report.csv` |
+| B | Labeller (agent + label-items skill v2.1, called with /label from a runner session) | Type, the step count, difficulty and needs_figure for every card and exam item, one batch at a time, with the words that justify the label; `difficulty` is advanced exactly when `steps` >= 3 | `data/derived/labels/batch_NNN.csv` (one file per batch, columns `id,type,difficulty,steps,needs_figure,evidence`) |
+| 03 | `src/03_validate.py` | Hard checks (55 files, header, 6 fields per raw row, same ids and order as the input, allowed values, difficulty matches steps, 1082 rows = 779 cards + 303 items); soft checks on evidence (at most 2 spans, 25 words, word for word); merge | `results/validation_report.csv`, `data/derived/labels.csv` (with `batch` and `evidence_ok`) |
 | C | Examiner (agent) | For each exam item: which cards cover it (full / partial / none) | `data/derived/coverage.csv` |
 | 04 | `src/04_target_mix.py` | Type × difficulty mix from the 5 building exams, per round | `results/target_mix.csv` |
 | 05 | `src/05_decks.py` | Unweighted deck, weighted deck, 100 random-mix decks (fixed seeds) | `results/decks/` |
@@ -81,6 +82,8 @@ Note (row A): the card writer writes one file per lecture, `data/derived/cards/L
 Note (row B): the labeller writes one file per batch, `data/derived/labels/batch_NNN.csv`; script 03 checks them and merges them into `data/derived/labels.csv`.
 
 Note (row B, added 12/01/2026): `steps` is a check column, not a codebook label; it is the one column beyond the codebook's five (§6), added so every `difficulty` label can be recomputed.
+
+Note (row B, added 12/01/2026): every labeller run is one batch, started by typing `/label <batch path>` in a session whose agent is `runner` (no tools), so no other agent can start, change or repeat a run. Script 03 repairs a row with an unquoted comma in `evidence` at read time (the extra fields are joined back with ","); the label files are never edited.
 
 Labeller tests (before row B; pass bars fixed 12/01/2026, before any test run). Inputs in `data/derived/label_tests/`, outputs in `data/derived/labels_test/`, comparison in `results/label_tests.md`.
 - L1 Same input twice: batch_001 labelled in two fresh sessions. Pass: at least 19 of 20 rows agree, for each of type, difficulty, needs_figure.

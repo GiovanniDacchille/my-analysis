@@ -383,3 +383,40 @@ L4 prompts (same in both rounds): a "Using our codebook, give type, difficulty a
 - L4 rerun (v2.1 description): a, b, c loaded the skill; d, e did not. Pass.
 - steps changed on 9 of 20 rows between run 1 and the new run 2 while no label changed (e.g. L21_C19 0→2, sp23_q3_b 4→3). Limitation: steps is a check column and is not stable enough to be used on its own.
 - The main agent again wrote into logs/agent_choices.md without being asked (third time today); undone with git restore. Rule 9 added.
+
+
+## Full labelling run (row B) — 12/01/2026, DeepSeek V4.1 Flash 1017 (labeller; main agent Build, then runner)
+
+### What I decided
+1. batch_001 first, as a smoke test: identical to labels_test/t1_run1.csv on type, difficulty and needs_figure (Compare-Object printed nothing).
+2. Round 1, 5 tabs in parallel on Build: all /label lines of a tab were sent in one message (mistakes #21). Kept: 001–023 and 035–045, each written by one one-batch labeller run. In tabs 1, 2 and 4 those runs were started by the main agent after the labeller refused the multi-file message; its messages to the labeller were neutral (checked in the session exports). Deleted and redone: 024–034 and 046–055 (multi-batch runs, #22; batch_053 written twice, #23).
+3. Round 2, 4 tabs, again on Build: tab A's main agent started its own runs in "waves of 6" (#25). All tabs stopped, the 21 files deleted again.
+4. Runner agent (.opencode/agents/runner.md, planned with Flash Free, written after my approval): mode primary, every permission denied, steps 1. Test: /label batch_024 from a runner session started the labeller with the fixed message and wrote only that file (git status). The model written in runner.md was overridden by the session's model menu (Flash Free, which then hit its daily limit), so the runner sessions use 1017 chosen in the menu.
+5. Round 3 ran on Build again by mistake (tabs not switched to Runner). Session exports checked: 20 of the 21 batches were written by exactly one /label run each; batch_046 was edited afterwards by a second run (#26) and was redone in a runner session.
+6. Refused every offer from the main agents to: fix evidence quoting, change steps 0 → 1, harmonise compute/recall calls, patch evidence cells, relabel batches, write mistakes.md entries.
+7. AGENTS.md: layout now lists .opencode/; rule 10 (no sub-agent runs, and no edits of their outputs, unless I type them; labeller runs only through /label in a runner session).
+
+### Results (src/03_validate.py → results/validation_report.csv, data/derived/labels.csv)
+- 55 label files, 1,082 rows (779 cards, 303 exam items); 0 hard problems.
+- Soft: 3 rows with an unquoted comma rejoined (batches 011, 021, 038); evidence_ok = no on 2 rows (L04_C21, sp23_q9_b).
+- Cards: 2 of 779 advanced. Exam items: 102 of 303 advanced.
+
+### Limitations (noted, nothing changed)
+- steps for prose cards is 0 in some runs and 1 in others; difficulty is the same either way (both below 3), so steps is not used on its own.
+- A numeric answer with no arithmetic shown is labelled compute in some batches and recall in others. T3 (agreement with my hand labels, script 07) will show how much this matters.
+- Lists in a card's answer count as 1 step in most runs, as several steps in a few (L24_C05: 3 steps, advanced).
+- Only 2 of 779 cards are advanced, against about a third of the exam items: the weighted deck (scripts 04–05) has almost no advanced cards to give extra copies to. To decide when designing 04–06.
+- The first versions of the 21 rerun batches stay in git (commit "Labels: batches 002-055 …"): comparing them with the reruns gives an extra repeatability check on 420 rows.
+
+## 03_validate — 12/01/2026, first version DeepSeek V4.1 Flash 1017 (written without being asked), review and rewrite DeepSeek V4.1 Flash Free
+
+### My answers
+- Spec: hard checks (any failure: no labels.csv, exit 1) vs soft checks on evidence (reported, never fatal); field count per raw row with csv.reader (as in 03a); report one row per check per batch; labels.csv with batch and evidence_ok.
+- Rows with an unquoted comma: neither relabel nor hand-edit. A row with more than 6 fields whose first 5 fields pass every hard check gets evidence = fields 6..n joined with ","; each such row is listed in soft_evidence_rejoined and still goes through the evidence checks. Fewer than 6 fields, or a bad value in fields 1–5, stays a hard failure.
+- Report written on every run; the two extra guards kept; batch column = file stem.
+
+### Choices
+1. The word-for-word check is exact: no folding of spaces, and a span must sit inside the question or inside the answer, not across both.
+2. Outputs UTF-8 without BOM; inputs read with utf-8-sig.
+3. L04_C21: a stray quote inside the cell makes an exact rebuild impossible; flagged (evidence_ok = no), not repaired.
+4. The reviewing session was refused a write outside the project (a scratch copy) and reported it instead of working around it (rule 7).
