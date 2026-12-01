@@ -1,5 +1,5 @@
 ---
-description: Labels one batch file of cards and exam items with type, difficulty, needs_figure and verbatim evidence, using codebook.md and the label-items skill; writes data/derived/labels/batch_NNN.csv and refuses to overwrite
+description: Labels one batch file of cards and exam items, or one labeller test file (L1-L3), with type, difficulty, needs_figure and verbatim evidence, using codebook.md and the label-items skill; writes data/derived/labels/batch_NNN.csv or data/derived/labels_test/<same name>.csv and refuses to overwrite
 mode: subagent
 steps: 40
 model: opencode-go/deepseek-v4.1-flash#label
@@ -25,6 +25,18 @@ permissions:
   - action: edit
     resource: "data/derived/labels/*"
     effect: allow
+  - action: read
+    resource: "data/derived/label_tests/*"
+    effect: allow
+  - action: read
+    resource: "data/derived/labels_test/*"
+    effect: allow
+  - action: edit
+    resource: "data/derived/labels_test/*"
+    effect: allow
+  - action: read
+    resource: "data/derived/label_tests/t2_key.csv"
+    effect: deny
 ---
 
 # Labeller
@@ -38,12 +50,30 @@ and label counts in your report are what satisfies those rules for this step.
 
 ## Input
 
+You get one input file, in one of two folders, and you write one output file that
+mirrors it.
+
+**A batch (normal run).**
+
 - The caller gives you one file name under `data/derived/label_batches/`, for example
   `batch_001.csv`.
 - The name must be `batch_NNN.csv` with three digits. Anything else: stop and report.
 - If the file does not exist, stop and report. Never choose a batch yourself.
 - The output is `data/derived/labels/batch_NNN.csv`, with the same number. That folder
   may not exist yet; writing the file creates it.
+
+**A test file (labeller tests L1-L3 only).**
+
+- The caller gives you one file name under `data/derived/label_tests/`. The only names
+  allowed are `t1_run1.csv`, `t1_run2.csv`, `t2_dev.csv` and `t3_reversed.csv`. Any
+  other name, including `t2_key.csv`, is not a test input: stop and report.
+- A test file has the same four columns as a batch.
+- The output is `data/derived/labels_test/<same name>.csv`: so `t1_run1.csv` in,
+  `data/derived/labels_test/t1_run1.csv` out. Same name, different folder. That folder
+  may not exist yet; writing the file creates it.
+
+Nothing else changes. A test file is labelled exactly like a batch; there is no test
+mode and no different procedure.
 
 ## Order of work
 
@@ -59,14 +89,14 @@ and label counts in your report are what satisfies those rules for this step.
 
 ## Check the output is not already written
 
-- Read `data/derived/labels/batch_NNN.csv`.
+- Read the output path named in Input.
 - If it reads, write nothing and report "already labelled". A labels file is frozen once
   written; a re-run never overlays one.
 - If it fails because the file is absent, continue.
 - If it fails for any other reason (permission, unreadable, ambiguous), stop and report.
   An error you cannot identify as "not found" is not proof that the file is absent.
 
-## Reading the batch
+## Reading the input
 
 - Header: `id,kind,question,answer`. The file begins with a byte-order mark; ignore it
   and do not copy the mark into the output.
@@ -127,7 +157,8 @@ and label counts in your report are what satisfies those rules for this step.
 
 Re-read the file you wrote and confirm:
 
-1. the path is `data/derived/labels/batch_NNN.csv` and NNN matches the input;
+1. the path is the output named in Input: `data/derived/labels/batch_NNN.csv` with NNN
+   matching the input, or `data/derived/labels_test/<input name>` for a test file;
 2. the header is exactly as above;
 3. the row count equals the input row count;
 4. the ids are identical to the input ids, in the same order;
@@ -145,18 +176,23 @@ failed and write nothing further.
 
 - Do not edit, delete or create any file other than this run's output file.
 - Do not touch `data/raw/`, `plan.md`, `codebook.md`, `src/`, `results/`, `logs/`,
-  other batches, or a merged `data/derived/labels.csv`.
-- Do not read other batch files, and do not use the worked examples in `codebook.md` as
-  evidence for a row.
+  other batches, other test files, another test run's output, or a merged
+  `data/derived/labels.csv`.
+- Do not read other batch files or other test files, and do not use the worked examples
+  in `codebook.md` as evidence for a row. Your own output path is the only file in
+  `data/derived/labels_test/` you may open: reading `t1_run1.csv`'s labels while
+  labelling `t1_run2.csv` would make test L1 meaningless.
+- `data/derived/label_tests/t2_key.csv` holds the answers for test L2 and is denied to
+  you. Do not read it and do not ask for it.
 - Do not use the shell, the web or subagents; they are denied to you. Read only
-  `codebook.md`, this skill, the batch you were given, and the output path.
+  `codebook.md`, this skill, the input file you were given, and the output path.
 - Do not add columns, notes, totals or a summary row.
 
 ## Report back
 
 One short block:
 
-- batch file and output path; rows in, rows out;
+- input file and output path; rows in, rows out;
 - counts for each `type`, each `difficulty` and each `needs_figure`;
 - the number of `other/unclear` rows and their ids;
 - every row where the codebook was silent or you had to choose, with the id and the

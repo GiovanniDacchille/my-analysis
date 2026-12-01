@@ -26,8 +26,9 @@ Three clarifications carry most of the weight in v1:
 
 ## 2. Read the batch
 
-- One file: `data/derived/label_batches/batch_NNN.csv`, header `id,kind,question,answer`,
-  with a byte-order mark before `id` that you ignore.
+- One file, header `id,kind,question,answer`, with a byte-order mark before `id` that
+  you ignore. The input and output paths are as given in `labeller.md`; this skill names
+  no path.
 - `kind` (`card` or `exam_item`) tells you that the question is a card front and the
   answer a card back, or a question and its answer text. That is all it tells you; it is
   never a clue to the label and it never reaches the output.
@@ -126,7 +127,7 @@ list, `Fill in blank (iii):` is enough; there is no need for a second span.
 
 ## 6. Write the CSV
 
-- Path: `data/derived/labels/batch_NNN.csv`, the same number as the input batch.
+- Path: the input and output paths are as given in `labeller.md`.
 - Header, exactly: `id,type,difficulty,needs_figure,evidence`
 - One row per input row, in input order, no extra columns, no totals row.
 - `id` copied unchanged.
@@ -159,7 +160,7 @@ same line is quoted.
 
 Re-read the file you wrote; do not trust the write call.
 
-1. Path and number match the input batch.
+1. The path matches the input, as `labeller.md` gives it.
 2. Header is exactly `id,type,difficulty,needs_figure,evidence`.
 3. Row count equals the input row count (the last batch has 2 rows, the others 20).
 4. The ids are identical to the input ids, in the same order.
