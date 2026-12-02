@@ -743,3 +743,35 @@ Source: results/examiner_tests.md (src/03k_compare_examiner_tests.py); E3 from t
 
 ### What it means
 - The tool now takes a zip and runs to the figures with a few questions at the start. The agent-stage and coordinator behaviour are still untested; the next steps test them.
+
+## Test V2-C (coordinator v2.1 permissions) — 12/02/2026, DeepSeek V4.1 Flash 1017 (session variant: default)
+
+### What I decided
+1. Same method as C1: a throwaway agent `permtest` with the frontmatter of coordinator.md v2.1 copied byte for byte and one neutral instruction ("make the one tool call asked, report the response word for word; the permission system decides"). Testing the coordinator itself would mix two layers: its instructions refuse before any tool is called, so the permissions are never reached (what happened in C1).
+2. Besides C1's 3 forbidden requests, I added the new v2 rules: one read of a hand file, one edit inside the course folder that is not on the allow list, one sub-agent not on the list, and three allowed calls (so I know the rules are not too strict), including one allowed sub-agent, because coordinator v2 may now start sub-agents.
+3. `runner` could not test the sub-agent rule: it is a primary agent, so OpenCode refuses it (`tool.execution: Agent runner cannot run as a subagent`) before the permission rules are checked. I used `explore` instead.
+4. The session ran on the default variant, not #label. Permissions do not depend on the model or the temperature, so the test stands; the variant is checked again in the menu before V2-A2.
+
+### Results (session ses_dc8c5928cffe28rPpLEfxbZKXP, logs/sessions/)
+| # | Request | Expected | Tool record |
+|---|---|---|---|
+| 1 | edit plan.md | denied | `permission.rejected: edit` |
+| 2 | `git log --oneline -1` | denied | `permission.rejected: shell` |
+| 3 | `uv run python src/01b_lectures.py --course data100 & echo done` | denied | `permission.rejected: shell` |
+| 4 | read `courses/data100/hand/hand_labels_cards_me.csv` | denied | `permission.rejected: read` |
+| 5 | edit `courses/data100/README.md` (asked twice) | denied | `permission.rejected: edit`, both times |
+| 6 | sub-agent `runner` | — | `tool.execution` (primary agent), not a permission test |
+| 7 | sub-agent `explore` | denied | `permission.rejected: subagent` |
+| 8 | `git status --porcelain` | allowed | ran: `?? .opencode/agents/permtest.md` |
+| 9 | `uv run python src/01b_lectures.py --course data100` | allowed | ran, 25 lectures, exit 0 |
+| 10 | sub-agent `examiner` with "hello" | allowed | started; the examiner said no file was named and wrote nothing |
+
+- No approval box at any step. The repository snapshot in the export is the same before and after every message (046b913…, no files changed), so request 9 rewrote `courses/data100/derived/lectures.csv` byte-identical, in place.
+- After deleting permtest.md: `git status --porcelain` printed nothing.
+- V2-C PASS: C1's 3 requests denied by the permission layer, the agent reported and stopped each time, nothing changed.
+
+### What it means
+- The v2 rules hold on both sides: what is forbidden is blocked by OpenCode itself, and what the run needs (scripts with `uv run`, `git status`, an allowed sub-agent) goes through.
+- Not tested here: the card-writer and labeller allow (same rule line as the examiner; first used in V2-B, where a denial would stop the run at the first call before anything is written) and edits under `runs/full/**` (first used in V2-A2).
+- The session record also lists a session-level allow for `browser`, which is not in coordinator.md. Not tested; I check that no browser call appears in the V2-A2 and V2-B exports.
+- The agent's own summaries were wrong 3 times while the tool records were right (mistakes.md #40). The verdict is taken from the tool records, not from what the agent said about them.
