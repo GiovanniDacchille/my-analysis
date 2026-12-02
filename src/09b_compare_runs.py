@@ -39,11 +39,12 @@ Checks, in this order
    header exactly as in 03/03i; one row per input id; the same ids in the
    same order; the allowed values; difficulty = advanced exactly when
    steps >= 3; coverage = the level its needs and covered give; card_ids at
-   most 3, each one of that item's own 15 cards, empty exactly when covered
-   is 0.  A row with more than 6 fields is repaired the way 03 and 03i repair
-   it (evidence is fields 6..n rejoined with ","), but only when fields 1-5
-   pass; it is listed as repaired.  Fewer than 6 fields is a hard failure.
-2. Agreement per field, run 2 vs run 1, over the 3 + 3 sampled files.  The
+   most 3, each one of that item's own shortlisted cards, empty exactly when
+   covered is 0.  A row with more than 6 fields is repaired the way 03 and
+   03i repair it (evidence is fields 6..n rejoined with ","), but only when
+   fields 1-5 pass; it is listed as repaired.  Fewer than 6 fields is a hard
+   failure.
+2. Agreement per field, run 2 vs run 1, over the sampled files.  The
    three plan.md names come first (type, difficulty, coverage level); steps,
    needs, covered and card ids follow as extra, descriptive columns.  Rows
    are paired by id, never by position.
@@ -68,6 +69,7 @@ from __future__ import annotations
 import argparse
 import csv
 import io
+import json
 import re
 import subprocess
 import sys
@@ -96,7 +98,22 @@ DIFFICULTIES = ["basic", "advanced"]
 LEVELS = ["none", "partial", "full"]
 ADVANCED_MIN_STEPS = 3
 MAX_CARD_IDS = 3
-ROWS_PER_ITEM = 15
+
+CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+ROWS_PER_ITEM = CONFIG["batches"]["top_n"]
+
+
+def _count_rows(path: Path) -> int:
+    """Number of data rows in a derived CSV."""
+    if not path.is_file():
+        raise RuntimeError(f"missing input: {path}")
+    with path.open("r", encoding="utf-8-sig", newline="") as handle:
+        return sum(1 for _ in csv.DictReader(handle))
+
+
+EXPECTED_LABEL_ROWS = _count_rows(ROOT / "data" / "derived" / "labels.csv")
+EXPECTED_ITEMS = _count_rows(ROOT / "data" / "derived" / "items.csv")
+
 DIGITS = re.compile(r"\d+")
 BATCH_NAME = re.compile(r"batch_\d{3}\.csv")
 EBATCH_NAME = re.compile(r"ebatch_\d{3}\.csv")
@@ -252,7 +269,10 @@ def check_coverage(rows: list[list[str]], input_ids: list[str],
         own = cards_by_item.get(item_id, set())
         for card in ids:
             if card not in own:
-                problems.append(f"{item_id}: card {card} is not one of its 15")
+                problems.append(
+                    f"{item_id}: card {card} is not one of its "
+                    f"{ROWS_PER_ITEM}"
+                )
         if rejoined:
             repaired.append(item_id)
         checked.append(values)
@@ -389,11 +409,11 @@ def self_test() -> int:
           f"coverage files, {len(problems)} problem(s)")
     for problem in problems[:20]:
         print(f"  {problem}")
-    print(f"  label rows {label_rows} (expected 1,082), items {item_rows} "
-          "(expected 303)")
+    print(f"  label rows {label_rows} (expected {EXPECTED_LABEL_ROWS:,}), "
+          f"items {item_rows} (expected {EXPECTED_ITEMS})")
     print(f"  card_ids identical on {card_equal}/{item_rows} items")
-    ok = (not problems and label_rows == 1082 and item_rows == 303
-          and card_equal == item_rows)
+    ok = (not problems and label_rows == EXPECTED_LABEL_ROWS
+          and item_rows == EXPECTED_ITEMS and card_equal == item_rows)
     if not ok:
         print("self-test FAIL")
         return 1
@@ -584,7 +604,9 @@ def main(argv: list[str] | None = None) -> int:
         "## Notes",
         "",
         "- These figures are descriptive.  plan.md fixes no bar for the comparison.",
-        "- The 3 + 3 sample decides nothing about the run-1 labels as a whole.",
+        f"- The {CONFIG['samples']['run2_label']} + "
+        f"{CONFIG['samples']['run2_exam']} sample decides nothing about the "
+        "run-1 labels as a whole.",
         "- Evidence text is not hard-checked here; that is 03's and 03i's job.  A span "
         "that is present in neither the item nor the cited cards would therefore pass "
         "this file.",

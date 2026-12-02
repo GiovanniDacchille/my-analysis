@@ -7,11 +7,10 @@ Run from the repository root with:
 
 Reads (never modified)
 ----------------------
-data/derived/exam_batches/ebatch_001.csv ... ebatch_031.csv
+data/derived/exam_batches/ebatch_NNN.csv
     Columns item_id, question, answer, rank, card_id, front, back: the
-    examiner's input, 4,545 rows = 303 items x 15 cards, 10 items per batch
-    (the last batch 3), items in items.csv order.
-data/derived/coverage/ebatch_001.csv ... ebatch_031.csv
+    examiner's input, one row per item and card, items in items.csv order.
+data/derived/coverage/ebatch_NNN.csv
     Columns item_id, coverage, needs, covered, card_ids, evidence: one file
     per batch, one row per item, the same item ids in the same order.
 
@@ -27,11 +26,11 @@ data/derived/coverage.csv
 
 Hard checks (any failure: every problem printed, exit 1, no coverage.csv)
 ----------------------------------------------------------------------
-- 31 coverage files, ebatch_001.csv ... ebatch_031.csv, one per batch input.
+- One coverage file per batch input, ebatch_NNN.csv.
 - The batch inputs are readable: header item_id,question,answer,rank,
-  card_id,front,back, 7 fields a row, 15 distinct cards per item, 10 items
-  per batch and 3 in ebatch_031, 303 items in total (guards the checks
-  below, which need the shortlists and the ids).
+  card_id,front,back, 7 fields a row, the configured cards per item and
+  items per batch, and every item in items.csv (guards the checks below,
+  which need the shortlists and the ids).
 - Header exactly item_id,coverage,needs,covered,card_ids,evidence, read raw.
 - Field count, counted with csv.reader as in src/03_validate.py, because
   csv.DictReader hides an extra field under the None key:
@@ -45,7 +44,7 @@ Hard checks (any failure: every problem printed, exit 1, no coverage.csv)
       hard failure, and the row is not checked further.
 - The same item ids, in the same order, as the input batch: one row per item.
 - No item id in two files.
-- 303 rows in total.
+- One row per item in items.csv, in total.
 - coverage is full, partial or none.
 - needs and covered are whole numbers >= 0, and covered <= needs.
 - coverage is the level the two counts give: covered 0 -> none,
@@ -81,6 +80,7 @@ written; both are opened read-only.
 from __future__ import annotations
 
 import csv
+import json
 import re
 import sys
 from collections import Counter
@@ -99,13 +99,26 @@ MERGED_FIELDS = ["item_id", "coverage", "needs", "covered", "card_ids", "evidenc
 REPORT_FIELDS = ["check", "batch", "rows_checked", "failures", "detail"]
 
 BATCH_NAME = re.compile(r"ebatch_\d{3}\.csv")
-EXPECTED_BATCHES = 31
-EXPECTED_ITEMS = 303
-EXPECTED_CARD_ROWS = EXPECTED_ITEMS * 15
-ITEMS_PER_BATCH = 10
-LAST_BATCH = "ebatch_031"
-LAST_BATCH_ITEMS = 3
-CARDS_PER_ITEM = 15
+
+CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+ITEMS_CSV = ROOT / "data" / "derived" / "items.csv"
+
+
+def _count_items() -> int:
+    """Number of exam items in items.csv, the source of truth."""
+    if not ITEMS_CSV.is_file():
+        raise RuntimeError(f"missing input: {ITEMS_CSV}")
+    with ITEMS_CSV.open("r", encoding="utf-8-sig", newline="") as handle:
+        return sum(1 for _ in csv.DictReader(handle))
+
+
+EXPECTED_ITEMS = _count_items()
+ITEMS_PER_BATCH = CONFIG["batches"]["exam_batch_size"]
+CARDS_PER_ITEM = CONFIG["batches"]["top_n"]
+EXPECTED_BATCHES = -(-EXPECTED_ITEMS // ITEMS_PER_BATCH)
+EXPECTED_CARD_ROWS = EXPECTED_ITEMS * CARDS_PER_ITEM
+LAST_BATCH = f"ebatch_{EXPECTED_BATCHES:03d}"
+LAST_BATCH_ITEMS = EXPECTED_ITEMS - (EXPECTED_BATCHES - 1) * ITEMS_PER_BATCH
 
 LEVELS = {"full", "partial", "none"}
 MAX_CARDS = 3

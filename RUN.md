@@ -22,19 +22,19 @@ Tested on 12/02/2026 on a copy of the repository with the PDFs in `data/raw/`: a
 
 | # | Step | Who | Writes | Check before going on |
 |---|---|---|---|---|
-| 1 | raw data | me | `data/raw/data100/` + `sources_hashes.csv` | hashes match (01 checks them) |
-| 2 | `01_convert` | script | `data/derived/slides/`, `exams/`, `results/conversion_summary.csv` | 37 of 37 files |
-| 3 | `02_split_items` | script | `data/derived/items.csv` | 303 items |
+| 1 | raw data | me | `data/raw/<course>/` + `sources_hashes.csv` | hashes match (01 checks them) |
+| 2 | `01_convert` | script | `data/derived/slides/`, `exams/`, `results/conversion_summary.csv` | every PDF converted; hashes match |
+| 3 | `02_split_items` | script | `data/derived/items.csv` | one row per item; points + honor == stated |
 | 4-5 | `02b_sample`, `02c_sample_check` | script, once | dev, hand-label and check samples | not redrawn if present |
 | 6 | hand labels on exam items | **me, no AI** | `hand_labels_exam.csv`, `check_items_me.csv` | every row filled before any model label |
 | 7 | card writer (stage A) | **agent**: one lecture per session | `data/derived/cards/LNN.csv` | one file per lecture, read before the next |
 | 8 | `03a_merge_cards` | script | `cards.csv`, `results/card_validation.csv` | hard checks 0 |
-| 9-10 | `03b_sample_cards`, hand labels on 80 cards | script once, then **me** | `hand_labels_cards_me.csv` | filled before any model label |
-| 11 | `03c_make_batches` | script | `label_batches/` | 55 batches of 20 |
+| 9-10 | `03b_sample_cards`, hand labels on the card sample | script once, then **me** | `hand_labels_cards_me.csv` | filled before any model label |
+| 11 | `03c_make_batches` | script | `label_batches/` | one file per batch of the configured size |
 | 12 | labeller tests L1-L4 | **agent** + `03d`, `03e` | `results/label_tests.md` | bars in plan.md |
 | 13 | labeller (stage B) | **agent**: `/label <batch>` in a runner session, one per message | `data/derived/labels/` | one file per batch |
 | 14-15 | `03_validate`, `07_agreement` | script | `labels.csv`, `results/agreement.csv` | hard problems 0; R3 |
-| 16-18 | `03g_shortlist`, `03h_sample_coverage`, my 30 judgements | script, script once, **me** | `exam_batches/`, `hand_coverage_items_me.csv` | judged before any examiner run |
+| 16-18 | `03g_shortlist`, `03h_sample_coverage`, my coverage judgements | script, script once, **me** | `exam_batches/`, `hand_coverage_items_me.csv` | judged before any examiner run |
 | 19 | examiner tests E1-E3 | **agent** + `03j`, `03k` | `results/examiner_tests.md` | bars in plan.md |
 | 20 | examiner (stage C) | **agent**: `/examine <batch>`, one per message | `data/derived/coverage/` | one file per batch |
 | 21-23 | `03i`, `07`, `07b` | script | `coverage.csv`, `results/coverage_agreement.*` | hard problems 0; R4 |
@@ -52,21 +52,21 @@ Why the agent steps are not automatic: the agents run inside OpenCode with my mo
 - slide and exam PDFs (with solutions) in `data/raw/<course>/`, with `sources_hashes.csv`;
 - `config.json`: exam ids (the rest of `config.json` is the study design and can stay);
 - `data/README.md`: what the files are and where they came from;
-- about 200 hand labels and 30 coverage judgements, made before any model label (the checks need them);
+- hand labels on the exam and card samples, and the coverage judgements, made before any model label (the checks need them);
 - the decision bars in `plan.md`, written before the first run.
 
-**Has to be changed in the scripts:** several scripts check this course's counts on purpose, so a lost row stops the run instead of passing silently. On a new course these are the lines to set to the new counts:
+**Has to be changed in the scripts:** nothing. Every expected count is derived from the files a script reads or from `config.json`, so a lost row still stops the run instead of passing silently, but a new course does not need its counts typed into the code. The checks stay relative: a batch count must equal `ceil(rows / batch size)`, a total must equal the rows read, and the bars are computed from the exam, placebo and sample counts.
 
-| Script | Constant(s) | This course |
+Set these on a new course:
+
+| Where | What to set | This course |
 |---|---|---|
-| `01_convert.py` | raw folder name | `data/raw/data100/` |
-| `02b_sample.py`, `02c_sample_check.py` | `EXPECTED_TOTAL` (and `EXPECTED_DEV`, `EXPECTED_HAND`) | 303 items |
-| `03_validate.py` | `EXPECTED_BATCHES`, `EXPECTED_ROWS`, `EXPECTED_KIND_ROWS` | 55; 1,082 = 779 cards + 303 items |
-| `03b_sample_cards.py`, `03c_make_batches.py`, `03g_shortlist.py`, `03h_sample_coverage.py` | `EXPECTED_CARDS`, `EXPECTED_ITEMS` / `EXPECTED_TOTAL` | 779, 303 |
-| `03i_validate_coverage.py`, `07b_coverage_agreement.py` | `EXPECTED_BATCHES`, `EXPECTED_ITEMS`, `COVERAGE_ROWS_EXPECTED` | 31, 303 |
-| `04_target_mix.py`, `05_decks.py`, `06_score.py`, `07_agreement.py` | `ITEMS_EXPECTED`, `CARDS_EXPECTED`, `LABEL_ROWS_EXPECTED` | 303, 779, 1,082 |
-| `config.json` | `total_copies` | 1,558 = 2 x 779 |
-| `08_recompute.py` | `REPORTED_06`, `REPORTED_06_BEATS` (06's printed values, copied in on purpose so 08 shares nothing with 06) | this run's deltas |
-| `09_sample_rerun.py` | `EXPECTED_LABEL`, `EXPECTED_EXAM` | 55, 31 |
+| `config.json` → `course` | `name`, `raw_dir` | the course name and `data/raw/<course>` |
+| `config.json` → `exam_ids` | the exam ids, in the order the rounds run | the course's exams |
+| `config.json` → `exam_order` | the order `02_split_items.py` writes `items.csv` in | the course's exams |
+| `config.json` → `batches`, `samples`, `seeds`, `bootstrap_reps` | the design settings shared by more than one script | the study's settings |
+| `plan.md` | the decision bars, written before the first run | the study's bars |
+
+The counts follow from the data: `01_convert.py` counts the PDFs it finds, `02_split_items.py` counts the items it splits, `03_validate.py` and `03i_validate_coverage.py` count the rows they read, `03c_make_batches.py` and `03g_shortlist.py` divide by the configured batch sizes, and `08_recompute.py` reads 06's deltas from `results/scores.csv` (rounded to 3 decimals) instead of a copied-in table, so it still shares no code with 04, 05 or 06.
 
 Not tried: no second course was run, so how well this transfers is a claim about the design, not a result.

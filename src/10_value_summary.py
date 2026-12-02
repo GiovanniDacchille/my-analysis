@@ -9,11 +9,11 @@ Reads:
   data/derived/labels.csv         type and difficulty of every card and exam item
   data/derived/items.csv          points per exam item
   data/derived/cards.csv          cards per lecture
-  results/card_check_sample.md    my 30 verdicts (check 3)
+  results/card_check_sample.md    my verdicts on the card check sample
   results/agreement.csv           kappas of the model labels against my hand labels
   data/derived/hand_labels_cards_me.csv
-                                  my labels on the 80 random cards (seed 45), to show
-                                  how far the model's card labels are off
+                                  my labels on the random card sample, to show how
+                                  far the model's card labels are off
   logs/sessions/index.csv + logs/sessions/*.json
                                   the card-writer sessions (time per lecture)
 Writes:
@@ -106,7 +106,7 @@ def main():
         w.writerows(out_rows)
     print(f"Wrote results/type_mix.csv ({len(out_rows)} rows)")
 
-    # my hand labels on the 80 random cards, and the kappas from 07
+    # my hand labels on the random card sample, and the kappas from 07
     with open(ROOT / "data/derived/hand_labels_cards_me.csv", newline="", encoding="utf-8-sig") as f:
         hand = list(csv.DictReader(f))
     hand_type = Counter(r["type"] for r in hand)
@@ -160,8 +160,8 @@ def main():
         f"All shares below use the model's labels (`labels.csv`), except the column with my labels.",
         "",
         "How far to trust them (`results/agreement.csv`, model vs my hand labels): exam items type kappa "
-        f"{float(kappa[('exam120', 'type')]['kappa']):.2f} ({kappa[('exam120', 'type')]['pct_agreement']}% agree, n = 120); "
-        f"cards type kappa {float(kappa[('cards80', 'type')]['kappa']):.2f} ({kappa[('cards80', 'type')]['pct_agreement']}% agree, n = 80); "
+        f"{float(kappa[('exam120', 'type')]['kappa']):.2f} ({kappa[('exam120', 'type')]['pct_agreement']}% agree, n = {cfg['samples']['hand_exam']}); "
+        f"cards type kappa {float(kappa[('cards80', 'type')]['kappa']):.2f} ({kappa[('cards80', 'type')]['pct_agreement']}% agree, n = {len(hand)}); "
         f"cards difficulty kappa {float(kappa[('cards80', 'difficulty')]['kappa']):.2f}. "
         "So the exam-point shares are reliable, the card shares are not.",
         "",
@@ -187,7 +187,8 @@ def main():
         "",
         "## 2. Card quality (check 3)",
         "",
-        f"{n_checked} cards drawn at random (seed 2026) and checked by me against their slide: "
+        f"{n_checked} cards drawn at random (seed {cfg['seeds']['card_check']}) "
+        "and checked by me against their slide: "
         + ", ".join(f"{k} {v}" for k, v in sorted(verdicts.items()))
         + " (`results/card_check_sample.md`; ok = matches the slide, outside = adds something the slide does not say, "
         "wrong = contradicts it).",

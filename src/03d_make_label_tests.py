@@ -8,10 +8,11 @@ Run from the repository root with:
 Reads
 -----
 data/derived/label_batches/batch_001.csv
-    Columns id, kind, question, answer.  20 rows, UTF-8 with a byte-order mark.
+    Columns id, kind, question, answer.  One batch of rows, UTF-8 with a
+    byte-order mark.
 data/derived/dev_items.csv
     Columns item_id, exam, question, part, points, question_text, answer_text,
-    answer_source, page, shared_block.  30 rows.
+    answer_source, page, shared_block.  One row per dev item.
 codebook.md
     The table in section 4: item_id, type, difficulty, needs_figure.
 
@@ -22,10 +23,10 @@ data/derived/label_tests/t1_run2.csv
     Byte copies of batch_001.csv, so two fresh labeller sessions get the same
     bytes (test L1).
 data/derived/label_tests/t3_reversed.csv
-    batch_001.csv with its 20 data rows in reverse order, header first (L3).
+    batch_001.csv with its data rows in reverse order, header first (L3).
 data/derived/label_tests/t2_dev.csv
-    The 30 dev items in the batch format, id,kind,question,answer, with kind
-    "exam_item" and their ids replaced by t2_01 ... t2_30 in dev-file order
+    The dev items in the batch format, id,kind,question,answer, with kind
+    "exam_item" and their ids replaced by t2_01 ... in dev-file order
     (test L2).
 data/derived/label_tests/t2_key.csv
     The L2 answer key: id, item_id, type, difficulty, needs_figure, read from
@@ -47,6 +48,7 @@ folder, to warn that rerunning the tests makes earlier labels stale.
 from __future__ import annotations
 
 import csv
+import json
 import shutil
 import sys
 from collections import Counter
@@ -62,8 +64,9 @@ LABELS_TEST_DIR = ROOT / "data" / "derived" / "labels_test"
 BATCH_FIELDS = ["id", "kind", "question", "answer"]
 KEY_FIELDS = ["id", "item_id", "type", "difficulty", "needs_figure"]
 
-EXPECTED_BATCH_ROWS = 20
-EXPECTED_DEV_ROWS = 30
+CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+EXPECTED_BATCH_ROWS = CONFIG["batches"]["label_batch_size"]
+EXPECTED_DEV_ROWS = CONFIG["samples"]["dev"]
 KEY_PREFIX = "t2_"
 T2_DEV_KIND = "exam_item"
 

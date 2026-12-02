@@ -55,6 +55,8 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import json
+import math
 import sys
 from pathlib import Path
 
@@ -70,7 +72,9 @@ LEVELS = {"full", "partial", "none"}
 GRADED = "coverage"
 COUNT_FIELDS = ("needs", "covered")
 
-EXPECTED_ITEMS = 10
+CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+EXPECTED_ITEMS = CONFIG["batches"]["exam_batch_size"]
+CARDS_PER_ITEM = CONFIG["batches"]["top_n"]
 MAX_CARDS = 3
 
 TESTS = [
@@ -80,7 +84,7 @@ TESTS = [
         "a": "e1_run1.csv",
         "b": "e1_run2.csv",
         "rows": EXPECTED_ITEMS,
-        "bar": 9,
+        "bar": math.ceil(0.9 * EXPECTED_ITEMS),
         "detail": "`ebatch_001.csv` judged in two fresh sessions",
     },
     {
@@ -89,8 +93,8 @@ TESTS = [
         "a": "e2_reversed.csv",
         "b": "e1_run1.csv",
         "rows": EXPECTED_ITEMS,
-        "bar": 9,
-        "detail": "`ebatch_001.csv` with its 10 items reversed, against E1 run 1",
+        "bar": math.ceil(0.9 * EXPECTED_ITEMS),
+        "detail": f"`ebatch_001.csv` with its {EXPECTED_ITEMS} items reversed, against E1 run 1",
     },
 ]
 
@@ -513,7 +517,7 @@ def render(results: list[dict], expected: list[str], reversed_order: list[str]) 
     lines.append(
         "`src/03j_make_examiner_tests.py` builds `exam_tests/` from "
         "`exam_batches/ebatch_001.csv`: two byte copies for E1, and the same "
-        "batch with its 10 item blocks reversed for E2 (each item keeps its 15 "
+        f"batch with its {EXPECTED_ITEMS} item blocks reversed for E2 (each item keeps its {CARDS_PER_ITEM} "
         "cards in rank order). This script re-reads those inputs and confirms "
         "the order:"
     )
@@ -535,7 +539,7 @@ def render(results: list[dict], expected: list[str], reversed_order: list[str]) 
         "value outside `full`, `partial`, `none`, any `needs` or `covered` that "
         "is not a whole number, `covered` above `needs`, and any level that its "
         "own two counts do not give, requires each file to hold the "
-        "10 items of `ebatch_001.csv`, matches rows by `item_id`, and writes this "
+        f"{EXPECTED_ITEMS} items of `ebatch_001.csv`, matches rows by `item_id`, and writes this "
         "file only when every check passes. No random numbers, no model calls. A "
         "coverage file older than its test input is reported on stdout, not here."
     )
@@ -564,13 +568,14 @@ def render(results: list[dict], expected: list[str], reversed_order: list[str]) 
         "examiner's own working, written so a level can be recomputed from it, "
         "the way `steps` lets a `difficulty` label be recomputed. Two runs that "
         "agree on a level can count differently, and two runs that agree on both "
-        "counts can both be wrong: only R4, against my 30 blind judgements, "
+        "counts can both be wrong: only R4, against my "
+        f"{CONFIG['samples']['coverage']} blind judgements, "
         "checks whether the levels are right."
     )
     lines.append(
-        "- **Only the 15 shortlisted cards are in reach.** An item whose right "
-        "card is not in its shortlist counts as not covered by every run alike; "
-        "`plan.md` reports that limit."
+        f"- **Only the {CARDS_PER_ITEM} shortlisted cards are in reach.** An "
+        "item whose right card is not in its shortlist counts as not covered by "
+        "every run alike; `plan.md` reports that limit."
     )
     lines.append(
         "- **E3 is not covered.** Skill triggering is checked by hand, in fresh "
@@ -578,8 +583,8 @@ def render(results: list[dict], expected: list[str], reversed_order: list[str]) 
     )
     lines.append(
         "- **Nothing here compares the examiner with my hand judgements.** That "
-        "is R4, on the 30 blind items in `data/derived/hand_coverage_items_me.csv`, "
-        "a later script."
+        f"is R4, on the {CONFIG['samples']['coverage']} blind items in "
+        "`data/derived/hand_coverage_items_me.csv`, a later script."
     )
     lines.append("")
     return "\n".join(lines)

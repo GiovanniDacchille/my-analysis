@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Rank the 779 cards against each of the 303 exam items by TF-IDF cosine.
+"""Rank the cards against each exam item by TF-IDF cosine.
 
 Run from the repository root with:
 
@@ -19,25 +19,26 @@ data/derived/items.csv
 Writes
 ------
 data/derived/shortlist.csv
-    item_id, rank, card_id, score; 303 items x 15 cards = 4,545 rows.
-data/derived/exam_batches/ebatch_001.csv ... ebatch_031.csv
+    item_id, rank, card_id, score; one row per item and kept card.
+data/derived/exam_batches/ebatch_NNN.csv
     item_id, question, answer, rank, card_id, front, back; one row per item
-    and candidate card.  10 items per batch in items.csv order, last batch 3.
+    and candidate card.  A fixed number of items per batch in items.csv order.
 
 Method
 ------
 - Lowercase; tokens are runs of ASCII letters, digits and underscore
   (re.findall(r"[a-z0-9_]+", text)); drop tokens shorter than 2 characters,
   then drop the fixed stopword list below.
-- idf over the 779 cards only: idf(t) = ln(779 / df(t)), df = number of cards
+- idf over the cards only: idf(t) = ln(n_cards / df(t)), df = number of cards
   containing t.  No smoothing (every counted term has df >= 1).
 - tf = raw count.  Cosine is invariant to any per-document scaling, so raw
   counts and relative frequencies give identical ranks and identical scores.
 - A term that occurs in no card has no idf; item tokens outside the card
   vocabulary are dropped.  An item that shares no term with any card scores
-  0.0 against every card and still gets 15 candidates (lowest card ids first).
+  0.0 against every card and still gets the full candidate list (lowest card
+  ids first).
 - score = sum_t tf_item * idf^2 * tf_card / (||item|| * ||card||), in [0, 1].
-- Rank by (-score, card_id), keep the top 15.  Ranking uses full precision;
+- Rank by (-score, card_id), keep the top N.  Ranking uses full precision;
   only the written score is rounded to 6 decimals.
 
 Encodings: both outputs are UTF-8 without BOM, LF line endings.
@@ -51,6 +52,7 @@ Hard checks run before anything is written; a failure prints and exits 1.
 from __future__ import annotations
 
 import csv
+import json
 import math
 import re
 import statistics
@@ -65,10 +67,9 @@ ITEMS_CSV = DERIVED / "items.csv"
 SHORTLIST_CSV = DERIVED / "shortlist.csv"
 BATCH_DIR = DERIVED / "exam_batches"
 
-EXPECTED_CARDS = 779
-EXPECTED_ITEMS = 303
-TOP_N = 15
-BATCH_SIZE = 10
+CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+TOP_N = CONFIG["batches"]["top_n"]
+BATCH_SIZE = CONFIG["batches"]["exam_batch_size"]
 LOW_SCORE = 0.05
 SCORE_DECIMALS = 6
 
@@ -193,13 +194,13 @@ def main() -> int:
 
     # --- Step 1: input counts -------------------------------------------
     print("TF-IDF shortlist")
-    print(f"  cards.csv:   {len(card_rows):>4} rows read (expected {EXPECTED_CARDS})")
-    print(f"  items.csv:   {len(item_rows):>4} rows read (expected {EXPECTED_ITEMS})")
+    print(f"  cards.csv:   {len(card_rows):>4} rows read")
+    print(f"  items.csv:   {len(item_rows):>4} rows read")
 
-    if len(card_rows) != EXPECTED_CARDS:
-        problems.append(f"cards.csv: {len(card_rows)} rows, expected {EXPECTED_CARDS}")
-    if len(item_rows) != EXPECTED_ITEMS:
-        problems.append(f"items.csv: {len(item_rows)} rows, expected {EXPECTED_ITEMS}")
+    if not card_rows:
+        problems.append("cards.csv: no rows")
+    if not item_rows:
+        problems.append("items.csv: no rows")
 
     card_ids = [(row.get("card_id") or "").strip() for row in card_rows]
     item_ids = [(row.get("item_id") or "").strip() for row in item_rows]
@@ -262,7 +263,7 @@ def main() -> int:
     print(f"  items:       {len(item_lengths):>4} documents tokenised; "
           f"tokens per item min={min(item_lengths)} "
           f"mean={statistics.fmean(item_lengths):.1f} max={max(item_lengths)}")
-    print(f"  vocabulary:  {len(vocabulary):>4} terms in the 779 cards "
+    print(f"  vocabulary:  {len(vocabulary):>4} terms in the {n_cards} cards "
           f"(idf = ln({n_cards}/df))")
     print(f"  stopwords:   {len(STOPWORDS):>4} fixed terms dropped before counting")
     print(f"  empty answers: {len(empty_answers)} item(s), matched on the question "
@@ -307,7 +308,7 @@ def main() -> int:
           f"of {sum(item_lengths)} dropped; {fully_dropped} item(s) left with "
           "no term")
     print(f"  items with no shared term with any card: {len(zero_overlap)} "
-          f"(still given 15 candidates: {', '.join(zero_overlap) if zero_overlap else 'none'})")
+          f"(still given {TOP_N} candidates: {', '.join(zero_overlap) if zero_overlap else 'none'})")
 
     # --- Step 4: outputs -------------------------------------------------
     shortlist_rows: list[dict] = []
@@ -326,7 +327,7 @@ def main() -> int:
             )
         rank1_scores.append(scores[order[0]])
 
-    expected_shortlist = EXPECTED_ITEMS * TOP_N
+    expected_shortlist = len(item_ids) * TOP_N
     if len(shortlist_rows) != expected_shortlist:
         problems.append(
             f"shortlist has {len(shortlist_rows)} rows, expected {expected_shortlist}"
@@ -350,7 +351,7 @@ def main() -> int:
 
     print()
     print(f"  shortlist:   {len(shortlist_rows):>4} rows "
-          f"({EXPECTED_ITEMS} items x {TOP_N} cards)")
+          f"({len(item_ids)} items x {TOP_N} cards)")
     print(f"  batches:     {len(batches):>4} files of {BATCH_SIZE} items "
           f"(last has {len(batches[-1]) if batches else 0}); "
           f"{sum(batch_rows_per_file)} batch rows")

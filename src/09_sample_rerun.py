@@ -8,17 +8,17 @@ Run from the repository root with:
 
 Reads (never modified)
 ----------------------
-data/derived/label_batches/batch_001.csv ... batch_055.csv
-    The 55 labeller inputs, columns id,kind,question,answer.
-data/derived/exam_batches/ebatch_001.csv ... ebatch_031.csv
-    The 31 examiner inputs, columns item_id,question,answer,rank,card_id,
-    front,back; 303 items x 15 cards, the last batch 3 items.
+data/derived/label_batches/batch_NNN.csv
+    The labeller inputs, columns id,kind,question,answer.
+data/derived/exam_batches/ebatch_NNN.csv
+    The examiner inputs, columns item_id,question,answer,rank,card_id,
+    front,back; the configured cards per item and items per batch.
 
 Writes
 ------
 runs/run2/inputs/<name>.csv
-    A byte-for-byte copy of each sampled input: 3 label batches and 3 exam
-    batches.  Nothing else in the repository is written.
+    A byte-for-byte copy of each sampled input: the configured number of
+    label and exam batches.  Nothing else in the repository is written.
 runs/run2/sample.csv
     One row per copied file: kind,input_file,rows,items,copied_to.
     kind is label or exam; rows is the data rows in the input file; items is
@@ -27,11 +27,11 @@ runs/run2/sample.csv
 
 With --dry-run the same table is printed and nothing at all is written.
 
-The sample is fixed by plan.md, "Run 2 and re-run" step 2: seed 50, 3 of the
-55 label batches, 3 of the 31 exam batches, one random.Random(50) stream, the
-label batches drawn first.  Names come from the folder sorted by name, so the
-draw never depends on the file system's order.  Run-2 inputs are frozen: if a
-target file already exists, the script stops rather than overwrite it.
+The sample is fixed by plan.md, "Run 2 and re-run" step 2: the configured
+seed and counts, one random.Random stream, the label batches drawn first.
+Names come from the folder sorted by name, so the draw never depends on the
+file system's order.  Run-2 inputs are frozen: if a target file already
+exists, the script stops rather than overwrite it.
 
 Standard library only.  No model calls, no clock, no randomness beyond the
 fixed seed.
@@ -41,6 +41,8 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
+import math
 import random
 import re
 import shutil
@@ -54,12 +56,14 @@ RUN2 = ROOT / "runs" / "run2"
 INPUTS = RUN2 / "inputs"
 SAMPLE = RUN2 / "sample.csv"
 
-SEED = 50            # plan.md, "Run 2 and re-run", step 2
-K_LABEL = 3
-K_EXAM = 3
-EXPECTED_LABEL = 55  # batch_001.csv ... batch_055.csv
-EXPECTED_EXAM = 31   # ebatch_001.csv ... ebatch_031.csv
-ROWS_PER_ITEM = 15
+CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+LABELS_CSV = ROOT / "data" / "derived" / "labels.csv"
+ITEMS_CSV = ROOT / "data" / "derived" / "items.csv"
+
+SEED = CONFIG["seeds"]["run2"]  # plan.md, "Run 2 and re-run", step 2
+K_LABEL = CONFIG["samples"]["run2_label"]
+K_EXAM = CONFIG["samples"]["run2_exam"]
+ROWS_PER_ITEM = CONFIG["batches"]["top_n"]
 LABEL_NAME = re.compile(r"batch_\d{3}\.csv")
 EXAM_NAME = re.compile(r"ebatch_\d{3}\.csv")
 SAMPLE_FIELDS = ["kind", "input_file", "rows", "items", "copied_to"]
@@ -123,7 +127,8 @@ def build_rows(label_pick: list[Path],
         if n_rows % ROWS_PER_ITEM:
             raise SystemExit(
                 f"error: {path.name} has {n_rows} rows, not a multiple of "
-                f"{ROWS_PER_ITEM}; the examiner input is not 15 cards per item"
+                f"{ROWS_PER_ITEM}; the examiner input does not have "
+                f"{ROWS_PER_ITEM} cards per item"
             )
         rows.append({
             "kind": "exam",
@@ -137,15 +142,21 @@ def build_rows(label_pick: list[Path],
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Draw run 2's sample of 3 label and 3 exam batches and copy "
+        description="Draw run 2's sample of label and exam batches and copy "
                     "their inputs to runs/run2/inputs/."
     )
     parser.add_argument("--dry-run", action="store_true",
                         help="print the sample and write nothing")
     args = parser.parse_args(argv)
 
-    label_paths = list_inputs(LABEL_IN, LABEL_NAME, EXPECTED_LABEL, "label batch")
-    exam_paths = list_inputs(EXAM_IN, EXAM_NAME, EXPECTED_EXAM, "exam batch")
+    expected_label = math.ceil(
+        count_rows(LABELS_CSV) / CONFIG["batches"]["label_batch_size"]
+    )
+    expected_exam = math.ceil(
+        count_rows(ITEMS_CSV) / CONFIG["batches"]["exam_batch_size"]
+    )
+    label_paths = list_inputs(LABEL_IN, LABEL_NAME, expected_label, "label batch")
+    exam_paths = list_inputs(EXAM_IN, EXAM_NAME, expected_exam, "exam batch")
     print(f"inputs: {len(label_paths)} label batches, {len(exam_paths)} exam "
           "batches, 0 dropped")
 

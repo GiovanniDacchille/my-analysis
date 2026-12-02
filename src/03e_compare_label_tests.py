@@ -27,7 +27,7 @@ results/label_tests.md
     and every disagreement.
 
 Bars (plan.md, "Labeller tests", fixed 12/01/2026, before any test run):
-    L1  19 of 20    L2  27 of 30    L3  19 of 20
+    L1 and L3: ceil(0.95 x the label batch size); L2: ceil(0.9 x the dev size)
 
 Rows are matched by id, never by row position: L3 holds the same rows in a
 different order, so a positional match would test nothing.
@@ -41,15 +41,17 @@ this report does not change when the inputs are touched but not edited.
 
 Stops without writing results/label_tests.md if a file is missing, a required
 column is missing, a row has an empty id, an id is duplicated, the two id sets
-differ, a row count is not the expected 20 or 30, or a label value is not one
-of the codebook's allowed values.  This script never deletes a label file.
-It never copies or moves `t2_key.csv` either.
+differ, a row count is not the expected batch or dev size, or a label value
+is not one of the codebook's allowed values.  This script never deletes a
+label file.  It never copies or moves `t2_key.csv` either.
 """
 
 from __future__ import annotations
 
 import csv
 import hashlib
+import json
+import math
 import sys
 from pathlib import Path
 
@@ -68,14 +70,18 @@ ALLOWED = {
 }
 REQUIRED = ["id"] + FIELDS
 
+CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+LABEL_BATCH_SIZE = CONFIG["batches"]["label_batch_size"]
+DEV_SIZE = CONFIG["samples"]["dev"]
+
 TESTS = [
     {
         "name": "L1",
         "what": "same input twice",
         "a": "t1_run1.csv",
         "b": "t1_run2.csv",
-        "rows": 20,
-        "bar": 19,
+        "rows": LABEL_BATCH_SIZE,
+        "bar": math.ceil(0.95 * LABEL_BATCH_SIZE),
         "detail": "`batch_001.csv` labelled in two fresh sessions",
     },
     {
@@ -83,9 +89,10 @@ TESTS = [
         "what": "codebook items",
         "a": "t2_dev.csv",
         "b": "t2_key.csv",
-        "rows": 30,
-        "bar": 27,
-        "detail": "The 30 dev items, ids replaced by `t2_01` ... `t2_30`, "
+        "rows": DEV_SIZE,
+        "bar": math.ceil(0.9 * DEV_SIZE),
+        "detail": f"The {DEV_SIZE} dev items, ids replaced by `t2_01` ... "
+                  f"`t2_{DEV_SIZE:02d}`, "
                   "against their labels in `codebook.md` section 4",
     },
     {
@@ -93,8 +100,8 @@ TESTS = [
         "what": "reversed order",
         "a": "t3_reversed.csv",
         "b": "t1_run1.csv",
-        "rows": 20,
-        "bar": 19,
+        "rows": LABEL_BATCH_SIZE,
+        "bar": math.ceil(0.95 * LABEL_BATCH_SIZE),
         "detail": "`batch_001.csv` with its rows reversed, against L1 run 1",
     },
 ]
@@ -362,7 +369,8 @@ def render(results: list[dict], labels_dir: Path, key_dir: Path) -> str:
     lines.append("## What this file does not tell you")
     lines.append("")
     lines.append(
-        "- **L2 is a floor, not an accuracy measure.** The 30 dev items are exactly "
+        f"- **L2 is a floor, not an accuracy measure.** The {DEV_SIZE} dev "
+        "items are exactly "
         "the rows of `codebook.md` section 4, and the labeller must read the codebook "
         "in full, so the key is in front of it. The plan says this; accuracy is T3."
     )

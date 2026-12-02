@@ -7,10 +7,10 @@ Run from the repository root with:
 
 Reads (never modified)
 ----------------------
-data/derived/label_batches/batch_001.csv ... batch_055.csv
-    Columns id, kind, question, answer: the labeller's input, 1082 rows
-    (779 card, 303 exam_item).
-data/derived/labels/batch_001.csv ... batch_055.csv
+data/derived/label_batches/batch_NNN.csv
+    Columns id, kind, question, answer: the labeller's input, one row per card
+    and exam item.
+data/derived/labels/batch_NNN.csv
     Columns id, type, difficulty, steps, needs_figure, evidence: one file per
     batch, same ids in the same order.
 
@@ -25,7 +25,8 @@ data/derived/labels.csv
 
 Hard checks (any failure: every problem printed, exit 1, no labels.csv)
 ----------------------------------------------------------------------
-- 55 label files, batch_001.csv ... batch_055.csv, one per batch input.
+- One label file per batch input, and the batch inputs are one file per
+  configured batch size.
 - Header exactly id,type,difficulty,steps,needs_figure,evidence, read raw.
 - Field count, counted with csv.reader as in src/03a_merge_cards.py, because
   csv.DictReader hides an extra field under the None key:
@@ -38,7 +39,7 @@ Hard checks (any failure: every problem printed, exit 1, no labels.csv)
       hard failure, and the row is not checked further.
 - The same ids, in the same order, as the input batch.
 - No duplicate id across batches.
-- 1082 rows in total = 779 cards + 303 exam items.
+- One row per card and exam item in cards.csv and items.csv.
 - type, difficulty, needs_figure are the codebook.md section 6 values; steps is
   a whole number >= 0; difficulty is advanced exactly when steps >= 3.
 - The batch inputs are readable: header id,kind,question,answer, 4 fields a row
@@ -65,6 +66,7 @@ written; both are opened read-only.
 from __future__ import annotations
 
 import csv
+import json
 import re
 import sys
 from collections import Counter
@@ -92,9 +94,27 @@ MERGED_FIELDS = [
 REPORT_FIELDS = ["check", "batch", "rows_checked", "failures", "detail"]
 
 BATCH_NAME = re.compile(r"batch_\d{3}\.csv")
-EXPECTED_BATCHES = 55
-EXPECTED_ROWS = 1082
-EXPECTED_KIND_ROWS = {"card": 779, "exam_item": 303}
+
+CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+CARDS_CSV = ROOT / "data" / "derived" / "cards.csv"
+ITEMS_CSV = ROOT / "data" / "derived" / "items.csv"
+LABEL_BATCH_SIZE = CONFIG["batches"]["label_batch_size"]
+
+
+def _count_rows(path: Path) -> int:
+    """Number of data rows in a derived CSV."""
+    if not path.is_file():
+        raise RuntimeError(f"missing input: {path}")
+    with path.open("r", encoding="utf-8-sig", newline="") as handle:
+        return sum(1 for _ in csv.DictReader(handle))
+
+
+EXPECTED_KIND_ROWS = {
+    "card": _count_rows(CARDS_CSV),
+    "exam_item": _count_rows(ITEMS_CSV),
+}
+EXPECTED_ROWS = sum(EXPECTED_KIND_ROWS.values())
+EXPECTED_BATCHES = len(list(BATCH_DIR.glob("batch_*.csv")))
 
 ALLOWED = {
     "type": {"recall", "compute", "code", "other/unclear"},
@@ -250,6 +270,13 @@ def read_batches(
                 text_of[row[0]] = (row[2], row[3])
         total += len(data)
         print(f"  {path.name}: {len(data)} rows, cumulative {total}")
+
+    expected_from_rows = -(-EXPECTED_ROWS // LABEL_BATCH_SIZE)
+    if len(paths) != expected_from_rows:
+        problems.append(
+            f"{len(paths)} batch files, but {EXPECTED_ROWS} rows / "
+            f"{LABEL_BATCH_SIZE} per batch = {expected_from_rows}"
+        )
 
     kinds = Counter(kind_of.values())
     report.add(
@@ -511,7 +538,8 @@ def read_labels(
         "all",
         len(records),
         [] if len(records) == EXPECTED_ROWS else [f"{len(records)} rows, expected {EXPECTED_ROWS}"],
-        f"{EXPECTED_ROWS} rows = 779 cards + 303 exam items"
+        f"{EXPECTED_ROWS} rows = {EXPECTED_KIND_ROWS['card']} cards + "
+        f"{EXPECTED_KIND_ROWS['exam_item']} exam items"
         if len(records) == EXPECTED_ROWS
         else "",
     )

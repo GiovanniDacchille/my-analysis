@@ -7,13 +7,13 @@ Reads:
   results/scores.csv              delta per round, deck, rate set, run, sample (06)
   results/type_mix.csv            cards and exam points by type (10)
   data/derived/hand_labels_cards_me.csv
-                                  my type labels on the 80 random cards
+                                  my type labels on the random card sample
   data/derived/coverage.csv, data/derived/items.csv
                                   for the ceiling per exam (same rule as 06)
 Writes (results/):
   fig1_delta_by_round.png         held-out delta per round: weighted, type-only, no-floor,
-                                  and the range of the 100 random decks
-  fig2_placebo_means.png          the 100 random decks' 6-round mean delta, weighted marked
+                                  and the range of the random decks
+  fig2_placebo_means.png          the random decks' mean delta over the rounds, weighted marked
   fig3_cards_vs_exam_types.png    share of cards vs share of exam points by type
   fig4_score_and_ceiling.png      expected score per exam: unweighted, weighted, ceiling
 All on the base memory rates (0.6 / 0.3), headline run, held-out exam.
@@ -85,7 +85,9 @@ def fig1(rows):
     ax.set_xticks(xs, [f"{e}\n(round {k})" for k, e in rounds])
     ax.set_ylabel("Δ vs unweighted deck (percentage points\nof the held-out exam)")
     ax.set_title("Every weighted deck scores below the unweighted deck, in every round", loc="left", fontsize=11)
-    ax.scatter([], [], marker="s", s=60, color=BAND, label="100 random decks: range (bar), median (line)")
+    n_placebo = len({r["deck"] for r in rows if r["deck_kind"] == "placebo"})
+    ax.scatter([], [], marker="s", s=60, color=BAND,
+               label=f"{n_placebo} random decks: range (bar), median (line)")
     ax.legend(frameon=False, fontsize=8.5, loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2)
     fig.savefig(OUT / "fig1_delta_by_round.png")
     plt.close(fig)
@@ -111,10 +113,13 @@ def fig2(rows):
     ax.text(wm, ax.get_ylim()[1] * 0.95, f"  weighted deck: {wm:.2f} pp\n  beats {beats} of {len(means)} random decks",
             color=INK, va="top", fontsize=9)
     ax.text(0, ax.get_ylim()[1] * 0.95, " unweighted = 0", color=INK2, va="top", fontsize=9)
-    ax.set_xlabel("Mean Δ over the 6 rounds (percentage points)")
+    ax.set_xlabel(f"Mean Δ over the {len(w)} rounds (percentage points)")
     ax.set_ylabel("Random decks")
-    ax.set_title("The weighted deck is mid-pack among 100 random reweightings; all of them lose to unweighted",
-                 loc="left", fontsize=10.5)
+    ax.set_title(
+        f"The weighted deck is mid-pack among {len(means)} random "
+        "reweightings; all of them lose to unweighted",
+        loc="left", fontsize=10.5,
+    )
     fig.savefig(OUT / "fig2_placebo_means.png")
     plt.close(fig)
     print("Wrote results/fig2_placebo_means.png")

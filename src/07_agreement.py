@@ -9,11 +9,11 @@ Reads (never modified)
 ----------------------
 data/derived/labels.csv
     id, kind, type, difficulty, steps, needs_figure, evidence, batch,
-    evidence_ok: the labeller's labels for all 1,082 cards and exam items,
-    made by src/03_validate.py.
-data/derived/hand_labels_exam.csv       (item_id, 120 exam items)
-data/derived/hand_labels_cards_me.csv   (card_id, 80 cards)
-data/derived/check_items_me.csv         (item_id, 20 check items)
+    evidence_ok: the labeller's labels for all cards and exam items, made
+    by src/03_validate.py.
+data/derived/hand_labels_exam.csv       (item_id, the exam hand sample)
+data/derived/hand_labels_cards_me.csv   (card_id, the card hand sample)
+data/derived/check_items_me.csv         (item_id, the check sample)
     My labels, written blind before any model label was seen, in the same
     row as the item text; the label columns are type, difficulty and
     needs_figure.
@@ -22,7 +22,8 @@ Writes
 ------
 results/agreement.csv
     One row per set x field: n, agreements, percent agreement, Cohen's
-    kappa, its 95% bootstrap interval (1,000 resamples, seed 47), macro-F1,
+    kappa, its 95% bootstrap interval (a fixed number of resamples and a
+    fixed seed, both from config.json), macro-F1,
     the number of classes, the number of undefined resamples, and the R3
     verdict for all200.
 results/agreement_details.md
@@ -33,9 +34,9 @@ results/agreement_details.md
 
 Sets (plan.md, "R3 details", fixed 12/01/2026)
 ---------------------------------------------
-all200  = exam120 + cards80, the 200 hand-labelled items
+all200  = exam120 + cards80, the hand-labelled items
 exam120 and cards80: the two halves, reported on their own
-check20: the 20 codebook check items, a separate set (labelled by me with
+check20: the codebook check items, a separate set (labelled by me with
 codebook v0; the model labels come from the v1 labeller)
 
 Definitions
@@ -47,11 +48,12 @@ Definitions
 - macro-F1 = mean of the one-vs-rest F1 over the classes that appear in
   either labeller's labels.  A class that one labeller never uses has
   precision or recall 0 and therefore F1 0; it still counts in the mean.
-- 95% bootstrap interval: resample the set's n rows with replacement 1,000
-  times, and take the 2.5th and 97.5th percentiles of the resampled kappa
-  (linear interpolation between ranks).  One random.Random(47) per set,
-  and the same 1,000 draws are used for all three fields of that set, so
-  the numbers do not depend on loop order.
+- 95% bootstrap interval: resample the set's n rows with replacement the
+  configured number of times, and take the 2.5th and 97.5th percentiles of
+  the resampled kappa (linear interpolation between ranks).  One
+  random.Random seeded from config.json per set, and the same draws are
+  used for all three fields of that set, so the numbers do not depend on
+  loop order.
 - A resample in which both labellers use a single class has 1 - pe = 0 and
   no kappa; it is recorded as 0.0 and counted in boot_undefined.
 
@@ -80,6 +82,7 @@ inputs give the same two files.
 from __future__ import annotations
 
 import csv
+import json
 import math
 import random
 import sys
@@ -99,27 +102,33 @@ ALLOWED = {
     "needs_figure": {"yes", "no"},
 }
 
-# plan.md, "R3 details": 200 hand-labelled items, 120 exam + 80 cards.
-LABEL_ROWS_EXPECTED = 1082  # 779 cards + 303 exam items
+CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+
+# plan.md, "R3 details": the hand-labelled items, split into exam and card
+# halves plus a separate codebook check set.
 HAND_SETS = [
     # name, file, id column, expected kind, expected rows, what it is
-    ("exam120", "hand_labels_exam.csv", "item_id", "exam_item", 120,
-     "120 hand-labelled exam items"),
-    ("cards80", "hand_labels_cards_me.csv", "card_id", "card", 80,
-     "80 hand-labelled cards"),
-    ("check20", "check_items_me.csv", "item_id", "exam_item", 20,
-     "20 codebook check items"),
+    ("exam120", "hand_labels_exam.csv", "item_id", "exam_item",
+     CONFIG["samples"]["hand_exam"], "hand-labelled exam items"),
+    ("cards80", "hand_labels_cards_me.csv", "card_id", "card",
+     CONFIG["samples"]["hand_cards"], "hand-labelled cards"),
+    ("check20", "check_items_me.csv", "item_id", "exam_item",
+     CONFIG["samples"]["check"], "codebook check items"),
 ]
+ALL200_ROWS = CONFIG["samples"]["hand_exam"] + CONFIG["samples"]["hand_cards"]
 SET_ORDER = ["all200", "exam120", "cards80", "check20"]
 SET_COMPOSITION = {
-    "all200": "120 exam items + 80 cards",
-    "exam120": "120 exam items",
-    "cards80": "80 cards",
-    "check20": "20 codebook check items",
+    "all200": (
+        f"{CONFIG['samples']['hand_exam']} exam items + "
+        f"{CONFIG['samples']['hand_cards']} cards"
+    ),
+    "exam120": f"{CONFIG['samples']['hand_exam']} exam items",
+    "cards80": f"{CONFIG['samples']['hand_cards']} cards",
+    "check20": f"{CONFIG['samples']['check']} codebook check items",
 }
 
-BOOT_REPS = 1000
-BOOT_SEED = 47  # plan.md, "R3 details"
+BOOT_REPS = CONFIG["bootstrap_reps"]
+BOOT_SEED = CONFIG["seeds"]["bootstrap_labels"]  # plan.md, "R3 details"
 R3_SET = "all200"
 VERDICT_ORDER = {"FAIL": 0, "PARTIAL": 1, "PASS": 2}
 
@@ -192,10 +201,8 @@ def load_model(path: Path) -> tuple[dict[str, dict[str, str]], list[str]]:
     )
     print(f"read {display_path(path)}: {len(rows)} rows")
     problems: list[str] = []
-    if len(rows) != LABEL_ROWS_EXPECTED:
-        problems.append(
-            f"{path.name}: {len(rows)} rows, expected {LABEL_ROWS_EXPECTED}"
-        )
+    if not rows:
+        problems.append(f"{path.name}: no rows")
     by_id: dict[str, dict[str, str]] = {}
     for row in rows:
         row_id = (row.get("id") or "").strip()
@@ -301,8 +308,10 @@ def build_sets(
         f"({len(hand['exam120'])} exam120 + {len(hand['cards80'])} cards80), "
         "0 dropped"
     )
-    if len(sets["all200"]) != 200:
-        raise InputError([f"all200 has {len(sets['all200'])} rows, expected 200"])
+    if len(sets["all200"]) != ALL200_ROWS:
+        raise InputError(
+            [f"all200 has {len(sets['all200'])} rows, expected {ALL200_ROWS}"]
+        )
     return sets
 
 
@@ -496,8 +505,9 @@ def render(
         "Made by `src/07_agreement.py` from `data/derived/labels.csv` and the "
         "three hand-label files. Sets and measures: `plan.md`, \"R3 details\", "
         "fixed 12/01/2026. Kappa is unweighted Cohen's kappa; the interval is "
-        "a 95% percentile bootstrap over items (1,000 resamples, seed 47); "
-        "macro-F1 is over the classes that appear in either labeller's labels."
+        f"a 95% percentile bootstrap over items ({BOOT_REPS:,} resamples, "
+        f"seed {BOOT_SEED}); macro-F1 is over the classes that appear in "
+        "either labeller's labels."
     )
     lines.append("")
 
@@ -553,10 +563,11 @@ def render(
     )
     lines.append("")
     lines.append(
-        "What the verdict is based on: `all200` mixes 120 exam items with 80 "
-        "cards, and the two halves are not equally hard for the labeller. See "
-        "`exam120` and `cards80` above before reading the verdict as \"the "
-        "labeller is as good as I am\"."
+        "What the verdict is based on: `all200` mixes "
+        f"{CONFIG['samples']['hand_exam']} exam items with "
+        f"{CONFIG['samples']['hand_cards']} cards, and the two halves are not "
+        "equally hard for the labeller. See `exam120` and `cards80` above "
+        "before reading the verdict as \"the labeller is as good as I am\"."
     )
     lines.append("")
 
@@ -730,7 +741,8 @@ def render(
         "`labels.csv` with the right `kind`, rejects empty or illegal label "
         "values, and writes this file and `results/agreement.csv` only when "
         "every check passes. Kappa and F1 are computed from counts, by hand; "
-        "the only randomness is the bootstrap, seeded 47, one stream per set. "
+        f"the only randomness is the bootstrap, seeded {BOOT_SEED}, one "
+        "stream per set. "
         "A self-test with six hand-computed cases runs before the real "
         "computation. No model calls."
     )
@@ -738,12 +750,14 @@ def render(
     lines.append("## What this file does not tell you")
     lines.append("")
     lines.append(
-        "- **The verdict is on `all200`, not on the halves.** The mix is 60% "
-        "exam items and 40% cards; the per-set rows show whether the pass "
-        "survives on each kind."
+        "- **The verdict is on `all200`, not on the halves.** The mix is "
+        f"{round(100 * CONFIG['samples']['hand_exam'] / ALL200_ROWS)}% exam "
+        f"items and {round(100 * CONFIG['samples']['hand_cards'] / ALL200_ROWS)}% "
+        "cards; the per-set rows show whether the pass survives on each kind."
     )
     lines.append(
-        "- **`check20` is not a second test of v1.** I labelled those 20 with "
+        f"- **`check20` is not a second test of v1.** I labelled those "
+        f"{CONFIG['samples']['check']} with "
         "codebook v0; the model labels in `labels.csv` come from the v1 "
         "labeller, so the difference mixes my labels, the model's labels and "
         "the codebook change. `plan.md` keeps it as a separate set for that "

@@ -44,6 +44,8 @@ shared_block = yes.
 from __future__ import annotations
 
 import csv
+import json
+import math
 import re
 import sys
 from collections import Counter
@@ -54,33 +56,8 @@ ROOT = Path(__file__).resolve().parents[1]
 EXAMS_DIR = ROOT / "data" / "derived" / "exams"
 OUT_CSV = ROOT / "data" / "derived" / "items.csv"
 
-EXAM_ORDER = ["sp24", "fa23", "fa24", "fa25", "sp23", "sp25"]
-
-# From results/data_report.md (part-level items, question headers excluded).
-EXPECTED_ITEMS = {
-    "sp24": 35,
-    "fa23": 40,
-    "fa24": 81,
-    "fa25": 56,
-    "sp23": 50,
-    "sp25": 41,
-}
-EXPECTED_POINTS = {
-    "sp24": 99.0,
-    "fa23": 89.0,
-    "fa24": 88.0,
-    "fa25": 68.0,
-    "sp23": 129.0,
-    "sp25": 50.0,
-}
-EXPECTED_STATED = {
-    "sp24": 100.0,
-    "fa23": 90.0,
-    "fa24": 89.0,
-    "fa25": 68.0,
-    "sp23": 130.0,
-    "sp25": 51.0,
-}
+CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+EXAM_ORDER = CONFIG["exam_order"]
 
 FIELDS = [
     "item_id",
@@ -484,7 +461,7 @@ def find_pairs() -> dict[str, dict[str, Path]]:
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-    print("Data 100 exams -> part-level items")
+    print(f"{CONFIG['course']['name']} exams -> part-level items")
     print(f"Input:  {EXAMS_DIR.relative_to(ROOT).as_posix()}")
     print(f"Output: {OUT_CSV.relative_to(ROOT).as_posix()}")
     print()
@@ -598,13 +575,13 @@ def main() -> int:
             duplicates.append((base, new_id))
             row["item_id"] = new_id
 
-    # Per-exam validation against the data report and the papers themselves.
+    # Per-exam validation against the papers themselves.
     print()
     print(
-        f"{'exam':<6} {'items':>5} {'expected':>8} {'points':>7} "
-        f"{'exp pts':>7} {'honor':>5} {'stated':>6} {'sum+honor':>9}  status"
+        f"{'exam':<6} {'items':>5} {'points':>7} {'honor':>5} "
+        f"{'stated':>6} {'sum+honor':>9}  status"
     )
-    print("-" * 78)
+    print("-" * 62)
     total_items = 0
     total_points = 0.0
     total_honor = 0.0
@@ -626,24 +603,13 @@ def main() -> int:
         total_stated += stated
 
         ok = True
-        if count != EXPECTED_ITEMS[code]:
-            problems.append(
-                f"{code}: {count} items, expected {EXPECTED_ITEMS[code]}"
-            )
+        if count == 0:
+            problems.append(f"{code}: no items parsed")
             ok = False
-        if abs(points - EXPECTED_POINTS[code]) > 1e-9:
-            problems.append(
-                f"{code}: {points:g} item points, expected "
-                f"{EXPECTED_POINTS[code]:g}"
-            )
+        if math.isnan(stated):
+            problems.append(f"{code}: stated total not found")
             ok = False
-        if abs(stated - EXPECTED_STATED[code]) > 1e-9:
-            problems.append(
-                f"{code}: stated total {stated:g}, expected "
-                f"{EXPECTED_STATED[code]:g}"
-            )
-            ok = False
-        if abs(points + honor - stated) > 1e-9:
+        elif abs(points + honor - stated) > 1e-9:
             problems.append(
                 f"{code}: item points {points:g} + Honor Code {honor:g} "
                 f"!= stated total {stated:g}"
@@ -651,17 +617,14 @@ def main() -> int:
             ok = False
 
         print(
-            f"{code:<6} {count:>5} {EXPECTED_ITEMS[code]:>8} {points:>7g} "
-            f"{EXPECTED_POINTS[code]:>7g} {honor:>5g} {stated:>6g} "
+            f"{code:<6} {count:>5} {points:>7g} {honor:>5g} {stated:>6g} "
             f"{points + honor:>9g}  {'OK' if ok else 'FAIL'}"
         )
 
-    print("-" * 78)
+    print("-" * 62)
     print(
-        f"{'total':<6} {total_items:>5} {sum(EXPECTED_ITEMS.values()):>8} "
-        f"{total_points:>7g} {sum(EXPECTED_POINTS.values()):>7g} "
-        f"{total_honor:>5g} {total_stated:>6g} "
-        f"{total_points + total_honor:>9g}"
+        f"{'total':<6} {total_items:>5} {total_points:>7g} {total_honor:>5g} "
+        f"{total_stated:>6g} {total_points + total_honor:>9g}"
     )
 
     print()
@@ -684,7 +647,7 @@ def main() -> int:
     print()
     print("Rows excluded from items.csv")
     print(f"  question headers:        {total_headers}")
-    print("  Honor Code lines:        6 (5 with a point tag, 1 without)")
+    print("  Honor Code lines:        excluded")
     print(f"  unscored part labels:    {total_unscored} (kept as context only)")
     print(f"  side-by-side item rows:  {total_shared} (shared_block = yes)")
     for base, new_id in duplicates:

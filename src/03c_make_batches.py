@@ -17,13 +17,13 @@ data/derived/items.csv
 
 Writes
 ------
-data/derived/label_batches/batch_001.csv ... batch_055.csv
+data/derived/label_batches/batch_NNN.csv
     One table with columns id, kind, question, answer; kind is "card" or
-    "exam_item".  20 rows per batch, last batch short.
+    "exam_item".  A fixed number of rows per batch, last batch short.
 
 The two inputs are concatenated (no rows dropped), sorted by id, then shuffled
-with random.Random(46) so every batch mixes cards and exam items.  The seed is
-fixed, so the batches are reproducible.
+with a fixed seed so every batch mixes cards and exam items.  The seed and
+batch size come from config.json, so the batches are reproducible.
 
 This script never reads any file whose name contains "hand_labels", "check_"
 or "_me": it opens the two input paths above and its own output files, and
@@ -36,6 +36,7 @@ Hard checks run before anything is written; a failure prints and exits 1.
 from __future__ import annotations
 
 import csv
+import json
 import random
 import re
 import sys
@@ -47,10 +48,9 @@ CARDS_CSV = ROOT / "data" / "derived" / "cards.csv"
 ITEMS_CSV = ROOT / "data" / "derived" / "items.csv"
 BATCH_DIR = ROOT / "data" / "derived" / "label_batches"
 
-SHUFFLE_SEED = 46
-BATCH_SIZE = 20
-EXPECTED_CARDS = 779
-EXPECTED_ITEMS = 303
+CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+SHUFFLE_SEED = CONFIG["seeds"]["shuffle"]
+BATCH_SIZE = CONFIG["batches"]["label_batch_size"]
 
 FIELDS = ["id", "kind", "question", "answer"]
 FORBIDDEN_NAME_PARTS = ("hand_labels", "check_", "_me")
@@ -119,14 +119,10 @@ def main() -> int:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
 
-    if len(card_rows) != EXPECTED_CARDS:
-        problems.append(
-            f"cards.csv: {len(card_rows)} rows, expected {EXPECTED_CARDS}"
-        )
-    if len(item_rows) != EXPECTED_ITEMS:
-        problems.append(
-            f"items.csv: {len(item_rows)} rows, expected {EXPECTED_ITEMS}"
-        )
+    if not card_rows:
+        problems.append("cards.csv: no rows")
+    if not item_rows:
+        problems.append("items.csv: no rows")
 
     table: list[dict[str, str]] = []
     empty_answers: list[str] = []
@@ -161,7 +157,7 @@ def main() -> int:
             f"duplicate id(s) across both inputs: {', '.join(sorted(duplicates)[:5])}"
         )
 
-    expected_total = EXPECTED_CARDS + EXPECTED_ITEMS
+    expected_total = len(card_rows) + len(item_rows)
     if len(table) != expected_total:
         problems.append(f"table has {len(table)} rows, expected {expected_total}")
 

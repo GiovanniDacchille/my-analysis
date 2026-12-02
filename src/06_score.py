@@ -10,8 +10,8 @@ Run from the repository root with:
 Reads (never modified)
 ----------------------
 config.json
-    exam_ids, total_copies, copies_per_card_unweighted, memory_rates,
-    flat_r, placebo_count, placebo_seeds.
+    exam_ids, copies_per_card_unweighted, memory_rates, flat_r,
+    placebo_count, placebo_seeds.
 data/derived/labels.csv
     id, kind, type, difficulty, needs_figure: card difficulty decides r;
     exam-item needs_figure drives extra run (b).
@@ -20,8 +20,8 @@ data/derived/items.csv
 data/derived/coverage.csv
     item_id, coverage, needs, covered, card_ids: the examiner's coverage.
 results/decks/round_<exam>.csv
-    one row per card, one column per deck (unweighted, weighted,
-    weighted_type, weighted_nofloor, placebo_1001..placebo_1100).
+    one row per card, one column per deck (the named decks plus one per
+    configured placebo seed).
 plan.md
     only to check, word for word, that the three decision bars quoted in
     results/decisions.md are still the ones the plan holds.
@@ -29,8 +29,7 @@ plan.md
 Writes
 ------
 results/scores.csv
-    One row per round x sample x deck x rate set x run:
-        6 x 2 x 104 x 4 x 3 = 14,976 rows.
+    One row per round x sample x deck x rate set x run.
     Columns: round_index, held_out, sample, deck, deck_kind, placebo_seed,
     rate_set, run, n_items, total_points, E_points, E_pct, E_unweighted,
     delta_pp.
@@ -49,11 +48,11 @@ Definitions (plan.md, "Analysis design (04-06)", fixed 12/01/2026)
 - E = sum over the exam's items of points x probability.
 - Delta = E(deck) - E(unweighted), in percentage points of the exam's
   total points (the points of the items analysed in that run).
-- Samples: held_out (the 6th exam) and in_sample (the 5 building exams),
-  both scored with the same round's decks and coverage.
+- Samples: held_out (one exam) and in_sample (the building exams), both
+  scored with the same round's decks and coverage.
 - Placebo: each random deck's delta against the unweighted deck, per
-  round; R2.b compares the weighted deck's mean delta over the 6 rounds
-  with the 100 random decks' means over the 6 rounds.
+  round; R2.b compares the weighted deck's mean delta over the rounds
+  with the random decks' means over the rounds.
 - Verdicts R1, R2 and R2.b use sample = held_out only.
 
 Checks that stop the run before anything is written
@@ -70,14 +69,14 @@ Checks that stop the run before anything is written
 
 Known data limits, reported not fixed (see results/decisions.md)
 ---------------------------------------------------------------
-- Two items have needs = 0 (fa24_q3_e_i, fa24_q3_e_ii); both are
-  coverage none, so they add 0 points and no division is made.
-- The examiner writes at most 3 card ids, so 26 full or partial items
-  cite fewer cards than covered (e.g. fa25_q7_a: covered 8, 1 id).
-  Their probability is the product over the cited cards only, which
-  makes it larger than a product over all covered parts would be.
-- Only two cards are labelled advanced (L17_C30, L24_C05); extra run (c)
-  and the no-floor deck exist because of that imbalance.
+- Some items have needs = 0; if they are coverage none they add 0 points
+  and no division is made.
+- The examiner caps the card ids per item, so some full or partial items
+  cite fewer cards than covered.  Their probability is the product over
+  the cited cards only, which makes it larger than a product over all
+  covered parts would be.
+- Advanced cards are rare, which is why extra run (c) and the no-floor
+  deck exist.
 
 A self-test with hand-computed values runs first on every execution.
 Standard library only; no randomness, so the output is reproducible.
@@ -109,13 +108,10 @@ LEVELS = ["none", "partial", "full"]
 
 NAMED_DECKS = ["unweighted", "weighted", "weighted_type", "weighted_nofloor"]
 RATE_SETS = ["base", "high", "low", "flat"]
+R2_SETS = ["base", "high", "low"]
 RUNS = ["headline", "partial_as_none", "drop_figure"]
 SAMPLES = ["held_out", "in_sample"]
 
-ITEMS_EXPECTED = 303
-LABEL_ROWS_EXPECTED = 1082
-CARDS_EXPECTED = 779
-EXAMS_EXPECTED = 6
 FLOOR_COPIES = 1
 TOL = 1e-12
 
@@ -187,16 +183,12 @@ def read_config() -> dict:
     exams = cfg.get("exam_ids")
     if (
         not isinstance(exams, list)
-        or len(exams) != EXAMS_EXPECTED
         or not all(isinstance(e, str) and e for e in exams)
         or len(set(exams)) != len(exams)
     ):
         problems.append(
-            f"config.json: exam_ids must be {EXAMS_EXPECTED} unique non-empty strings"
+            "config.json: exam_ids must be unique non-empty strings"
         )
-    total = cfg.get("total_copies")
-    if not isinstance(total, int) or total <= 0:
-        problems.append("config.json: total_copies must be a positive integer")
     per_card = cfg.get("copies_per_card_unweighted")
     if not isinstance(per_card, int) or per_card <= 0:
         problems.append(
@@ -247,10 +239,8 @@ def read_labels() -> tuple[list[str], dict[str, str], dict[str, tuple[str, str]]
         "labels.csv",
     )
     problems: list[str] = []
-    if len(rows) != LABEL_ROWS_EXPECTED:
-        problems.append(
-            f"labels.csv: {len(rows)} rows, expected {LABEL_ROWS_EXPECTED}"
-        )
+    if not rows:
+        problems.append("labels.csv: no rows")
     seen: set[str] = set()
     cards: list[str] = []
     difficulty_by_card: dict[str, str] = {}
@@ -292,10 +282,8 @@ def read_labels() -> tuple[list[str], dict[str, str], dict[str, tuple[str, str]]
     if problems:
         raise InputError(problems)
     cards.sort()
-    if len(cards) != CARDS_EXPECTED:
-        raise InputError(
-            [f"labels.csv: {len(cards)} cards, expected {CARDS_EXPECTED}"]
-        )
+    if not cards:
+        raise InputError(["labels.csv: no cards"])
     print(
         f"  labels.csv: {len(rows)} rows read, {len(cards)} cards kept, "
         f"{len(needs_figure_by_item)} exam items kept, 0 dropped"
@@ -308,8 +296,8 @@ def read_items(exams: list[str]) -> tuple[list[dict], dict[str, list[tuple[str, 
     """Read items.csv; return (rows, items by exam, points by exam)."""
     rows = read_csv_rows(ITEMS_PATH, ["item_id", "exam", "points"], "items.csv")
     problems: list[str] = []
-    if len(rows) != ITEMS_EXPECTED:
-        problems.append(f"items.csv: {len(rows)} rows, expected {ITEMS_EXPECTED}")
+    if not rows:
+        problems.append("items.csv: no rows")
     seen: set[str] = set()
     items_by_exam: dict[str, list[tuple[str, float]]] = {e: [] for e in exams}
     points_by_exam: dict[str, float] = {e: 0.0 for e in exams}
@@ -373,9 +361,9 @@ def read_coverage(items_by_exam: dict[str, list[tuple[str, float]]],
     )
     item_ids = {item_id for items in items_by_exam.values() for item_id, _ in items}
     problems: list[str] = []
-    if len(rows) != ITEMS_EXPECTED:
+    if len(rows) != len(item_ids):
         problems.append(
-            f"coverage.csv: {len(rows)} rows, expected {ITEMS_EXPECTED}"
+            f"coverage.csv: {len(rows)} rows, expected {len(item_ids)}"
         )
     seen: set[str] = set()
     cov: dict[str, dict] = {}
@@ -525,13 +513,14 @@ def read_decks(exams: list[str], cards: list[str],
                 f"{len(expected_header)} in the 05 order"
             )
             continue
-        if len(rows) != CARDS_EXPECTED:
+        if len(rows) != len(cards):
             problems.append(
-                f"round_{exam}.csv: {len(rows)} rows, expected {CARDS_EXPECTED}"
+                f"round_{exam}.csv: {len(rows)} rows, expected {len(cards)}"
             )
         if [row["card_id"] for row in rows] != cards:
             problems.append(
-                f"round_{exam}.csv: card ids are not the 779 cards in sorted order"
+                f"round_{exam}.csv: card ids are not the {len(cards)} cards "
+                "in sorted order"
             )
         by_deck: dict[str, dict[str, int]] = {}
         for name in deck_names:
@@ -584,7 +573,7 @@ def read_decks(exams: list[str], cards: list[str],
     print(
         f"  deck files: {len(exams)} read, {len(deck_names)} decks each "
         f"({len(NAMED_DECKS)} named + {len(seeds)} placebo), "
-        f"{CARDS_EXPECTED} cards, {total_copies} copies, all checked"
+        f"{len(cards)} cards, {total_copies} copies, all checked"
     )
     return decks
 
@@ -736,6 +725,13 @@ def fmt(value: float, digits: int = 3) -> str:
     return f"{value:+.{digits}f}"
 
 
+def count_word(n: int) -> str:
+    """A small count as a word, so prose keeps its form; digits above 10."""
+    words = ["zero", "one", "two", "three", "four", "five", "six", "seven",
+             "eight", "nine", "ten"]
+    return words[n] if 0 <= n < len(words) else str(n)
+
+
 def md_table(header: list[str], rows: list[list[str]]) -> str:
     """A GitHub markdown table."""
     lines = ["| " + " | ".join(header) + " |",
@@ -756,7 +752,6 @@ def main() -> int:
     try:
         cfg = read_config()
         exams: list[str] = list(cfg["exam_ids"])
-        total_copies: int = int(cfg["total_copies"])
         per_card: int = int(cfg["copies_per_card_unweighted"])
         seeds: list[int] = list(cfg["placebo_seeds"])
         rates = {
@@ -768,12 +763,13 @@ def main() -> int:
                     float(cfg["memory_rates"]["low"][1])),
             "flat": (float(cfg["flat_r"]), float(cfg["flat_r"])),
         }
+        cards, difficulty_by_card, cell_by_card, needs_figure = read_labels()
+        total_copies: int = per_card * len(cards)
         print(
             f"  config.json: {len(exams)} exams ({', '.join(exams)}), "
             f"{total_copies} copies, {per_card} per card unweighted, "
             f"{len(seeds)} placebo seeds {seeds[0]}-{seeds[-1]}"
         )
-        cards, difficulty_by_card, cell_by_card, needs_figure = read_labels()
         items, items_by_exam, points_by_exam = read_items(exams)
         coverage, cov_notes = read_coverage(items_by_exam, set(cards))
         decks = read_decks(
@@ -803,11 +799,6 @@ def main() -> int:
                               for item in items_by_exam[exam]],
             },
         })
-    print(
-        f"  rounds: {len(rounds)}; held-out items 35-81, "
-        f"in-sample items 222-268 per round"
-    )
-
     totals: dict[tuple[int, str, str], float] = {}
     item_set: dict[tuple[int, str, str], list[tuple[str, float]]] = {}
     for rnd in rounds:
@@ -822,6 +813,15 @@ def main() -> int:
                 key = (rnd["index"], sample, run)
                 item_set[key] = selected
                 totals[key] = sum(points for _, points in selected)
+    held_counts = [len(item_set[(r["index"], "held_out", "headline")])
+                   for r in rounds]
+    sample_counts = [len(item_set[(r["index"], "in_sample", "headline")])
+                     for r in rounds]
+    print(
+        f"  rounds: {len(rounds)}; held-out items "
+        f"{min(held_counts)}-{max(held_counts)}, in-sample items "
+        f"{min(sample_counts)}-{max(sample_counts)} per round"
+    )
     for rnd in rounds:
         line = []
         for sample in SAMPLES:
@@ -914,10 +914,11 @@ def main() -> int:
     )
 
     # --- R1 ---------------------------------------------------------------
-    r1_met = headline_stats["mean"] > 0 and headline_stats["pos"] >= 4
+    r1_bar = math.ceil(2 / 3 * len(rounds))
+    r1_met = headline_stats["mean"] > 0 and headline_stats["pos"] >= r1_bar
     print(
         f"\nR1: mean held-out delta {fmt(headline_stats['mean'])} pp; "
-        f"positive in {headline_stats['pos']}/6 rounds -> "
+        f"positive in {headline_stats['pos']}/{len(rounds)} rounds -> "
         f"{'MET' if r1_met else 'NOT MET'}"
     )
 
@@ -925,25 +926,26 @@ def main() -> int:
     rate_means = {
         rate_set: summary([rec(r["held_out"], "held_out", "weighted", rate_set)
                            ["delta"] for r in rounds])
-        for rate_set in ["base", "high", "low"]
+        for rate_set in R2_SETS
     }
     base_sign = sign_of(rate_means["base"]["mean"])
     agreeing = [
-        rate_set for rate_set in ["base", "high", "low"]
+        rate_set for rate_set in R2_SETS
         if base_sign != 0 and sign_of(rate_means[rate_set]["mean"]) == base_sign
     ]
-    r2_met = len(agreeing) >= 2
+    r2_met = len(agreeing) >= math.ceil(2 / 3 * len(R2_SETS))
     print("\nR2: mean held-out delta per memory setting")
-    for rate_set in ["base", "high", "low"]:
+    for rate_set in R2_SETS:
         stats = rate_means[rate_set]
         print(
             f"  {rate_set:<4} r={rates[rate_set][0]:.1f}/{rates[rate_set][1]:.1f} "
             f"mean {fmt(stats['mean'])} sd {stats['sd']:.3f} "
             f"min {fmt(stats['min'])} max {fmt(stats['max'])} "
-            f"positive {stats['pos']}/6"
+            f"positive {stats['pos']}/{len(rounds)}"
         )
     print(
-        f"  same sign as base: {len(agreeing)}/3 ({', '.join(agreeing)}) "
+        f"  same sign as base: {len(agreeing)}/{len(R2_SETS)} "
+        f"({', '.join(agreeing)}) "
         f"-> {'MET' if r2_met else 'NOT MET'}"
     )
 
@@ -979,8 +981,12 @@ def main() -> int:
     beats = sum(1 for m in placebo_means if m < weighted_mean - TOL)
     placebo_above = sum(1 for m in placebo_means if m > weighted_mean + TOL)
     p95 = nearest_rank_percentile(placebo_means_sorted, 0.95)
-    r2b_met = beats >= 95
-    print("\nR2.b: weighted delta against the 100 placebo decks, per round")
+    r2b_bar = math.ceil(0.95 * len(seeds))
+    r2b_met = beats >= r2b_bar
+    print(
+        f"\nR2.b: weighted delta against the {len(seeds)} placebo decks, "
+        "per round"
+    )
     print("  round  held-out  weighted   rank  above  below   placebo median")
     for rnd in rounds:
         row = placebo_rounds[rnd["index"]]
@@ -990,14 +996,14 @@ def main() -> int:
             f"{row['below']:>6} {fmt(row['median']):>15}"
         )
     print(
-        f"  6-round means: weighted {fmt(weighted_mean)}; placebos "
+        f"  {len(rounds)}-round means: weighted {fmt(weighted_mean)}; placebos "
         f"min {fmt(placebo_means_sorted[0])} median "
         f"{fmt(statistics.median(placebo_means))} p95 {fmt(p95)} "
         f"max {fmt(placebo_means_sorted[-1])}"
     )
     print(
-        f"  weighted beats {beats}/100 placebos ({placebo_above} above it) "
-        f"-> {'MET' if r2b_met else 'NOT MET'}"
+        f"  weighted beats {beats}/{len(seeds)} placebos "
+        f"({placebo_above} above it) -> {'MET' if r2b_met else 'NOT MET'}"
     )
 
     # --- held-out vs in-sample -------------------------------------------
@@ -1051,7 +1057,7 @@ def main() -> int:
         print(
             f"  {label:<26} mean {fmt(stats['mean'])} sd {stats['sd']:.3f} "
             f"min {fmt(stats['min'])} max {fmt(stats['max'])} "
-            f"positive {stats['pos']}/6  vs headline "
+            f"positive {stats['pos']}/{len(rounds)}  vs headline "
             f"{fmt(stats['mean'] - headline_mean)}"
         )
 
@@ -1099,7 +1105,9 @@ def main() -> int:
             }
         diagnostic[rnd["index"]] = row
 
-    cited_count = {card: 0 for card in ("L17_C30", "L24_C05")}
+    advanced_cards = [card for card in cards
+                      if difficulty_by_card[card] == "advanced"]
+    cited_count = {card: 0 for card in advanced_cards}
     for item_id, row in coverage.items():
         for card in row["ids"]:
             if card in cited_count:
@@ -1122,7 +1130,7 @@ def main() -> int:
             f"{shares}"
         )
     print(
-        "  advanced cards cited by any of the 303 items: "
+        f"  advanced cards cited by any of the {len(items)} items: "
         + ", ".join(f"{card} {count}" for card, count in cited_count.items())
     )
 
@@ -1196,9 +1204,9 @@ def main() -> int:
         ["File", "Rows used", "Note"],
         [
             ["`config.json`", f"{len(exams)} exams", "rates, flat_r, seeds"],
-            ["`data/derived/labels.csv`", f"{CARDS_EXPECTED} cards + "
+            ["`data/derived/labels.csv`", f"{len(cards)} cards + "
              f"{len(needs_figure)} items", "difficulty, needs_figure"],
-            ["`data/derived/items.csv`", f"{ITEMS_EXPECTED} items",
+            ["`data/derived/items.csv`", f"{len(items)} items",
              f"{sum(points_by_exam.values()):.1f} points"],
             ["`data/derived/coverage.csv`", f"{len(coverage)} items",
              f"none {sum(1 for r in coverage.values() if r['level'] == 'none')}, "
@@ -1236,7 +1244,7 @@ def main() -> int:
     lines.append("")
     lines.append(
         f"Mean held-out Δ = {fmt(headline_stats['mean'])} pp; Δ > 0 in "
-        f"{headline_stats['pos']} of 6 rounds. "
+        f"{headline_stats['pos']} of {len(rounds)} rounds. "
         f"**R1: {'met' if r1_met else 'not met'}.**"
     )
     lines.append("")
@@ -1255,13 +1263,13 @@ def main() -> int:
              fmt(rate_means[rate_set]["min"]),
              fmt(rate_means[rate_set]["max"]),
              str(rate_means[rate_set]["pos"])]
-            for rate_set in ["base", "high", "low"]
+            for rate_set in R2_SETS
         ],
     ))
     lines.append("")
     lines.append(
         f"Base sign {'positive' if base_sign > 0 else 'negative' if base_sign < 0 else 'zero'}; "
-        f"{len(agreeing)} of 3 settings share it "
+        f"{len(agreeing)} of {len(R2_SETS)} settings share it "
         f"({', '.join(agreeing) if agreeing else 'none'}). "
         f"**R2: {'met' if r2_met else 'not met'}.**"
     )
@@ -1296,17 +1304,19 @@ def main() -> int:
     ))
     lines.append("")
     lines.append(
-        f"Six-round means: weighted {fmt(weighted_mean)} pp; placebos min "
+        f"{count_word(len(rounds)).capitalize()}-round means: weighted "
+        f"{fmt(weighted_mean)} pp; placebos min "
         f"{fmt(placebo_means_sorted[0])}, median "
         f"{fmt(statistics.median(placebo_means))}, 95th percentile (nearest "
         f"rank) {fmt(p95)}, max {fmt(placebo_means_sorted[-1])}. The weighted "
-        f"deck beats {beats} of 100 placebos; {placebo_above} placebo means "
-        f"sit above it."
+        f"deck beats {beats} of {len(seeds)} placebos; {placebo_above} "
+        f"placebo means sit above it."
     )
     lines.append("")
     lines.append(
-        f"**R2.b: {'met' if r2b_met else 'not met'}** (needs at least 95 of "
-        f"100; the weighted mean is {'above' if weighted_mean > p95 else 'not above'} "
+        f"**R2.b: {'met' if r2b_met else 'not met'}** (needs at least "
+        f"{r2b_bar} of {len(seeds)}; the weighted mean is "
+        f"{'above' if weighted_mean > p95 else 'not above'} "
         "the 95th percentile)."
     )
     lines.append("")
@@ -1401,9 +1411,9 @@ def main() -> int:
     lines.append("## Where the copies sit")
     lines.append("")
     lines.append(
-        "Descriptive, no verdict: the share of each deck's 1,558 copies that "
-        "sit on cards cited by at least one item of that round's held-out "
-        "exam. The last column counts cited cards left with 0 copies."
+        f"Descriptive, no verdict: the share of each deck's {total_copies:,} "
+        "copies that sit on cards cited by at least one item of that round's "
+        "held-out exam. The last column counts cited cards left with 0 copies."
     )
     lines.append("")
     diag_rows: list[list[str]] = []
@@ -1423,7 +1433,7 @@ def main() -> int:
     ))
     lines.append("")
     lines.append(
-        "Advanced-card citations over all 303 items: "
+        f"Advanced-card citations over all {len(items)} items: "
         + ", ".join(f"`{card}` {count}" for card, count in cited_count.items())
         + ". Per round, cited by held-out items: "
         + "; ".join(
@@ -1456,8 +1466,9 @@ def main() -> int:
         + "). Their probability is the product over the cited cards only, so "
         "it is larger than a product over all covered parts would be; the "
         "rules are followed as written and this is not corrected.",
-        "Only two cards are labelled advanced (`L17_C30`, `L24_C05`), which "
-        "is why run (c) and the no-floor deck (e) are reported.",
+        f"Only {count_word(len(advanced_cards))} cards are labelled advanced ("
+        + ", ".join(f"`{card}`" for card in advanced_cards)
+        + "), which is why run (c) and the no-floor deck (e) are reported.",
         f"Items with `needs_figure` = yes: {sum(1 for v in needs_figure.values() if v == 'yes')}, "
         "removed only in run (b).",
     ]

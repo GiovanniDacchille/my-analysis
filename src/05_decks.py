@@ -9,11 +9,11 @@ Run from the repository root with:
 Reads (never modified)
 ----------------------
 config.json
-    exam_ids, total_copies, copies_per_card_unweighted, memory_rates,
-    flat_r, placebo_count, placebo_seeds.
+    exam_ids, copies_per_card_unweighted, memory_rates, flat_r,
+    placebo_count, placebo_seeds.
 results/target_mix.csv
-    Made by src/04_target_mix.py: the pool of the 5 building exams' point
-    shares, per round, scope=cell (8 cells) and scope=type (4 types).
+    Made by src/04_target_mix.py: the pool of the building exams' point
+    shares, per round, scope=cell and scope=type.
 data/derived/labels.csv
     id, kind, type, difficulty, ...: the labeller's rows; only kind=card
     is used here.
@@ -21,7 +21,7 @@ data/derived/labels.csv
 Writes
 ------
 results/decks/round_<exam>.csv
-    One row per card (779), columns:
+    One row per card, columns:
         card_id, cell, unweighted, weighted, weighted_type, weighted_nofloor,
         placebo_1001 ... placebo_1100
     cell is "type/difficulty".  Rows are sorted by card_id.  Every deck
@@ -30,18 +30,19 @@ results/decks/round_<exam>.csv
 Decks (per round; plan.md, "Analysis design", fixed 12/01/2026, plus the
 12/02/2026 1-copy floor change)
 ---------------------------------------------------------------------
-All decks total 1,558 copies = 2 x 779.
-- unweighted: 2 copies of every card.
-- weighted: every card first gets 1 copy (779); the other 779 copies are
-  shared out by cell: copies per cell = target share x 779, largest
-  remainder to whole numbers, then split equally over the cards of that
-  cell.  A cell with target share > 0 but no cards gives its share of the
-  extra pool to the other cells in proportion to their shares; cards in a
-  cell with target share 0 get no extra copies.
+All decks total the same number of copies: copies_per_card_unweighted x
+the number of cards.
+- unweighted: copies_per_card_unweighted copies of every card.
+- weighted: every card first gets one copy; the rest are shared out by
+  cell: copies per cell = target share x the extra pool, largest remainder
+  to whole numbers, then split equally over the cards of that cell.  A
+  cell with target share > 0 but no cards gives its share of the extra
+  pool to the other cells in proportion to their shares; cards in a cell
+  with target share 0 get no extra copies.
 - weighted_type: the same rule with cells = type only (extra run d).
 - weighted_nofloor: the 05 rule as first written, kept as extra run (e):
-  no floor, copies per cell = target share x 1,558, same cell split.
-- placebo_<seed>: 100 decks, seeds 1001-1100; shares drawn from
+  no floor, copies per cell = target share x the full pool, same cell split.
+- placebo_<seed>: one deck per configured placebo seed; shares drawn from
   Dirichlet(1,...,1) over the cells that have cards, one random.Random
   stream per seed, same allocation rule as weighted.
 
@@ -61,7 +62,7 @@ Allocation details
 Stops without writing any file if config.json, labels.csv or
 target_mix.csv is missing or inconsistent, a label is outside
 codebook.md section 6, the share sums are not 1, a card is missing, or
-any deck does not total 1,558.
+any deck does not total the expected copies.
 
 A self-test with hand-computed allocations runs first on every execution.
 """
@@ -86,9 +87,6 @@ DIFFICULTIES = ["basic", "advanced"]
 CELLS = [(t, d) for t in TYPES for d in DIFFICULTIES]
 
 FLOOR_COPIES = 1  # the 12/02/2026 change: one copy to every card first
-CARDS_EXPECTED = 779
-LABEL_ROWS_EXPECTED = 1082
-EXAMS_EXPECTED = 6
 SUMS_TOL = 1e-6
 
 NAMED_DECKS = ["unweighted", "weighted", "weighted_type", "weighted_nofloor"]
@@ -141,17 +139,12 @@ def read_config() -> dict:
     exams = cfg.get("exam_ids")
     if (
         not isinstance(exams, list)
-        or len(exams) != EXAMS_EXPECTED
         or not all(isinstance(e, str) and e for e in exams)
         or len(set(exams)) != len(exams)
     ):
         problems.append(
-            f"config.json: exam_ids must be {EXAMS_EXPECTED} unique "
-            "non-empty strings"
+            "config.json: exam_ids must be unique non-empty strings"
         )
-    total = cfg.get("total_copies")
-    if not isinstance(total, int) or total <= 0:
-        problems.append("config.json: total_copies must be a positive integer")
     per_card = cfg.get("copies_per_card_unweighted")
     if not isinstance(per_card, int) or per_card <= 0:
         problems.append(
@@ -197,10 +190,8 @@ def read_cards() -> tuple[list[str], dict[str, tuple[str, str]]]:
         )
 
     problems: list[str] = []
-    if len(rows) != LABEL_ROWS_EXPECTED:
-        problems.append(
-            f"labels.csv: {len(rows)} rows, expected {LABEL_ROWS_EXPECTED}"
-        )
+    if not rows:
+        problems.append("labels.csv: no rows")
     cell_by_card: dict[str, tuple[str, str]] = {}
     seen: set[str] = set()
     skipped = 0
@@ -232,13 +223,8 @@ def read_cards() -> tuple[list[str], dict[str, tuple[str, str]]]:
             problems.append(f"labels.csv {row_id}: kind {kind!r} not allowed")
     if problems:
         raise InputError(problems)
-    if len(cell_by_card) != CARDS_EXPECTED:
-        raise InputError(
-            [
-                f"labels.csv: {len(cell_by_card)} cards, expected "
-                f"{CARDS_EXPECTED}"
-            ]
-        )
+    if not cell_by_card:
+        raise InputError(["labels.csv: no cards"])
     cards = sorted(cell_by_card)
     print(
         f"  labels.csv: {len(rows)} rows read, {len(cards)} cards kept, "
@@ -579,15 +565,15 @@ def main() -> int:
     try:
         cfg = read_config()
         exams: list[str] = list(cfg["exam_ids"])
-        total_copies: int = int(cfg["total_copies"])
         per_card: int = int(cfg["copies_per_card_unweighted"])
         seeds: list[int] = list(cfg["placebo_seeds"])
+        cards, cell_by_card = read_cards()
+        total_copies = per_card * len(cards)
         print(
             f"  config.json: {len(exams)} exams ({', '.join(exams)}), "
             f"{total_copies} total copies, {per_card} per card unweighted, "
             f"{len(seeds)} placebo seeds {seeds[0]}-{seeds[-1]}"
         )
-        cards, cell_by_card = read_cards()
         mix = load_mix(exams)
     except InputError as exc:
         print(f"ERROR: {len(exc.messages)} problem(s); nothing written",
@@ -598,11 +584,6 @@ def main() -> int:
 
     # --- checks that need both files -------------------------------------
     problems: list[str] = []
-    if total_copies != per_card * len(cards):
-        problems.append(
-            f"config.json: total_copies {total_copies} != "
-            f"copies_per_card_unweighted {per_card} x {len(cards)} cards"
-        )
     if FLOOR_COPIES * len(cards) > total_copies:
         problems.append(
             f"the 1-copy floor ({FLOOR_COPIES} x {len(cards)} cards) exceeds "

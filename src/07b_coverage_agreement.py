@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""R4: coverage agreement, the examiner's levels vs my 30 blind judgements.
+"""R4: coverage agreement, the examiner's levels vs my blind judgements.
 
 Run from the repository root with:
 
@@ -9,10 +9,10 @@ Reads (never modified)
 ----------------------
 data/derived/coverage.csv
     item_id, coverage, needs, covered, card_ids, evidence, batch, evidence_ok:
-    the examiner's merged coverage for all 303 exam items, made by
+    the examiner's merged coverage for all exam items, made by
     src/03i_validate_coverage.py.
 data/derived/hand_coverage_items_me.csv
-    item_id, question, answer, coverage, card_ids, comment: my 30 blind
+    item_id, question, answer, coverage, card_ids, comment: my blind
     coverage judgements, made before any examiner run (plan.md, row 03h and
     "Examiner"), with the rules of coverage.md v1.
 
@@ -31,14 +31,15 @@ results/coverage_agreement.md
 Definitions
 -----------
 - Exact level agreement: my level and the examiner's level are the same
-  string, counted over all 30 items.
+  string, counted over all hand-judged items.
 - Cohen's kappa = (po - pe) / (1 - pe), nominal, unweighted.  pe is the sum,
   over the three levels, of (my share of the level) * (the examiner's share
   of the level).  If 1 - pe is 0, there is no kappa: it is recorded as 0.0
   and marked undefined, so the verdict is NOT PASS.
-- 95% bootstrap interval: resample the 30 items with replacement 1,000 times
-  and take the 2.5th and 97.5th percentiles of the resampled kappa (linear
-  interpolation between ranks).  One random.Random(49) for the whole run.
+- 95% bootstrap interval: resample the hand-judged items with replacement
+  the configured number of times and take the 2.5th and 97.5th percentiles
+  of the resampled kappa (linear interpolation between ranks).  One
+  random.Random seeded from config.json for the whole run.
   A resample in which both sides use a single class has no kappa; it is
   recorded as 0.0 and counted in the undefined replicates.
 - card_ids overlap: Jaccard = |both| / |either| of the two cited card id sets.
@@ -47,17 +48,17 @@ Definitions
 
 R4 verdict (plan.md, "Examiner", R4, fixed 12/01/2026)
 -----------------------------------------------------
-    PASS      at least 21 of 30 items with the same level AND kappa >= 0.5
+    PASS      enough items with the same level AND kappa >= 0.5
     NOT PASS  otherwise
 When R4 is not passed, plan.md says coverage is still used but the headline
 is also recomputed with "partial" counted as "none"; that recomputation
 belongs to the 04-06 design and is not computed here.
 
-Stops without writing either file if coverage.csv is missing, has not 303
-rows or 8 columns, an item_id is empty or duplicated, a coverage level is
-missing or outside full/partial/none, the hand file has not 30 rows or a
-duplicate id, a hand level is outside the three, or a hand item is missing
-from coverage.csv.
+Stops without writing either file if coverage.csv is missing, does not
+match items.csv or has 8 columns, an item_id is empty or duplicated, a
+coverage level is missing or outside full/partial/none, the hand file does
+not match its configured size or has a duplicate id, a hand level is
+outside the three, or a hand item is missing from coverage.csv.
 
 A self-test with hand-computed values runs first on every execution; the run
 stops if any check fails.
@@ -69,6 +70,7 @@ give the same two files.
 from __future__ import annotations
 
 import csv
+import json
 import math
 import random
 import sys
@@ -95,13 +97,25 @@ HAND_COLUMNS = ["item_id", "coverage", "card_ids"]
 LEVELS = ["full", "partial", "none"]
 CITED_LEVELS = ("full", "partial")
 
-COVERAGE_ROWS_EXPECTED = 303
-HAND_ROWS_EXPECTED = 30
+CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+ITEMS_PATH = DATA_DIR / "items.csv"
 
-BOOT_REPS = 1000
-BOOT_SEED = 49  # plan.md, "R4 details"
-R4_MIN_AGREE = 21
+HAND_ROWS_EXPECTED = CONFIG["samples"]["coverage"]
+BOOT_REPS = CONFIG["bootstrap_reps"]
+BOOT_SEED = CONFIG["seeds"]["bootstrap_coverage"]  # plan.md, "R4 details"
+R4_MIN_AGREE = math.ceil(0.7 * HAND_ROWS_EXPECTED)
 R4_MIN_KAPPA = 0.5
+
+
+def _count_items() -> int:
+    """Number of exam items in items.csv, the source of truth."""
+    if not ITEMS_PATH.is_file():
+        raise RuntimeError(f"missing input: {ITEMS_PATH}")
+    with ITEMS_PATH.open("r", encoding="utf-8-sig", newline="") as handle:
+        return sum(1 for _ in csv.DictReader(handle))
+
+
+COVERAGE_ROWS_EXPECTED = _count_items()
 
 CSV_COLUMNS = [
     "item_id",
@@ -214,7 +228,7 @@ def load_coverage() -> dict[str, dict[str, str]]:
 
 
 def load_hand() -> list[tuple[str, dict[str, str]]]:
-    """Read the 30 blind judgements into a list of (item_id, row), checked."""
+    """Read the blind judgements into a list of (item_id, row), checked."""
     rows = read_table(HAND_PATH, HAND_COLUMNS)
     print(f"read {display_path(HAND_PATH)}: {len(rows)} rows")
     problems: list[str] = []
@@ -437,7 +451,8 @@ def render(result: dict) -> str:
     lines.append(
         "Made by `src/07b_coverage_agreement.py` from `data/derived/coverage.csv` "
         "(the examiner's merged coverage, made by `src/03i_validate_coverage.py`) "
-        "and `data/derived/hand_coverage_items_me.csv` (my 30 blind judgements). "
+        "and `data/derived/hand_coverage_items_me.csv` (my "
+        f"{HAND_ROWS_EXPECTED} blind judgements). "
         "Bars and measures: `plan.md`, \"Examiner\", R4 and \"R4 details\". "
         "Kappa is unweighted Cohen's kappa over the three levels; the interval "
         f"is a 95% percentile bootstrap over items ({BOOT_REPS} resamples, seed "
@@ -603,10 +618,11 @@ def render(result: dict) -> str:
     lines.append(
         "`src/07b_coverage_agreement.py` reads both files with `utf-8-sig`, "
         "matches items by `item_id` (never by position), requires every one of "
-        "my 30 items in `coverage.csv` and every level to be full, partial or "
-        "none, and writes this file and `results/coverage_agreement.csv` only "
-        "when every check passes. Kappa is computed from counts, by hand; the "
-        "only randomness is the bootstrap, seeded 49. A self-test with "
+        f"my {HAND_ROWS_EXPECTED} items in `coverage.csv` and every level to be "
+        "full, partial or none, and writes this file and "
+        "`results/coverage_agreement.csv` only when every check passes. Kappa "
+        "is computed from counts, by hand; the only randomness is the "
+        f"bootstrap, seeded {BOOT_SEED}. A self-test with "
         "hand-computed values runs before the real computation. No model calls."
     )
     lines.append("")
@@ -614,8 +630,9 @@ def render(result: dict) -> str:
     lines.append("")
     lines.append(
         "- **This is agreement, not accuracy.** There is no third judge, so a "
-        "shared mistake counts as agreement; my 30 labels are one reading of "
-        "`coverage.md` v1, made blind."
+        "shared mistake counts as agreement; my "
+        f"{HAND_ROWS_EXPECTED} labels are one reading of `coverage.md` v1, "
+        "made blind."
     )
     lines.append(
         "- **The examiner saw only 15 cards per item.** If the right card was "
@@ -629,7 +646,8 @@ def render(result: dict) -> str:
         "reasoning."
     )
     lines.append(
-        "- **30 items give a wide interval.** The bootstrap interval above is "
+        f"- **{HAND_ROWS_EXPECTED} items give a wide interval.** The bootstrap "
+        "interval above is "
         "the honest width of this estimate; a single item moves the agreement "
         "by 3.3 points."
     )
@@ -715,8 +733,9 @@ def self_test() -> None:
     expect("percentile 2.5", percentile([1.0, 2.0, 3.0, 4.0], 2.5), 1.075)
 
     # 6. the R4 bars, exactly as plan.md spells them
-    if verdict(21, 0.5) != "PASS" or verdict(20, 0.9) != "NOT PASS" \
-            or verdict(29, 0.4999) != "NOT PASS":
+    if verdict(R4_MIN_AGREE, 0.5) != "PASS" \
+            or verdict(R4_MIN_AGREE - 1, 0.9) != "NOT PASS" \
+            or verdict(HAND_ROWS_EXPECTED - 1, 0.4999) != "NOT PASS":
         raise SelfTestError("self-test verdict boundaries: the R4 bars are wrong")
     checks.append("verdict boundaries")
 

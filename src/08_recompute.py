@@ -7,18 +7,20 @@ Reads:  config.json, data/derived/labels.csv, data/derived/items.csv,
         data/derived/coverage.csv, results/decks/round_<exam>.csv
 Writes: results/headline_check.csv
 
-Checks, per round (held-out exam = one of the 6, building exams = the other 5):
+Checks, per round (held-out exam = one of the exams, building exams = the
+others):
  1. Deck rule: the weighted deck in 05's file follows plan.md - every card has
-    >= 1 copy, each cell's total equals (cards in cell + its quota of the 779
+    >= 1 copy, each cell's total equals (cards in cell + its quota of the
     extra copies), quotas from pooled building-exam point shares with the
     card-less cells passed on in proportion, largest remainder; inside a cell
-    copies differ by at most 1. Unweighted = 2 copies each. Every deck = 1558.
+    copies differ by at most 1. Unweighted = the configured copies per card.
+    Every deck = that same total.
  2. Score: E and delta for weighted vs unweighted, base rates, held-out exam,
     recomputed here from the deck file and coverage.csv.
- 3. R1 (mean delta > 0 and > 0 in >= 4 of 6) and R2.b (weighted 6-round mean
-    beats >= 95 of the 100 placebo 6-round means), recomputed.
- 4. Compares the deltas with the values 06 printed (copied below from its run
-    on 12/02/2026); tolerance 0.001 pp.
+ 3. R1 (mean delta > 0 and > 0 in enough rounds) and R2.b (weighted mean
+    beats enough placebo means), recomputed.
+ 4. Compares the deltas with the values 06 wrote to results/scores.csv,
+    rounded to 3 decimals; tolerance 0.001 pp.
 Standard library only.
 """
 import csv
@@ -29,10 +31,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TOL = 0.001
-# delta_pp per round as printed by src/06_score.py (base, held-out, weighted)
-REPORTED_06 = {"sp23": -7.683, "fa23": -4.541, "sp24": -7.504,
-               "fa24": -3.389, "sp25": -5.410, "fa25": -7.849}
-REPORTED_06_BEATS = 68
+SCORES_CSV = ROOT / "results" / "scores.csv"
 
 problems = []
 
@@ -51,13 +50,38 @@ def first_fields(path, n, encoding="utf-8-sig"):
     return header, [r[:n] for r in rows[1:] if r]
 
 
+def read_06(scores_path):
+    """06's base/held-out/headline deltas and its placebo-beat count."""
+    with open(scores_path, newline="", encoding="utf-8-sig") as f:
+        rows = list(csv.DictReader(f))
+    if not rows:
+        raise SystemExit(f"{scores_path}: no rows")
+    reported, weighted, placebo = {}, {}, {}
+    for row in rows:
+        if (row["sample"] != "held_out" or row["rate_set"] != "base"
+                or row["run"] != "headline"):
+            continue
+        delta = float(row["delta_pp"])
+        if row["deck"] == "weighted":
+            reported[row["held_out"]] = round(delta, 3)
+            weighted[row["held_out"]] = delta
+        elif row["deck"].startswith("placebo_"):
+            placebo.setdefault(row["deck"], []).append(delta)
+    if not reported:
+        raise SystemExit(f"{scores_path}: no weighted held-out rows")
+    means = [sum(v) / len(v) for v in placebo.values()]
+    weighted_mean = sum(weighted.values()) / len(weighted)
+    beats = sum(1 for m in means if m < weighted_mean - 1e-12)
+    return reported, beats
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     cfg = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
     exams = cfg["exam_ids"]
-    total_copies = cfg["total_copies"]
+    per_card = cfg["copies_per_card_unweighted"]
     r_basic, r_adv = cfg["memory_rates"]["base"]
-    print(f"config: exams {exams}, {total_copies} copies, base r {r_basic}/{r_adv}")
+    REPORTED_06, REPORTED_06_BEATS = read_06(SCORES_CSV)
 
     # labels: id, kind, type, difficulty are the first 4 columns
     h, rows = first_fields(ROOT / "data/derived/labels.csv", 4)
@@ -87,7 +111,9 @@ def main():
     n_in = {c: sum(1 for v in card_cell.values() if v == c) for c in cells}
     print("cards per cell:", {f"{t}/{d}": n for (t, d), n in n_in.items()})
     n_cards = len(card_cell)
+    total_copies = per_card * n_cards
     extra = total_copies - n_cards
+    print(f"config: exams {exams}, {total_copies} copies, base r {r_basic}/{r_adv}")
 
     def prob(iid, deck):
         level, needs, covered, cards = cov[iid]
@@ -115,8 +141,8 @@ def main():
         for d, dk in decks.items():
             if sum(dk.values()) != total_copies:
                 fail(f"{exam}: deck {d} totals {sum(dk.values())}")
-        if any(v != 2 for v in decks["unweighted"].values()):
-            fail(f"{exam}: unweighted deck is not 2 copies per card")
+        if any(v != per_card for v in decks["unweighted"].values()):
+            fail(f"{exam}: unweighted deck is not {per_card} copies per card")
 
         # weighted deck rule, from my own target shares
         pts = {}
@@ -160,11 +186,14 @@ def main():
     # 3. verdicts
     mean = sum(deltas) / len(deltas)
     pos = sum(1 for d in deltas if d > 0)
-    r1 = mean > 0 and pos >= 4
+    r1 = mean > 0 and pos >= math.ceil(2 / 3 * len(exams))
     pmeans = [sum(v) / len(v) for v in placebo_deltas.values()]
     beats = sum(1 for m in pmeans if m < mean)
-    r2b = beats >= 95
-    print(f"\nmean delta {mean:.3f} pp, positive {pos}/6 -> R1 {'MET' if r1 else 'NOT MET'}")
+    r2b = beats >= math.ceil(0.95 * len(pmeans))
+    print(
+        f"\nmean delta {mean:.3f} pp, positive {pos}/{len(exams)} -> "
+        f"R1 {'MET' if r1 else 'NOT MET'}"
+    )
     print(f"weighted beats {beats}/{len(pmeans)} placebo means -> R2.b {'MET' if r2b else 'NOT MET'}"
           f" (06: {REPORTED_06_BEATS})")
     if beats != REPORTED_06_BEATS:

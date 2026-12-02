@@ -8,16 +8,16 @@ Run from the repository root with:
 Reads (never modified)
 ----------------------
 config.json
-    exam_ids, total_copies, copies_per_card_unweighted, memory_rates,
-    flat_r, placebo_count, placebo_seeds.  Only exam_ids is used here; the
-    other keys are checked so a broken config stops the pipeline at its
-    first step rather than in 05 or 06.
+    exam_ids, copies_per_card_unweighted, memory_rates, flat_r,
+    placebo_count, placebo_seeds.  Only exam_ids is used here; the other
+    keys are checked so a broken config stops the pipeline at its first
+    step rather than in 05 or 06.
 data/derived/items.csv
-    item_id, exam, points, ...: 303 part-level exam items.  Read with
+    item_id, exam, points, ...: the part-level exam items.  Read with
     utf-8-sig because this file carries a BOM.
 data/derived/labels.csv
-    id, kind, type, difficulty, ...: the labeller's rows for 779 cards and
-    303 exam items.
+    id, kind, type, difficulty, ...: the labeller's rows for the cards and
+    exam items.
 
 Writes
 ------
@@ -25,24 +25,24 @@ results/target_mix.csv
     One row per round x group, columns:
         round_index, held_out, building_exams, scope, type, difficulty,
         points, total_points, share
-    scope = cell (type x difficulty, 8 rows per round) or type (4 rows per
-    round, empty difficulty).  building_exams joins the 5 building exam
+    scope = cell (type x difficulty, one row per cell) or type (one row
+    per type, empty difficulty).  building_exams joins the building exam
     ids with ";" in config.json order.  Rounds follow config.json's
-    exam_ids order; in each round one exam is held out and the other 5
+    exam_ids order; in each round one exam is held out and the others
     build the mix.
 
 Definitions
 -----------
-- Points are pooled over the 5 building exams: a group's share is the sum
-  of all its points in those 5 exams divided by the sum of all points of
-  those 5 exams.  This is not the mean of the 5 exams' own shares, so a
-  50-point exam and a 129-point exam count by their points (plan.md,
-  "Analysis design", fixed 12/01/2026).
-- The grid is the full codebook grid: 4 types (recall, compute, code,
-  other/unclear) x 2 difficulties (basic, advanced).  Zero rows are kept
-  so the file has the same 12 rows per round whatever the data contain.
-- No row is filtered out: all 303 items are used, including the items
-  that need a figure (those are removed only in 06, extra run (b)).
+- Points are pooled over the building exams: a group's share is the sum
+  of all its points in those exams divided by the sum of all points of
+  those exams.  This is not the mean of the exams' own shares, so a large
+  exam and a small exam count by their points (plan.md, "Analysis
+  design", fixed 12/01/2026).
+- The grid is the full codebook grid: every type (recall, compute, code,
+  other/unclear) x every difficulty (basic, advanced).  Zero rows are kept
+  so the file has the same row count per round whatever the data contain.
+- No row is filtered out: all items are used, including the items that
+  need a figure (those are removed only in 06, extra run (b)).
 
 Stops without writing the file if config.json or a data file is missing
 or malformed, an id is duplicated, an exam has no items, an exam item has
@@ -72,10 +72,7 @@ TYPES = ["recall", "compute", "code", "other/unclear"]
 DIFFICULTIES = ["basic", "advanced"]
 CELLS = [(t, d) for t in TYPES for d in DIFFICULTIES]
 
-ITEMS_EXPECTED = 303
-LABEL_ROWS_EXPECTED = 1082
 KINDS = {"card", "exam_item"}
-N_EXAMS = 6
 SUMS_TOL = 1e-9
 
 
@@ -112,15 +109,11 @@ def read_config() -> dict:
     exams = cfg.get("exam_ids")
     if not isinstance(exams, list) or not all(isinstance(e, str) and e for e in exams):
         problems.append("config.json: exam_ids must be a list of non-empty strings")
-    elif len(exams) != N_EXAMS or len(set(exams)) != N_EXAMS:
+    elif len(exams) != len(set(exams)):
         problems.append(
-            f"config.json: exam_ids must hold {N_EXAMS} unique ids, "
+            f"config.json: exam_ids must be unique, "
             f"found {len(exams)} ({len(set(exams))} unique)"
         )
-
-    total = cfg.get("total_copies")
-    if not isinstance(total, int) or total <= 0:
-        problems.append("config.json: total_copies must be a positive integer")
 
     per_card = cfg.get("copies_per_card_unweighted")
     if not isinstance(per_card, int) or per_card <= 0:
@@ -182,8 +175,8 @@ def read_items(exams: list[str]) -> list[dict[str, str]]:
         )
 
     problems: list[str] = []
-    if len(rows) != ITEMS_EXPECTED:
-        problems.append(f"items.csv: {len(rows)} rows, expected {ITEMS_EXPECTED}")
+    if not rows:
+        problems.append("items.csv: no rows")
     seen: set[str] = set()
     clean: list[dict[str, str]] = []
     counts: Counter[str] = Counter()
@@ -255,10 +248,8 @@ def read_labels() -> dict[str, dict[str, str]]:
         )
 
     problems: list[str] = []
-    if len(rows) != LABEL_ROWS_EXPECTED:
-        problems.append(
-            f"labels.csv: {len(rows)} rows, expected {LABEL_ROWS_EXPECTED}"
-        )
+    if not rows:
+        problems.append("labels.csv: no rows")
     by_id: dict[str, dict[str, str]] = {}
     for row in rows:
         row_id = (row.get("id") or "").strip()
@@ -396,14 +387,16 @@ def main() -> int:
     try:
         cfg = read_config()
         exams: list[str] = list(cfg["exam_ids"])
-        print(
-            f"  config.json: {len(exams)} exams ({', '.join(exams)}), "
-            f"{cfg['total_copies']} total copies, "
-            f"{cfg['copies_per_card_unweighted']} per card unweighted, "
-            f"{cfg['placebo_count']} placebo seeds"
-        )
         items = read_items(exams)
         labels = read_labels()
+        n_cards = sum(1 for row in labels.values() if row["kind"].strip() == "card")
+        per_card = cfg["copies_per_card_unweighted"]
+        print(
+            f"  config.json: {len(exams)} exams ({', '.join(exams)}), "
+            f"{per_card * n_cards} total copies, "
+            f"{per_card} per card unweighted, "
+            f"{cfg['placebo_count']} placebo seeds"
+        )
     except InputError as exc:
         print(f"ERROR: {len(exc.messages)} problem(s); nothing written",
               file=sys.stderr)

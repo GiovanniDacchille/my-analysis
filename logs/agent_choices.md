@@ -661,3 +661,24 @@ Source: results/examiner_tests.md (src/03k_compare_examiner_tests.py); E3 from t
 - The deck is usable (28/30 cards correct against the slide) and fast to make; how long hand-writing would take was not measured.
 - The headline measures weighting by the model's card labels (mistakes #36). The card labels are the weak link, not the exam labels.
 - The slides reach 34–45% of each exam's points; that ceiling, not the weighting, bounds what any slide-made deck can do.
+
+
+## V2 step 1: every count from the files (V2-A) — 12/02/2026, Plan + Build on DeepSeek V4.1 Flash Free, finished on 1017
+
+### What I decided
+1. Version 2 (general + end to end) fixed in plan.md before any v2 code, after the professor confirmed on 12/02 that the project must run end to end on any plausible dataset.
+2. Plan answers: design settings (batch sizes, top-n, sample sizes, seeds, bootstrap reps) moved to new config.json blocks; per-exam expected totals dropped, the self-check "item points + honor-code points = stated exam total" kept; bars derived from counts with plan.md's proportions (for Data 100 exactly the same bars), plan.md wording kept and the proportional form added by me; 08 reads 06's deltas from scores.csv rounded to 3 decimals (what it compared before) and still shares no code with 04–06.
+3. Added at approval: 03_validate checks both the file count in label_batches/ and ceil(label rows / batch size); V2-A also runs 03d, 03e, 03j, 03k, 09 --dry-run and 09b --self-test, because run_all --from-raw only checks that the test results exist.
+4. The Build session (Flash Free) hit the free cap after two compactions with all 27 files edited. I saved the approved plan to logs/v2_step1_plan.md, switched the same session to 1017 and told it to re-read the plan and check git diff before finishing. Model split: the edits are Flash Free's; the check against the inventory, the exam_order fix and the V2-A run are 1017's.
+
+### Results
+- 27 files changed (all scripts, config.json, run_all.py, RUN.md), nothing else. No count of this course is left in any script.
+- V2-A PASS: `uv run python run_all.py --from-raw` 30/30 steps; 03d/03e (L1 20/20, L2 29/30, L3 20/20), 03j/03k (E1 10/10, E2 9/10), 09 --dry-run (the same six batches as run 2), 09b --self-test PASS; every file in data/, results/, runs/ byte-identical.
+- Found on the way: with the system Python (3.12, pdfplumber 0.11.6) 01_convert changes the text of 23 slide files; with `uv run python` (3.13, pdfplumber 0.11.11) it reproduces them byte for byte (plan.md, "Running it").
+- mistakes #37: the plan's claim that items.csv is filename-sorted was wrong; fixed with an `exam_order` key.
+
+### What it means
+- The scripts are now course-independent and still reproduce every Data 100 result exactly.
+- Reproducibility depends on the pinned versions as well as on the seeds: same code, different pdfplumber, different text.
+- Compaction: after two compactions the session held only a summary of the plan. Keeping the approved plan in a file and making the agent re-read it before continuing is what made the switch safe ("persist state").
+- Still course-specific: how 02 reads an exam (the `[2 Pts]` tags, red answers) and how the card writer reads lecture file names ("Lec 02"). That is step 2.

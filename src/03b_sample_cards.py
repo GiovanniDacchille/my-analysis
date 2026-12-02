@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Draw the 80-card hand-labelling sample from cards.csv.
+"""Draw the card hand-labelling sample from cards.csv.
 
 Run from the repository root with:
 
@@ -11,15 +11,15 @@ data/derived/cards.csv
 
 Writes
 ------
-data/derived/hand_labels_cards.csv   80 cards, seed 45
+data/derived/hand_labels_cards.csv   the card hand-label sample
 
-Purpose: the card half of the 200-item hand-label set (T3).  I label these 80
-blind with codebook v1, the model labels the same 80, and src/07_agreement.py
+Purpose: the card half of the hand-label set (T3).  I label these cards blind
+with codebook v1, the model labels the same cards, and src/07_agreement.py
 compares the two.
 
-Sampling is a flat draw with random.Random(45).sample on the sorted card_id
-list, so it is reproducible across runs and Python versions and has no
-per-lecture quota (L07 gets 0 of the 80).  Output rows keep cards.csv order;
+Sampling is a flat draw with a fixed seed on the sorted card_id list, so it is
+reproducible across runs and Python versions and has no per-lecture quota.
+Output rows keep cards.csv order;
 the last three columns (type, difficulty, needs_figure) are empty strings for
 the hand labels.
 """
@@ -27,6 +27,7 @@ the hand labels.
 from __future__ import annotations
 
 import csv
+import json
 import random
 import sys
 from collections import Counter
@@ -36,9 +37,9 @@ ROOT = Path(__file__).resolve().parents[1]
 CARDS_CSV = ROOT / "data" / "derived" / "cards.csv"
 HAND_CARDS_CSV = ROOT / "data" / "derived" / "hand_labels_cards.csv"
 
-SAMPLE_SEED = 45
-SAMPLE_SIZE = 80
-EXPECTED_TOTAL = 779
+CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+SAMPLE_SEED = CONFIG["seeds"]["hand_cards"]
+SAMPLE_SIZE = CONFIG["samples"]["hand_cards"]
 
 HAND_FIELDS = [
     "card_id",
@@ -63,10 +64,8 @@ def read_cards() -> list[dict]:
         raise RuntimeError(
             f"{CARDS_CSV.name}: missing column(s): {', '.join(sorted(missing))}"
         )
-    if len(rows) != EXPECTED_TOTAL:
-        raise RuntimeError(
-            f"{CARDS_CSV.name}: {len(rows)} rows, expected {EXPECTED_TOTAL}"
-        )
+    if not rows:
+        raise RuntimeError(f"{CARDS_CSV.name}: no rows")
     ids = [row["card_id"] for row in rows]
     if len(set(ids)) != len(ids):
         raise RuntimeError(f"{CARDS_CSV.name}: duplicate card_id values")

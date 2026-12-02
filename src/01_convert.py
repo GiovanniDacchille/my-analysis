@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Convert the Data 100 slide and exam PDFs to Markdown.
+"""Convert the course's slide and exam PDFs to Markdown.
 
 Run from the repository root with:
 
@@ -12,7 +12,7 @@ data/derived/exams/<original stem>.md
 results/conversion_summary.csv
 
 The raw PDFs are opened read-only. Their SHA-256 hashes are checked before and
-after the run against data/raw/data100/sources_hashes.csv.
+after the run against the course's sources_hashes.csv.
 
 Red text in solution PDFs is wrapped in [ANSWER] ... [/ANSWER]. Red text is
 identified per word from pdfplumber's non_stroking_color attribute. The
@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import json
 import logging
 import re
 import statistics
@@ -38,7 +39,8 @@ import pdfplumber
 logging.getLogger("pdfminer").setLevel(logging.ERROR)
 
 ROOT = Path(__file__).resolve().parents[1]
-RAW = ROOT / "data" / "raw" / "data100"
+CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+RAW = ROOT / CONFIG["course"]["raw_dir"]
 SLIDES_RAW = RAW / "slides"
 EXAMS_RAW = RAW / "exams"
 DERIVED = ROOT / "data" / "derived"
@@ -508,7 +510,7 @@ def load_expected_hashes() -> set[str]:
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-    print("Data 100 PDF -> Markdown")
+    print(f"{CONFIG['course']['name']} PDF -> Markdown")
     print(f"Python {sys.version.split()[0]} | pdfplumber {pdfplumber.__version__}")
     print(f"Raw: {rel(RAW)}")
     print(f"Output: {rel(SLIDES_OUT)}, {rel(EXAMS_OUT)}")

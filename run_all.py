@@ -27,6 +27,7 @@ Every step prints its name, the command, and the check. Standard library only.
 """
 import argparse
 import csv
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -34,6 +35,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 D = ROOT / "data" / "derived"
 PY = sys.executable
+CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+RAW_DIR = CONFIG["course"]["raw_dir"]
 
 
 # ---------------------------------------------------------------- checks
@@ -91,7 +94,7 @@ ANALYSIS = [
 
 FROM_RAW = [
     {"kind": "hand", "name": "raw data",
-     "done": lambda: (outputs_exist("data/raw/data100/sources_hashes.csv"), "data/raw/data100/ with sources_hashes.csv"),
+     "done": lambda: (outputs_exist(f"{RAW_DIR}/sources_hashes.csv"), f"{RAW_DIR}/ with sources_hashes.csv"),
      "todo": "Put the slide and exam PDFs in data/raw/<course>/ and their SHA-256 list in sources_hashes.csv "
              "(data/README.md says where they come from)."},
     script("01_convert"),
@@ -100,7 +103,7 @@ FROM_RAW = [
      "outputs": ["data/derived/dev_items.csv", "data/derived/hand_labels_exam.csv"]},
     {"kind": "sample", "name": "02c_sample_check", "cmd": [PY, "src/02c_sample_check.py"],
      "outputs": ["data/derived/check_items.csv"]},
-    {"kind": "hand", "name": "hand labels on exam items (codebook check + 120 items)",
+    {"kind": "hand", "name": f"hand labels on exam items (codebook check + {CONFIG['samples']['hand_exam']} items)",
      "done": lambda: hand_filled("data/derived/hand_labels_exam.csv", ["type", "difficulty", "needs_figure"]),
      "todo": "Label every row of data/derived/hand_labels_exam.csv yourself with codebook.md, no AI; "
              "also check_items_me.csv for the codebook check (plan.md, Tests)."},
@@ -110,7 +113,7 @@ FROM_RAW = [
     script("03a_merge_cards"),
     {"kind": "sample", "name": "03b_sample_cards", "cmd": [PY, "src/03b_sample_cards.py"],
      "outputs": ["data/derived/hand_labels_cards.csv"]},
-    {"kind": "hand", "name": "hand labels on 80 random cards",
+    {"kind": "hand", "name": f"hand labels on {CONFIG['samples']['hand_cards']} random cards",
      "done": lambda: hand_filled("data/derived/hand_labels_cards_me.csv", ["type", "difficulty", "needs_figure"]),
      "todo": "Copy hand_labels_cards.csv to hand_labels_cards_me.csv and label it yourself, no AI, "
              "before any model label exists."},
@@ -128,7 +131,7 @@ FROM_RAW = [
     script("03g_shortlist"),
     {"kind": "sample", "name": "03h_sample_coverage", "cmd": [PY, "src/03h_sample_coverage.py"],
      "outputs": ["data/derived/hand_coverage_items.csv", "data/derived/hand_coverage_cards.csv"]},
-    {"kind": "hand", "name": "my 30 coverage judgements",
+    {"kind": "hand", "name": f"my {CONFIG['samples']['coverage']} coverage judgements",
      "done": lambda: hand_filled("data/derived/hand_coverage_items_me.csv", ["coverage"]),
      "todo": "Copy hand_coverage_items.csv to hand_coverage_items_me.csv and judge each item yourself with "
              "coverage.md, no AI, before any examiner run."},

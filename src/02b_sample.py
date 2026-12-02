@@ -11,8 +11,8 @@ data/derived/items.csv
 
 Writes
 ------
-data/derived/dev_items.csv         30 items, seed 42
-data/derived/hand_labels_exam.csv 120 items from the remaining 273, seed 43
+data/derived/dev_items.csv         the development sample
+data/derived/hand_labels_exam.csv the hand-label sample from the remaining items
 
 The hand-label file has three empty columns (type, difficulty, needs_figure)
 for the human to fill in.  Sampling uses random.Random(seed).sample on the
@@ -22,6 +22,7 @@ sorted item_id list, so it is reproducible across runs and Python versions.
 from __future__ import annotations
 
 import csv
+import json
 import random
 import sys
 from collections import Counter
@@ -32,11 +33,11 @@ ITEMS_CSV = ROOT / "data" / "derived" / "items.csv"
 DEV_CSV = ROOT / "data" / "derived" / "dev_items.csv"
 HAND_CSV = ROOT / "data" / "derived" / "hand_labels_exam.csv"
 
-DEV_SEED = 42
-DEV_SIZE = 30
-HAND_SEED = 43
-HAND_SIZE = 120
-EXPECTED_TOTAL = 303
+CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+DEV_SEED = CONFIG["seeds"]["dev"]
+DEV_SIZE = CONFIG["samples"]["dev"]
+HAND_SEED = CONFIG["seeds"]["hand_exam"]
+HAND_SIZE = CONFIG["samples"]["hand_exam"]
 
 HAND_FIELDS = [
     "item_id",
@@ -57,10 +58,8 @@ def read_items() -> tuple[list[dict], list[str]]:
         reader = csv.DictReader(handle)
         rows = list(reader)
         fields = list(reader.fieldnames or [])
-    if len(rows) != EXPECTED_TOTAL:
-        raise RuntimeError(
-            f"{ITEMS_CSV.name}: {len(rows)} rows, expected {EXPECTED_TOTAL}"
-        )
+    if not rows:
+        raise RuntimeError(f"{ITEMS_CSV.name}: no rows")
     ids = [row["item_id"] for row in rows]
     if len(set(ids)) != len(ids):
         raise RuntimeError(f"{ITEMS_CSV.name}: duplicate item_id values")
@@ -86,6 +85,7 @@ def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
     rows, fields = read_items()
+    total = len(rows)
     by_id = {row["item_id"]: row for row in rows}
 
     dev_ids = set(
@@ -124,7 +124,7 @@ def main() -> int:
     problems = []
     if len(dev_rows) != DEV_SIZE:
         problems.append(f"dev sample has {len(dev_rows)} rows")
-    if len(remaining) != EXPECTED_TOTAL - DEV_SIZE:
+    if len(remaining) != total - DEV_SIZE:
         problems.append(f"remaining has {len(remaining)} rows")
     if len(hand_rows) != HAND_SIZE:
         problems.append(f"hand sample has {len(hand_rows)} rows")
@@ -134,7 +134,7 @@ def main() -> int:
         problems.append("duplicate item_id in dev sample")
     if len({row["item_id"] for row in hand_rows}) != len(hand_rows):
         problems.append("duplicate item_id in hand sample")
-    if len(dev_rows) + len(hand_rows) + len(unused_rows) != EXPECTED_TOTAL:
+    if len(dev_rows) + len(hand_rows) + len(unused_rows) != total:
         problems.append("dev + hand + unused does not equal the total")
 
     print("Item samples")

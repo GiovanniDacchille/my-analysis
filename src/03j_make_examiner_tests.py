@@ -46,6 +46,7 @@ rerunning the tests makes earlier coverage files stale.
 from __future__ import annotations
 
 import csv
+import json
 import shutil
 import sys
 from pathlib import Path
@@ -58,8 +59,9 @@ COVERAGE_TEST_DIR = ROOT / "data" / "derived" / "coverage_test"
 FIELDS = ["item_id", "question", "answer", "rank", "card_id", "front", "back"]
 HEADER = ",".join(FIELDS)
 
-EXPECTED_ITEMS = 10
-CARDS_PER_ITEM = 15
+CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+EXPECTED_ITEMS = CONFIG["batches"]["exam_batch_size"]
+CARDS_PER_ITEM = CONFIG["batches"]["top_n"]
 EXPECTED_ROWS = EXPECTED_ITEMS * CARDS_PER_ITEM
 RANKS = [str(number) for number in range(1, CARDS_PER_ITEM + 1)]
 
@@ -231,7 +233,7 @@ def compare_blocks(a: dict, b: dict) -> list[str]:
             )
             continue
         if left["records"] != right["records"]:
-            problems.append(f"{right['item_id']}: the 15 card rows changed")
+            problems.append(f"{right['item_id']}: the {CARDS_PER_ITEM} card rows changed")
     return problems
 
 
@@ -265,7 +267,7 @@ def main() -> int:
     print(f"  {'e1_run2.csv':<18} {len(source['records']):>4}  "
           "byte copy of ebatch_001")
     print(f"  {'e2_reversed.csv':<18} {len(source['records']):>4}  "
-          "the 10 items reversed, 15 cards each in rank order")
+          f"the {EXPECTED_ITEMS} items reversed, {CARDS_PER_ITEM} cards each in rank order")
     print()
 
     if COVERAGE_TEST_DIR.is_dir():

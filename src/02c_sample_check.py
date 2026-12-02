@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Draw the 20-item codebook check set from the items used by neither sample.
+"""Draw the codebook check set from the items used by neither sample.
 
 Run from the repository root with:
 
@@ -13,16 +13,15 @@ data/derived/hand_labels_exam.csv
 
 Writes
 ------
-data/derived/check_items.csv   20 items, seed 44
+data/derived/check_items.csv   the codebook check sample
 
-Purpose: codebook check set.  I label these 20 blind with codebook v0, the
-model labels the same 20, we compare the disagreements, fix the codebook and
-freeze v1.
+Purpose: codebook check set.  I label the sample blind with codebook v0, the
+model labels the same items, we compare the disagreements, fix the codebook
+and freeze v1.
 
-The pool is the 153 items in items.csv that are in neither dev_items.csv
-(30 items, seed 42) nor hand_labels_exam.csv (120 items, seed 43).  Sampling
-uses random.Random(44).sample on the sorted item_id list, so it is
-reproducible across runs and Python versions.  Output rows keep items.csv
+The pool is the items in items.csv that are in neither dev_items.csv nor
+hand_labels_exam.csv.  Sampling uses a fixed seed on the sorted item_id list,
+so it is reproducible across runs and Python versions.  Output rows keep items.csv
 order; the last three columns (type, difficulty, needs_figure) are empty
 strings for the hand labels.
 """
@@ -30,6 +29,7 @@ strings for the hand labels.
 from __future__ import annotations
 
 import csv
+import json
 import random
 import sys
 from collections import Counter
@@ -41,12 +41,11 @@ DEV_CSV = ROOT / "data" / "derived" / "dev_items.csv"
 HAND_CSV = ROOT / "data" / "derived" / "hand_labels_exam.csv"
 CHECK_CSV = ROOT / "data" / "derived" / "check_items.csv"
 
-CHECK_SEED = 44
-CHECK_SIZE = 20
-EXPECTED_TOTAL = 303
-EXPECTED_DEV = 30
-EXPECTED_HAND = 120
-EXPECTED_REMAINING = 153
+CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+CHECK_SEED = CONFIG["seeds"]["check"]
+CHECK_SIZE = CONFIG["samples"]["check"]
+EXPECTED_DEV = CONFIG["samples"]["dev"]
+EXPECTED_HAND = CONFIG["samples"]["hand_exam"]
 
 CHECK_FIELDS = [
     "item_id",
@@ -67,10 +66,8 @@ def read_items() -> tuple[list[dict], list[str]]:
         reader = csv.DictReader(handle)
         rows = list(reader)
         fields = list(reader.fieldnames or [])
-    if len(rows) != EXPECTED_TOTAL:
-        raise RuntimeError(
-            f"{ITEMS_CSV.name}: {len(rows)} rows, expected {EXPECTED_TOTAL}"
-        )
+    if not rows:
+        raise RuntimeError(f"{ITEMS_CSV.name}: no rows")
     ids = [row["item_id"] for row in rows]
     if len(set(ids)) != len(ids):
         raise RuntimeError(f"{ITEMS_CSV.name}: duplicate item_id values")
@@ -99,6 +96,8 @@ def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
     rows, _fields = read_items()
+    total = len(rows)
+    expected_remaining = total - EXPECTED_DEV - EXPECTED_HAND
     item_ids = {row["item_id"] for row in rows}
     dev_ids = read_id_set(DEV_CSV)
     hand_ids = read_id_set(HAND_CSV)
@@ -116,18 +115,18 @@ def main() -> int:
 
     print("Codebook check sample")
     print(f"  items.csv:              {len(rows):>3} rows")
-    print(f"  dev_items.csv:          {len(dev_ids):>3} rows (seed 42)")
-    print(f"  hand_labels_exam.csv:   {len(hand_ids):>3} rows (seed 43)")
+    print(f"  dev_items.csv:          {len(dev_ids):>3} rows")
+    print(f"  hand_labels_exam.csv:   {len(hand_ids):>3} rows")
     print(f"  dropped, in dev:        {len(dev_ids):>3} rows")
     print(f"  dropped, in hand:       {len(hand_ids):>3} rows")
     print(
         f"  remaining:              {len(remaining):>3} rows "
-        f"(expected {EXPECTED_REMAINING})"
+        f"(expected {expected_remaining})"
     )
     print()
 
-    assert len(remaining) == EXPECTED_REMAINING, (
-        f"remaining pool: {len(remaining)} rows, expected {EXPECTED_REMAINING}"
+    assert len(remaining) == expected_remaining, (
+        f"remaining pool: {len(remaining)} rows, expected {expected_remaining}"
     )
 
     check_ids = set(

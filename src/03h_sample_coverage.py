@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Draw the 30 exam items for my blind coverage judgements.
+"""Draw the exam items for my blind coverage judgements.
 
 Run from the repository root with:
 
@@ -11,26 +11,24 @@ data/derived/items.csv
     Columns item_id, exam, question, part, points, question_text, answer_text,
     answer_source, page, shared_block.
 data/derived/shortlist.csv
-    Columns item_id, rank, card_id, score; from src/03g_shortlist.py,
-    303 items x 15 cards.
+    Columns item_id, rank, card_id, score; from src/03g_shortlist.py.
 data/derived/cards.csv
     Columns card_id, lecture, slides, front, back, pass, rule_version.
 
 Writes
 ------
 data/derived/hand_coverage_items.csv
-    item_id, question, answer, coverage, card_ids, comment; 30 rows.
+    item_id, question, answer, coverage, card_ids, comment; the sampled rows.
     question = question_text, answer = answer_text.  The last three columns
     are empty strings for my hand judgement.
 data/derived/hand_coverage_cards.csv
-    item_id, rank, card_id, front, back; 30 items x 15 cards = 450 rows,
+    item_id, rank, card_id, front, back; one row per sampled item and card,
     sorted by item_id and rank, taken from shortlist.csv and cards.csv.
 
-The 30 items are drawn with random.Random(48).sample on the sorted item_id
-list of all 303 items (no exclusions), so the draw is reproducible across
-runs and Python versions; the ids are then sorted and the files are written
-in that sorted order.  The sample may overlap the 200 hand-label items; that
-does not bias R4.
+The items are drawn with a fixed seed on the sorted item_id list of all items
+(no exclusions), so the draw is reproducible across runs and Python versions;
+the ids are then sorted and the files are written in that sorted order.  The
+sample may overlap the hand-label items; that does not bias R4.
 
 Encodings: both outputs are UTF-8 without BOM, LF line endings.
 
@@ -43,6 +41,7 @@ Hard checks run before anything is written; a failure prints and exits 1.
 from __future__ import annotations
 
 import csv
+import json
 import random
 import sys
 from collections import Counter
@@ -56,12 +55,10 @@ CARDS_CSV = DERIVED / "cards.csv"
 HAND_ITEMS_CSV = DERIVED / "hand_coverage_items.csv"
 HAND_CARDS_CSV = DERIVED / "hand_coverage_cards.csv"
 
-SAMPLE_SEED = 48
-SAMPLE_SIZE = 30
-TOP_N = 15
-EXPECTED_ITEMS = 303
-EXPECTED_CARDS = 779
-EXPECTED_SHORTLIST = EXPECTED_ITEMS * TOP_N
+CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+SAMPLE_SEED = CONFIG["seeds"]["coverage_sample"]
+SAMPLE_SIZE = CONFIG["samples"]["coverage"]
+TOP_N = CONFIG["batches"]["top_n"]
 
 HAND_ITEMS_FIELDS = ["item_id", "question", "answer", "coverage", "card_ids", "comment"]
 HAND_CARDS_FIELDS = ["item_id", "rank", "card_id", "front", "back"]
@@ -136,20 +133,21 @@ def main() -> int:
         return 1
 
     print("Hand coverage sample")
-    print(f"  items.csv:      {len(item_rows):>4} rows (expected {EXPECTED_ITEMS})")
+    expected_shortlist = len(item_rows) * TOP_N
+    print(f"  items.csv:      {len(item_rows):>4} rows")
     print(f"  shortlist.csv:  {len(shortlist_rows):>4} rows "
-          f"(expected {EXPECTED_SHORTLIST})")
-    print(f"  cards.csv:      {len(card_rows):>4} rows (expected {EXPECTED_CARDS})")
+          f"(expected {expected_shortlist})")
+    print(f"  cards.csv:      {len(card_rows):>4} rows")
 
-    if len(item_rows) != EXPECTED_ITEMS:
-        problems.append(f"items.csv: {len(item_rows)} rows, expected {EXPECTED_ITEMS}")
-    if len(shortlist_rows) != EXPECTED_SHORTLIST:
+    if not item_rows:
+        problems.append("items.csv: no rows")
+    if len(shortlist_rows) != expected_shortlist:
         problems.append(
             f"shortlist.csv: {len(shortlist_rows)} rows, "
-            f"expected {EXPECTED_SHORTLIST}"
+            f"expected {expected_shortlist}"
         )
-    if len(card_rows) != EXPECTED_CARDS:
-        problems.append(f"cards.csv: {len(card_rows)} rows, expected {EXPECTED_CARDS}")
+    if not card_rows:
+        problems.append("cards.csv: no rows")
     if problems:
         print(f"ERROR: {len(problems)} problem(s); no file written", file=sys.stderr)
         for problem in problems:
