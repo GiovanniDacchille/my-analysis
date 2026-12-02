@@ -545,3 +545,30 @@ Source: results/examiner_tests.md (src/03k_compare_examiner_tests.py); E3 from t
 ### What it means
 - The weighting moves copies mostly to the two single advanced cards (recall/advanced 234 copies on 1 card). This comes from the card difficulty labels (only 2 advanced cards; cards80 difficulty kappa 0.00), not from the exams. Extra runs (c) and (d) in 06 show how much of Δ depends on it.
 - With p = 1 − (1 − r)^m, copies beyond ~10 on one card add almost nothing, so most of those copies are wasted. Expect the weighted deck to lose on cards that drop from 2 copies to 1.
+
+## 06 score — 12/02/2026, DeepSeek V4.1 Flash Free (Plan mode, then Build, same session)
+
+### What I decided
+1. File name src/06_score.py, as in plan.md (my prompt had a typo, 06_scores.py).
+2. scores.csv compact: 6 rounds × 2 samples × 4 rate sets (base, high, low, flat) × 3 runs (headline, partial_as_none, drop_figure) × 104 decks = 14,976 rows. Run (c) is the flat rate set; (d) and (e) are the weighted_type and weighted_nofloor deck columns. No row repeats another.
+3. Run (b): Δ divided by the held-out points left after dropping needs_figure = yes items.
+4. R2: a setting agrees if its 6-round mean Δ has the same sign as base; need ≥ 2 of 3; zero = no agreement. ("Majority sign" was rejected: with 3 settings it passes almost always.)
+5. R2.b: beats = strictly lower mean Δ; p95 = nearest rank; verdict = beats ≥ 95 of 100.
+6. Added at approval, before any score: in-sample scoring on the 5 building exams (verdicts use held-out only), and a descriptive diagnostic: share of copies on cards cited by held-out items, and whether the two advanced cards are cited at all.
+7. Edge cases: the 2 needs = 0 rows are coverage none (probability 0); 26 rows cite fewer cards than `covered` (the 3-id cap) and are scored as written, which makes those items slightly easier; reported as a limitation. Any missing cited card, empty card list on full/partial, or covered > needs stops the run (none found).
+
+### Results (base rates, held-out)
+- Δ per round: −7.68, −4.54, −7.50, −3.39, −5.41, −7.85 pp. Mean −6.06 pp (sd 1.89), positive in 0/6.
+- R1 NOT MET. R2.b NOT MET: the weighted deck beats 68 of 100 random decks (p95 −3.41; every random deck also loses to unweighted). R2 MET, with all three settings negative (base −6.06, high −4.93, low −4.35): the sign is stable, and it is the wrong sign for H1.
+- Extra runs (mean Δ): (a) partial as none −3.81; (b) figure items removed −5.73; (c) flat r −6.48; (d) type only −3.69; (e) no floor −19.57.
+- In-sample is slightly worse than held-out in every case (headline −6.42 vs −6.06).
+- Ceiling (p = 1): 34–45% of each exam's points; the rest is not covered by any card.
+- Copies on held-out-cited cards: unweighted 2.8–5.9%, weighted 2.6–19.0%. L17_C30 (advanced) is cited by 0 items; L24_C05 by 6.
+- The agent's own recomputation matched the CSV to 6 decimals; the independent check is 08.
+
+### What it means
+- Interpretation Plan branch "mean Δ < 0 → weighting does not help here".
+- Why: with p = 1 − (1 − r)^m, the second copy of a card adds more than the tenth. The floor deck drops 569 recall/basic cards from 2 copies to 1 and piles copies onto a few cards, one of which no exam item uses. Spreading copies evenly is hard to beat when you don't know which cards the exam will cite.
+- Even in-sample (on the very exams the mix was built from) weighting loses, so the loss comes from how copies are spread over cards, not from the mix changing between years.
+- The weighting runs on labels: only 2 of 779 cards are labelled advanced (cards80 difficulty kappa 0.00), so the difficulty half of the mix has almost nothing to land on. Type-only weighting (d) loses less (−3.69).
+- Everything is a simulated expected score, not real students.
