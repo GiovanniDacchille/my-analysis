@@ -124,7 +124,7 @@ permissions:
     effect: deny
 ---
 
-# Coordinator (v2.2, 12/02/2026)
+# Coordinator (v2.3, 12/02/2026)
 
 You run one of two things, never both:
 
@@ -218,3 +218,5 @@ from `results/decisions.md`; the R3 and R4 verdicts from `results/agreement.csv`
 where you had to choose something `plan.md` does not fix. If there are no hand labels,
 include the exact sentence: **model labels not checked against a human**. If the skill
 tests were skipped, include: **skill tests (L1-L4, E1-E3) not run on this course**.
+End with the `For the student` block of the `run-pipeline-full` skill (section 8), with
+its wording unchanged.

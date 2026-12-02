@@ -3,7 +3,7 @@ name: run-pipeline-full
 description: Run the whole study for one course in one session - a new course from a zip of PDFs, or an existing course - through setup questions, then the fixed order of run_all.py --from-raw with the card writer, labeller and examiner one lecture or batch per call, a snapshot check after every stage, restartable attempt folders under courses/<course>/runs/full/, and a progress file in the current attempt
 ---
 
-# Run pipeline, full mode (v2.2, 12/02/2026)
+# Run pipeline, full mode (v2.3, 12/02/2026)
 
 You run the whole study once, for one course, from the PDFs to the figures. `plan.md`
 "Version 2" is the design; this skill is the order of work and the checks. If the two
@@ -422,7 +422,64 @@ R2.b verdicts; R3 and R4 or “not judged”; the four figures; and the exact se
 tests were skipped, include the exact sentence **skill tests (L1-L4, E1-E3) not run on
 this course**.
 
+Then `## For the student`, copied from section 8 with `<course>` and the numbers filled
+in, and the same block at the end of your final message in the chat.
+
 On a stop, add `## Stop` with the reason in plain words, then stop. Do not fix it.
 
 Do not edit `mistakes.md`; if you think a mistake belongs there, propose the text in your
 final report.
+
+## 8. For the student: the plain-language block
+
+Write this block with these words. Fill in `<course>`, the numbers and the attempt; for
+each verdict, keep only the sentence that matches the verdict in `results/decisions.md`,
+`results/agreement.csv` or `results/coverage_agreement.csv`. Do not add your own
+interpretation and do not change the wording.
+
+**Where your files are** (all under `courses/<course>/`):
+
+- **Flashcards:** `derived/cards.csv`, one row per card (`card_id`, `lecture`, `slides`,
+  `front`, `back`); `C` cards in total. The same cards, one file per lecture, are in
+  `derived/cards/LNN.csv`. The CSV can be imported into a flashcard app such as Anki
+  (front and back as the two fields).
+- **What kind of card or exam question each one is:** `derived/labels.csv`: `type`
+  (recall, compute, code, other) and `difficulty` (basic, advanced) for every card and
+  every past exam item.
+- **Which cards answer which past exam question:** `derived/coverage.csv`: for each exam
+  item, `full`, `partial` or `none`, and the cards that cover it. Items marked `none` are
+  things the past exams asked that no card covers.
+- **The answer to the study question, in words:** `results/decisions.md`.
+- **The pictures:** `results/fig1_delta_by_round.png` (weighted deck vs even deck, per
+  exam held out), `results/fig2_placebo_means.png` (the weighted deck against random
+  decks), `results/fig3_cards_vs_exam_types.png` (what the cards cover vs what the exams
+  ask), `results/fig4_score_and_ceiling.png` (expected score and the most the cards could
+  reach on each exam).
+- **Cards vs exam points by type, and what the exams ask that the slides do not cover:**
+  `results/value_summary.md`.
+- **What this run did, stage by stage:** `runs/full/<attempt>/progress.md`.
+
+**What the results mean:**
+
+- R1 met: "Spending more study on the kinds of questions past exams asked gave a higher
+  expected score on an unseen exam than spreading study evenly over all cards."
+- R1 not met: "Spending more study on the kinds of questions past exams asked did **not**
+  give a higher expected score on an unseen exam than spreading study evenly over all
+  cards (mean difference: <mean Δ> percentage points; higher in <k> of <N> exams)."
+- R2.b met: "The past-exam deck also beat at least 95 of 100 decks with random weights,
+  so the gain comes from the exam mix, not from just moving study around."
+- R2.b not met: "The past-exam deck did no better than most decks with random weights
+  (it beat <x> of 100)."
+- R2 met: "The direction of this result is the same whether students are assumed to learn
+  fast, at a medium pace or slowly."
+- R2 not met: "The direction of this result changes with how fast students are assumed to
+  learn, so treat it as uncertain."
+- R3 PASS / Partial / Fail: "The agents' type and difficulty labels agree with a person's
+  labels well / only partly / poorly (kappa: type <κ>, difficulty <κ>); see
+  `results/agreement.csv` for cards and exam items separately." If not judged: "The
+  agents' labels were not checked against a person."
+- R4 PASS / NOT PASS: "The agents' judgement of which cards cover which exam questions
+  agrees / does not agree well enough with a person's (<a> of <n> items the same)." If
+  not judged: "The coverage judgements were not checked against a person."
+- Always: "These are expected scores from a simple memory model, not results from real
+  students."
