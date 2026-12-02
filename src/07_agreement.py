@@ -4,6 +4,10 @@
 Run from the repository root with:
 
     uv run python src/07_agreement.py
+    uv run python src/07_agreement.py --if-available
+
+--if-available prints SKIP and exits 0 when one of the hand files is missing;
+with all files present the checks are the same.
 
 Reads (never modified)
 ----------------------
@@ -905,6 +909,15 @@ def self_test() -> None:
 
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if "--if-available" in sys.argv[1:]:
+        missing = [
+            file_name
+            for _, file_name, _, _, _, _ in HAND_SETS
+            if not (HAND_DIR / file_name).is_file()
+        ]
+        if missing:
+            print(f"SKIP: hand labels not complete: {', '.join(missing)}")
+            return 0
     try:
         self_test()
     except SelfTestError as exc:

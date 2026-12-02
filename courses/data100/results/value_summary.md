@@ -4,9 +4,9 @@ Made by `src/10_value_summary.py`. Added on 12/02/2026, after the main results w
 
 ## 1. Cards made from the slides vs what the exams ask
 
-Cards: 779. Exam items: 303 items, 523 points over 6 exams. All shares below use the model's labels (`labels.csv`), except the column with my labels.
+Cards: 779. Exam items: 303 items, 523 points over 6 exams. All shares below use the model's labels (`labels.csv`).
 
-How far to trust them (`results/agreement.csv`, model vs my hand labels): exam items type kappa 0.92 (95.0% agree, n = 120); cards type kappa 0.30 (68.8% agree, n = 80); cards difficulty kappa 0.00. So the exam-point shares are reliable, the card shares are not.
+Model vs my hand labels (`results/agreement.csv`): exam items type kappa 0.92 (95.0% agree, n = 120); cards type kappa 0.30 (68.8% agree, n = 80); cards difficulty kappa 0.00.
 
 | type | cards (model) | % of cards (model) | % of cards, my labels on 80 random cards [95% CI] | % of exam points (model) |
 |---|---|---|---|---|
@@ -19,7 +19,9 @@ How far to trust them (`results/agreement.csv`, model vs my hand labels): exam i
 | advanced | 2 | 0.3 | 20.0 [13-30] | 45.0 |
 | basic | 777 | 99.7 | 80.0 [70-87] | 55.0 |
 
-On the same 80 cards the model says code 2, compute 6, recall 72; I say code 7, compute 26, recall 47. The model labels far more cards recall and far fewer advanced than I do. Per-exam shares are in `results/type_mix.csv`.
+On the same 80 cards the model's type counts are code 2, compute 6, recall 72; my hand-label type counts are code 7, compute 26, recall 47.
+
+Per-exam shares are in `results/type_mix.csv`.
 
 ## 2. Card quality (check 3)
 
@@ -27,6 +29,6 @@ On the same 80 cards the model says code 2, compute 6, recall 72; I say code 7, 
 
 ## 3. Time to make the deck
 
-Production run: 26 card-writer sessions on DeepSeek V4.1 Flash 1017, 779 cards from 25 lecture files. Session time 70 min in total (median 2.6 min per session); 111 min from the first session's start to the last one's end, my checks between lectures included. Before that, 4 test sessions on Flash Free (not counted).
+Production run: 26 card-writer sessions on deepseek-v4.1-flash, 779 cards from 25 lecture files. Session time 70 min in total (median 2.6 min per session); 111 min from the first session's start to the last one's end, my checks between lectures included. Before that, 4 test sessions on deepseek-v4.1-flash-free (not counted).
 
 Not measured: how long writing the cards by hand would take. Any comparison with hand-writing is an assumption, not a result.

@@ -4,6 +4,9 @@
 Run from the repository root with:
 
     uv run python src/02c_sample_check.py
+    uv run python src/02c_sample_check.py --if-missing
+
+--if-missing leaves an existing check sample untouched and exits 0.
 
 Reads
 -----
@@ -95,6 +98,10 @@ def write_csv(path: Path, fields: list[str], rows: list[dict]) -> None:
 
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+    if "--if-missing" in sys.argv[1:] and CHECK_CSV.exists():
+        print(f"found {CHECK_CSV.relative_to(ROOT).as_posix()}; not redrawn")
+        return 0
 
     rows, _fields = read_items()
     total = len(rows)

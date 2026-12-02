@@ -3,7 +3,12 @@
 
 Run from the repository root with:
 
-    uv run python src/03a_merge_cards.py
+    uv run python src/03a_merge_cards.py --course <name>
+
+Rule version: course.card_rule_version (or a top-level card_rule_version) sets
+one version for every first-pass card file; without it, Data 100's historical
+mapping is used (v2 for L01-L11, v3 for L12+).  Second-pass files are always
+second_pass.
 
 Reads (never modified)
 ----------------------
@@ -44,6 +49,9 @@ from pathlib import Path
 
 from course_paths import ROOT, course_root, load_config
 COURSE_NAME, COURSE_ROOT = course_root()
+CONFIG = load_config(COURSE_ROOT)
+COURSE = CONFIG.get("course", {})
+CARD_RULE_VERSION = COURSE.get("card_rule_version") or CONFIG.get("card_rule_version")
 CARDS_DIR = COURSE_ROOT / "derived" / "cards"
 SLIDES_DIR = COURSE_ROOT / "derived" / "slides"
 LECTURES_CSV = COURSE_ROOT / "derived" / "lectures.csv"
@@ -89,9 +97,11 @@ def parse_stem(stem: str) -> tuple[str, bool]:
 
 
 def rule_version_for(lecture: str, is_extra: bool) -> str:
-    """v2 for L01-L11, v3 for L12-L25, second_pass for LNN_extra."""
+    """The course's card rule version, or the historical Data 100 mapping."""
     if is_extra:
         return "second_pass"
+    if isinstance(CARD_RULE_VERSION, str) and CARD_RULE_VERSION:
+        return CARD_RULE_VERSION
     return "v2" if int(lecture[1:]) <= RULE_V2_LAST else "v3"
 
 
@@ -524,11 +534,18 @@ def main() -> int:
         f"first pass {first_total}, second pass {second_total}; "
         "0 rows dropped (concatenation only)."
     )
-    print(
-        "Rule versions: "
-        f"v2 {rule_totals['v2']}, v3 {rule_totals['v3']}, "
-        f"second_pass {rule_totals['second_pass']}."
-    )
+    if isinstance(CARD_RULE_VERSION, str) and CARD_RULE_VERSION:
+        print(
+            "Rule versions: "
+            + ", ".join(f"{name} {count}" for name, count in sorted(rule_totals.items()))
+            + "."
+        )
+    else:
+        print(
+            "Rule versions: "
+            f"v2 {rule_totals['v2']}, v3 {rule_totals['v3']}, "
+            f"second_pass {rule_totals['second_pass']}."
+        )
     print("Warnings (counted, not fatal):")
     labels = {
         "warn_the_slide": "front/back mention 'the slide'",

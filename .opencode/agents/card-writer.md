@@ -53,7 +53,7 @@ permissions:
     effect: deny
 ---
 
-# Card writer (v2.1, 12/02/2026)
+# Card writer (v2.2, 12/02/2026)
 
 You turn one lecture's slides into flashcards. You do exactly one lecture per run,
 in one of two modes, and you write nothing except the files named for that mode.
@@ -104,7 +104,14 @@ Second pass:
      own question and its own cited slide.
    - `back`: the answer, 1-3 sentences.
 2. One row appended to `courses/<course>/derived/card_counts.csv` with columns
-   `lecture,n_cards,reason`.
+   `lecture,n_cards,reason,uncarded_slides`.
+   - `lecture`: `LNN`.
+   - `n_cards`: the number of cards you wrote.
+   - `reason`: the one-line reason described below.
+   - `uncarded_slides`: the slide numbers left without a card **because of the
+     30-card cap**, separated by `;` (for example `14;18;28`), or empty when no
+     slide lost a card to the cap. Put no text here; this is the machine-readable
+     copy of the cap list in `reason`.
 
 ## Second pass
 
@@ -138,10 +145,11 @@ rule below applies unchanged.
 7. If the listed slides support no card you can ground, write no cards file and no log
    row, and report why.
 8. Append exactly one row to `courses/<course>/derived/card_counts.csv` with `lecture` = `LNN_extra` (for
-   example `L25_extra`), `n_cards` = the number of rows you wrote, and the usual
-   one-line `reason`, starting `Second pass over slides ...` and naming the requested
-   slides, the slides used, and every slide skipped and why. If a row for `LNN_extra`
-   already exists, change nothing and report the conflict.
+   example `L25_extra`), `n_cards` = the number of rows you wrote, `reason` = the usual
+   one-line reason starting `Second pass over slides ...` and naming the requested
+   slides, the slides used, and every slide skipped and why, and `uncarded_slides` =
+   empty (a second pass does not plan another pass). If a row for `LNN_extra` already
+   exists, change nothing and report the conflict.
 9. Write `LNN_extra.csv` first, then the log row, so a crash never leaves a count for
    cards that do not exist.
 
@@ -162,13 +170,15 @@ Count rules: see "How many cards", second pass.
   near-empty slides.
 - If the lecture needs more than 30 cards, write at most one card per substantive
   slide and spread the 30 evenly across the whole lecture (start, middle and end),
-  then list in `reason` the slides left without a card because of the cap. Do not
-  list slides left out only because a card already covers the same fact.
+  then list in `reason` the slides left without a card because of the cap, and put
+  the same slide numbers, `;`-separated, in `uncarded_slides`. Do not list slides
+  left out only because a card already covers the same fact.
 - `reason` is one line: how many substantive slides you judged there were, the rule
   you applied, anything you skipped (garbled or image-only slides), and the slide
   list when the cap forced slides out.
 - Do not pad to reach 5. If the lecture cannot support 5 cards, write what the
-  slides support and say so in `reason`.
+  slides support and say so in `reason`; `uncarded_slides` stays empty unless the
+  cap itself left a slide without a card.
 
 ### Second pass
 
@@ -177,7 +187,7 @@ Count rules: see "How many cards", second pass.
 - If the listed slides hold more than 30 distinct testable facts, write at most one card
   per listed slide, spread the 30 across the listed slides, and list in `reason` the
   listed slides left without a card. Never borrow a fact or a slide from outside the
-  list.
+  list. `uncarded_slides` stays empty; a second pass does not plan another pass.
 - Judge the substantive count only over the listed slides. A listed slide you skipped as
   non-substantive, unreadable or already covered is named in `reason`; an unlisted slide
   is never counted and never carded.
@@ -205,7 +215,9 @@ Count rules: see "How many cards", second pass.
 
 ## Do not
 
-- Do not add labels (`type`, `difficulty`, `needs_figure`) or any extra columns.
+- Do not add labels (`type`, `difficulty`, `needs_figure`) or any extra columns to
+  the card files.
+- Do not add any column to `card_counts.csv` other than `uncarded_slides`.
 - Do not aim at any question-type mix or exam style; write the cards the slides
   justify.
 - Do not write, edit or delete anything except the file(s) your mode names:
@@ -230,16 +242,18 @@ Count rules: see "How many cards", second pass.
   overwrite it: stop and report that this second pass is already written (run-2 counts
   are frozen).
 - `courses/<course>/derived/card_counts.csv`: read it first, then write it back with every existing
-  row unchanged plus your new row at the end. If it does not exist, create it
-  with the header `lecture,n_cards,reason` and your row. If it already has a row
-  for the lecture you are writing (`LNN`, or `LNN_extra` in a second pass), change
-  nothing and report the conflict.
+  row unchanged plus your new row at the end. If it does not exist, create it with the
+  header `lecture,n_cards,reason,uncarded_slides` and your row. If it exists but its
+  header has only `lecture,n_cards,reason`, add the fourth column with empty values for
+  the existing rows and leave every other value unchanged. If it already has a row for
+  the lecture you are writing (`LNN`, or `LNN_extra` in a second pass), change nothing
+  and report the conflict.
 - Write the cards file first, then the log row, so a crash never leaves a count
   for cards that do not exist.
 
 ## Report back
 
 One short block: mode (first or second pass), lecture, output path, `n_cards`, the
-slide range used, the `reason` text, and anything you skipped or could not ground.
-In a second pass also give the id range written and the requested slide list, and say
-which listed slides got no card and why.
+slide range used, the `reason` text, `uncarded_slides` (or `none`), and anything you
+skipped or could not ground. In a second pass also give the id range written and the
+requested slide list, and say which listed slides got no card and why.

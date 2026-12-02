@@ -4,6 +4,9 @@
 Run from the repository root with:
 
     uv run python src/03b_sample_cards.py
+    uv run python src/03b_sample_cards.py --if-missing
+
+--if-missing leaves an existing blank card sample untouched and exits 0.
 
 Reads
 -----
@@ -85,6 +88,10 @@ def write_csv(path: Path, fields: list[str], rows: list[dict]) -> None:
 
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+    if "--if-missing" in sys.argv[1:] and HAND_CARDS_CSV.exists():
+        print(f"found {HAND_CARDS_CSV.relative_to(ROOT).as_posix()}; not redrawn")
+        return 0
 
     rows = read_cards()
     card_ids = [row["card_id"] for row in rows]

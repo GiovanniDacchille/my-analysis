@@ -4,6 +4,10 @@
 Run from the repository root with:
 
     uv run python src/03h_sample_coverage.py
+    uv run python src/03h_sample_coverage.py --if-missing
+
+--if-missing leaves an existing pair of blank coverage samples untouched and
+exits 0.
 
 Reads
 -----
@@ -127,6 +131,21 @@ def write_csv(path: Path, fields: list[str], rows: list[dict]) -> None:
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     problems: list[str] = []
+
+    if "--if-missing" in sys.argv[1:]:
+        existing = [path for path in (HAND_ITEMS_CSV, HAND_CARDS_CSV) if path.exists()]
+        if len(existing) == 2:
+            print(
+                f"found {display_path(HAND_ITEMS_CSV)} and "
+                f"{display_path(HAND_CARDS_CSV)}; not redrawn"
+            )
+            return 0
+        if existing:
+            print(
+                "ERROR: one output exists without the other; refusing to "
+                "overwrite a partial sample"
+            )
+            return 1
 
     try:
         item_rows = read_table(

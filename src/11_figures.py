@@ -7,7 +7,8 @@ Reads:
   results/scores.csv              delta per round, deck, rate set, run, sample (06)
   results/type_mix.csv            cards and exam points by type (10)
   hand/hand_labels_cards_me.csv
-                                  my type labels on the random card sample
+                                  my type labels on the random card sample (optional;
+                                  without it fig3 has two series)
   derived/coverage.csv, derived/items.csv
                                   for the ceiling per exam (same rule as 06)
 Writes (results/):
@@ -17,6 +18,8 @@ Writes (results/):
   fig3_cards_vs_exam_types.png    share of cards vs share of exam points by type
   fig4_score_and_ceiling.png      expected score per exam: unweighted, weighted, ceiling
 All on the base memory rates (0.6 / 0.3), headline run, held-out exam.
+Every title is neutral or computed from the data ("k of n" counts); no fixed
+claim about which deck or label wins.
 """
 import csv
 import math
@@ -85,7 +88,13 @@ def fig1(rows):
     ax.axhline(0, color=INK, linewidth=1)
     ax.set_xticks(xs, [f"{e}\n(round {k})" for k, e in rounds])
     ax.set_ylabel("Δ vs unweighted deck (percentage points\nof the held-out exam)")
-    ax.set_title("Every weighted deck scores below the unweighted deck, in every round", loc="left", fontsize=11)
+    named = ("weighted", "weighted_type", "weighted_nofloor")
+    total_results = len(named) * len(rounds)
+    below = sum(1 for deck in named for k, _ in rounds if by[deck][k] < 0)
+    ax.set_title(
+        f"Weighted decks vs unweighted: {below} of {total_results} round results below zero",
+        loc="left", fontsize=11,
+    )
     n_placebo = len({r["deck"] for r in rows if r["deck_kind"] == "placebo"})
     ax.scatter([], [], marker="s", s=60, color=BAND,
                label=f"{n_placebo} random decks: range (bar), median (line)")
@@ -116,9 +125,10 @@ def fig2(rows):
     ax.text(0, ax.get_ylim()[1] * 0.95, " unweighted = 0", color=INK2, va="top", fontsize=9)
     ax.set_xlabel(f"Mean Δ over the {len(w)} rounds (percentage points)")
     ax.set_ylabel("Random decks")
+    below_zero = sum(1 for m in means if m < 0)
     ax.set_title(
-        f"The weighted deck is mid-pack among {len(means)} random "
-        "reweightings; all of them lose to unweighted",
+        f"Random-deck means: {below_zero} of {len(means)} below zero; "
+        f"weighted deck beats {beats} of {len(means)}",
         loc="left", fontsize=10.5,
     )
     fig.savefig(OUT / "fig2_placebo_means.png")
@@ -129,32 +139,59 @@ def fig2(rows):
 def fig3():
     with open(OUT / "type_mix.csv", newline="", encoding="utf-8") as f:
         mix = [r for r in csv.DictReader(f) if r["scope"] == "all" and r["dimension"] == "type"]
-    with open(COURSE_ROOT / "hand/hand_labels_cards_me.csv", newline="", encoding="utf-8-sig") as f:
-        hand = Counter(r["type"] for r in csv.DictReader(f))
-    n = sum(hand.values())
-    order = ["recall", "compute", "code"]
     mix = {r["value"]: r for r in mix}
+    order = ["recall", "compute", "code"]
+    hand_path = COURSE_ROOT / "hand/hand_labels_cards_me.csv"
+    hand = Counter()
+    if hand_path.is_file():
+        with open(hand_path, newline="", encoding="utf-8-sig") as f:
+            hand = Counter(r["type"] for r in csv.DictReader(f))
+    n = sum(hand.values())
+    hand_ok = n > 0
+
+    exam_cc = sum(
+        float(mix[t]["exam_points_pct"]) for t in ("compute", "code") if t in mix
+    )
+    model_recall = float(mix["recall"]["cards_pct"]) if "recall" in mix else 0.0
+
+    def mix_pct(value: str, field: str) -> float:
+        return float(mix[value][field]) if value in mix else 0.0
+
     fig, ax = plt.subplots(figsize=(7.5, 4))
     xs = range(len(order))
-    wdt = 0.26
-    series = (("% of exam points", [float(mix[t]["exam_points_pct"]) for t in order], S1, -wdt),
-              ("% of cards, model labels", [float(mix[t]["cards_pct"]) for t in order], S2, 0),
-              (f"% of cards, my labels ({n} random cards, 95% CI)", [100 * hand[t] / n for t in order], S3, wdt))
-    lo_hi = [wilson(hand[t], n) for t in order]
-    for lab, vals, col, dx in series:
-        bars = ax.bar([x + dx for x in xs], vals, width=wdt - 0.03, color=col, label=lab)
-        for j, (b, v) in enumerate(zip(bars, vals)):
-            top = lo_hi[j][1] if dx > 0 else v
-            ax.text(b.get_x() + b.get_width() / 2, top + 1.5, f"{v:.0f}", ha="center", fontsize=8.5, color=INK)
-    ax.errorbar([x + wdt for x in xs], [100 * hand[t] / n for t in order],
-                yerr=[[100 * hand[t] / n - lo for t, (lo, hi) in zip(order, lo_hi)],
-                      [hi - 100 * hand[t] / n for t, (lo, hi) in zip(order, lo_hi)]],
-                fmt="none", ecolor=INK2, capsize=3, linewidth=1)
+    if hand_ok:
+        wdt = 0.26
+        series = (("% of exam points", [mix_pct(t, "exam_points_pct") for t in order], S1, -wdt),
+                  ("% of cards, model labels", [mix_pct(t, "cards_pct") for t in order], S2, 0),
+                  (f"% of cards, my labels ({n} random cards, 95% CI)", [100 * hand[t] / n for t in order], S3, wdt))
+        lo_hi = [wilson(hand[t], n) for t in order]
+        for lab, vals, col, dx in series:
+            bars = ax.bar([x + dx for x in xs], vals, width=wdt - 0.03, color=col, label=lab)
+            for j, (b, v) in enumerate(zip(bars, vals)):
+                top = lo_hi[j][1] if dx > 0 else v
+                ax.text(b.get_x() + b.get_width() / 2, top + 1.5, f"{v:.0f}", ha="center", fontsize=8.5, color=INK)
+        ax.errorbar([x + wdt for x in xs], [100 * hand[t] / n for t in order],
+                    yerr=[[100 * hand[t] / n - lo for t, (lo, hi) in zip(order, lo_hi)],
+                          [hi - 100 * hand[t] / n for t, (lo, hi) in zip(order, lo_hi)]],
+                    fmt="none", ecolor=INK2, capsize=3, linewidth=1)
+        hand_recall = 100 * hand["recall"] / n
+        title = (
+            f"Exam compute+code {exam_cc:.0f}%; model cards recall {model_recall:.0f}%; "
+            f"my labels recall {hand_recall:.0f}%"
+        )
+    else:
+        wdt = 0.32
+        series = (("% of exam points", [mix_pct(t, "exam_points_pct") for t in order], S1, -wdt / 2),
+                  ("% of cards, model labels", [mix_pct(t, "cards_pct") for t in order], S2, wdt / 2))
+        for lab, vals, col, dx in series:
+            bars = ax.bar([x + dx for x in xs], vals, width=wdt - 0.04, color=col, label=lab)
+            for b, v in zip(bars, vals):
+                ax.text(b.get_x() + b.get_width() / 2, v + 1.5, f"{v:.0f}", ha="center", fontsize=8.5, color=INK)
+        title = f"Exam compute+code {exam_cc:.0f}%; model cards recall {model_recall:.0f}%"
     ax.set_xticks(list(xs), order)
     ax.set_ylabel("Percent")
     ax.set_ylim(0, 100)
-    ax.set_title("Exams are half compute and code; the model labels almost every card recall, my labels do not",
-                 loc="left", fontsize=10)
+    ax.set_title(title, loc="left", fontsize=10)
     ax.legend(frameon=False, fontsize=8.5)
     fig.savefig(OUT / "fig3_cards_vs_exam_types.png")
     plt.close(fig)
@@ -193,7 +230,7 @@ def fig4(rows):
     ax.set_ylabel("Percent of the exam's points")
     ax.set_ylim(0, 100)
     cl = [100 * ceil[e] / tot[e] for _, e in rounds]
-    ax.set_title(f"The slides can reach at most {min(cl):.0f}-{max(cl):.0f}% of each exam's points", loc="left", fontsize=11)
+    ax.set_title(f"Ceiling per exam: {min(cl):.0f}-{max(cl):.0f}% of points", loc="left", fontsize=11)
     ax.legend(frameon=False, fontsize=8.5, loc="upper right")
     fig.savefig(OUT / "fig4_score_and_ceiling.png")
     plt.close(fig)

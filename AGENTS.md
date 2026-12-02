@@ -23,10 +23,10 @@ my-analysis/
 │       ├── derived/      everything the code makes from the raw data
 │       ├── hand/         my hand labels and coverage judgements
 │       ├── results/      every table and figure, each made by one script
-│       └── runs/         run 2: the sample's inputs, the model outputs, the comparison
+│       └── runs/         run 2 and full-run attempts, progress, samples, comparisons
 ├── logs/            session exports and the list of agent choices
 ├── mistakes.md      where the agent went wrong, and how it was found out
-└── .opencode/       agents (card-writer, labeller, examiner, runner, coordinator), skills (label-items, judge-coverage, run-pipeline, checking-results), commands (/label, /examine, /run-pipeline)
+└── .opencode/       agents (card-writer, labeller, examiner, runner, coordinator), skills (label-items, judge-coverage, run-pipeline, run-pipeline-full, checking-results), commands (/label, /examine, /run-pipeline)
 ```
 
 Read `courses/<course>/README.md` before working with any data file. Sub-agents follow their own file in `.opencode/agents/` instead, and read only what it allows. Use labels only as defined in `codebook.md`.
@@ -45,6 +45,10 @@ Read `courses/<course>/README.md` before working with any data file. Sub-agents 
 9. Never edit logs/ or mistakes.md unless I ask; propose the text instead.
 10. Never start a sub-agent run (card-writer, labeller, examiner) or edit its output
     on your own; only the runs I type. Labeller and examiner runs go through /label
-    and /examine in a runner session. The one exception is a run 2 session I start
-    with /run-pipeline: that session's coordinator sends the labeller and examiner one
-    batch per call and writes their output under courses/<course>/runs/run2/ only.
+    and /examine in a runner session. The exceptions are the coordinator sessions I
+    start with /run-pipeline: a run 2 session sends the labeller and examiner one
+    batch per call and writes their output under courses/<course>/runs/run2/ only; a
+    full session (/run-pipeline full) sends the card writer one lecture per call and
+    the labeller and examiner one batch per call, and writes only
+    courses/<course>/course.json during setup and files under
+    courses/<course>/runs/full/.

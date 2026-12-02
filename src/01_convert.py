@@ -3,18 +3,27 @@
 
 Run from the repository root with:
 
-    uv run python src/01_convert.py
+    uv run python src/01_convert.py --course <name>
+    uv run python src/01_convert.py --course <name> --survey
 
 What to convert comes from config.json "course": the slide folder and, per exam
 id, its question paper and its solutions file. The raw PDFs are opened
-read-only; their SHA-256 hashes are checked before and after the run against
-the course's sources_hashes.csv.
+read-only; their SHA-256 hashes are checked before and after the run against the
+course's sources_hashes.csv. If that manifest is missing, this script writes it
+from the configured PDFs first. course.ignored_pdfs (optional) lists raw-relative
+PDFs that are neither slides nor exams; they are printed and skipped.
 
 Outputs
 -------
 derived/slides/<original stem>.md
 derived/exams/<original stem>.md
 results/conversion_summary.csv
+
+With --survey, every PDF under raw/ is converted to derived/survey/<relative
+stem>.md with "## page N" markers and no answer tags, and
+results/survey_summary.csv is written with page, word, red-word, marker and
+part/point hints for the setup proposal. It works before course.json exists and
+writes no hash manifest.
 
 When course.exam_format.answer_style is "red", red text in solution PDFs is
 wrapped in [ANSWER] ... [/ANSWER]; red text is identified per word from
@@ -43,21 +52,33 @@ logging.getLogger("pdfminer").setLevel(logging.ERROR)
 
 from course_paths import ROOT, course_root, load_config
 COURSE_NAME, COURSE_ROOT = course_root()
-CONFIG = load_config(COURSE_ROOT)
-COURSE = CONFIG["course"]
-FORMAT = COURSE["exam_format"]
-RAW = COURSE_ROOT / COURSE["raw_dir"]
-SLIDES_RAW = RAW / COURSE["slides_dir"]
+COURSE_JSON = COURSE_ROOT / "course.json"
+SURVEY = "--survey" in sys.argv[1:]
+if COURSE_JSON.is_file():
+    CONFIG = load_config(COURSE_ROOT)
+    COURSE = CONFIG["course"]
+else:
+    if not SURVEY:
+        raise SystemExit(
+            f"error: {COURSE_JSON} is missing; run with --survey first"
+        )
+    CONFIG = {"course": {"name": COURSE_NAME, "raw_dir": "raw"}}
+    COURSE = CONFIG["course"]
+FORMAT = COURSE.get("exam_format") or {}
+RAW = COURSE_ROOT / COURSE.get("raw_dir", "raw")
+SLIDES_RAW = RAW / COURSE["slides_dir"] if COURSE.get("slides_dir") else None
 DERIVED = COURSE_ROOT / "derived"
 SLIDES_OUT = DERIVED / "slides"
 EXAMS_OUT = DERIVED / "exams"
+SURVEY_OUT = DERIVED / "survey"
 RESULTS = COURSE_ROOT / "results"
 HASH_CSV = RAW / "sources_hashes.csv"
 SUMMARY_CSV = RESULTS / "conversion_summary.csv"
+SURVEY_CSV = RESULTS / "survey_summary.csv"
 
-ANSWER_STYLE = FORMAT["answer_style"]
-ANSWER_MARKER = FORMAT["answer_marker"]
-POINT_TAG = FORMAT["point_tag"]
+ANSWER_STYLE = FORMAT.get("answer_style", "red")
+ANSWER_MARKER = FORMAT.get("answer_marker", "Answer:")
+POINT_TAG = FORMAT.get("point_tag")
 
 ANSWER_OPEN = "[ANSWER]"
 ANSWER_CLOSE = "[/ANSWER]"
@@ -544,6 +565,18 @@ def check_course_config() -> list[str]:
         problems.append(
             "config.json course.exam_format.point_tag must be a regex or null"
         )
+    ignored = COURSE.get("ignored_pdfs", [])
+    if not isinstance(ignored, list) or not all(
+        isinstance(value, str) and value.strip() for value in ignored
+    ):
+        problems.append("config.json course.ignored_pdfs must be a list of paths")
+    else:
+        for value in ignored:
+            path = (RAW / value).resolve()
+            if not path.is_relative_to(RAW.resolve()):
+                problems.append(
+                    f"config.json course.ignored_pdfs path escapes raw/: {value}"
+                )
     return problems
 
 
@@ -570,6 +603,142 @@ def load_expected_hashes() -> set[str]:
     return expected
 
 
+def write_hash_manifest(paths: list[Path]) -> None:
+    """Write the SHA-256 manifest for the configured PDFs, raw-relative."""
+    rows = [
+        {
+            "Algorithm": "SHA256",
+            "Hash": sha256(path),
+            "Path": path.relative_to(RAW).as_posix(),
+        }
+        for path in sorted(set(paths), key=lambda item: item.relative_to(RAW).as_posix())
+    ]
+    HASH_CSV.parent.mkdir(parents=True, exist_ok=True)
+    with HASH_CSV.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(
+            handle,
+            fieldnames=["Algorithm", "Hash", "Path"],
+            lineterminator="\n",
+            quoting=csv.QUOTE_ALL,
+        )
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+SURVEY_FIELDS = [
+    "file",
+    "pages",
+    "words",
+    "red_words",
+    "answer_lines",
+    "solution_lines",
+    "part_labels",
+    "point_tags",
+    "first_line",
+]
+PART_LABEL_HINT = re.compile(r"\(\s*[A-Za-z]{1,4}\s*\)")
+POINT_TAG_HINT = re.compile(
+    r"[\[(]?\s*[0-9]+(?:\.[0-9]+)?\s*(?:Pts?|points?|marks?)\s*[\])]?",
+    re.IGNORECASE,
+)
+ANSWER_LINE_HINT = re.compile(r"^\s*(?:answer|answers)\b", re.IGNORECASE | re.MULTILINE)
+SOLUTION_LINE_HINT = re.compile(r"^\s*(?:solution|solutions)\b", re.IGNORECASE | re.MULTILINE)
+
+
+def hint_list(pattern: re.Pattern[str], text: str, limit: int = 8) -> str:
+    """Up to `limit` distinct matches, joined with ';'."""
+    seen: list[str] = []
+    for match in pattern.finditer(text):
+        value = match.group(0).strip()
+        if value not in seen:
+            seen.append(value)
+        if len(seen) >= limit:
+            break
+    return ";".join(seen)
+
+
+def survey_pdf(pdf_path: Path) -> dict[str, object]:
+    """Extract one PDF for the setup proposal and return its summary row."""
+    with pdfplumber.open(pdf_path) as pdf:
+        pages = extract_pages(pdf)
+    text = "\n".join(page.text or "" for page in pages)
+    red_words = sum(
+        1
+        for page in pages
+        for line in page.lines
+        for word in line.words
+        if is_red(word_color(word))
+    )
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    relative = pdf_path.relative_to(RAW).with_suffix(".md")
+    out_path = SURVEY_OUT / relative
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    parts = [
+        f"# {pdf_path.stem}",
+        "",
+        f"- Source: `{rel(pdf_path)}`",
+        f"- Pages: {len(pages)}",
+        "",
+    ]
+    for page in pages:
+        parts.append(f"## page {page.number}\n\n{page.text or '<!-- no extractable text -->'}\n")
+    out_path.write_text("\n".join(parts).rstrip() + "\n", encoding="utf-8", newline="\n")
+    return {
+        "file": relative.as_posix(),
+        "pages": len(pages),
+        "words": sum(page.words for page in pages),
+        "red_words": red_words,
+        "answer_lines": len(ANSWER_LINE_HINT.findall(text)),
+        "solution_lines": len(SOLUTION_LINE_HINT.findall(text)),
+        "part_labels": hint_list(PART_LABEL_HINT, text),
+        "point_tags": hint_list(POINT_TAG_HINT, text),
+        "first_line": lines[0][:120] if lines else "",
+    }
+
+
+def survey() -> int:
+    """Convert every PDF under raw/ to derived/survey/ and write the summary."""
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    print(f"{COURSE_NAME}: PDF survey")
+    if not RAW.is_dir():
+        print(f"ERROR: missing raw folder: {rel(RAW)}")
+        return 1
+    pdfs = sorted(
+        (path for path in RAW.rglob("*") if path.is_file() and path.suffix.lower() == ".pdf"),
+        key=lambda path: rel(path),
+    )
+    if not pdfs:
+        print(f"ERROR: no PDFs under {rel(RAW)}")
+        return 1
+    SURVEY_OUT.mkdir(parents=True, exist_ok=True)
+    RESULTS.mkdir(parents=True, exist_ok=True)
+    rows: list[dict[str, object]] = []
+    problems = 0
+    for index, path in enumerate(pdfs, start=1):
+        print(f"[{index:>2}/{len(pdfs)}] {rel(path)}")
+        try:
+            row = survey_pdf(path)
+            rows.append(row)
+            print(
+                f"    {row['pages']} pages | {row['words']:,} words | "
+                f"{row['red_words']:,} red words | "
+                f"answer lines {row['answer_lines']} | solution lines {row['solution_lines']}"
+            )
+        except Exception as exc:  # noqa: BLE001 - report and keep going
+            problems += 1
+            print(f"    !! FAILED: {type(exc).__name__}: {exc}")
+    with SURVEY_CSV.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=SURVEY_FIELDS, lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+    print(f"\nWrote {rel(SURVEY_CSV)} ({len(rows)} rows)")
+    print(f"Wrote {rel(SURVEY_OUT)}/ ({len(rows)} Markdown files)")
+    if problems:
+        print(f"ERROR: {problems} PDF(s) failed")
+        return 1
+    return 0
+
+
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
@@ -577,6 +746,9 @@ def load_expected_hashes() -> set[str]:
 
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+    if SURVEY:
+        return survey()
 
     print(f"{CONFIG['course']['name']} PDF -> Markdown")
     print(f"Python {sys.version.split()[0]} | pdfplumber {pdfplumber.__version__}")
@@ -587,8 +759,8 @@ def main() -> int:
     config_problems = check_course_config()
     if not RAW.is_dir():
         config_problems.append(f"missing raw folder: {rel(RAW)}")
-    if not SLIDES_RAW.is_dir():
-        config_problems.append(f"missing slide folder: {rel(SLIDES_RAW)}")
+    if SLIDES_RAW is None or not SLIDES_RAW.is_dir():
+        config_problems.append(f"missing slide folder: {rel(SLIDES_RAW or RAW)}")
     try:
         exams = configured_exams()
     except RuntimeError as exc:
@@ -617,6 +789,17 @@ def main() -> int:
         f"({len(all_pdfs)} total)"
     )
 
+    ignored_paths = {
+        (RAW / value).resolve()
+        for value in (COURSE.get("ignored_pdfs") or [])
+    }
+    for path in sorted(ignored_paths, key=lambda item: rel(item)):
+        if path.is_file():
+            print(f"Skipped: {rel(path)} (ignored by course.ignored_pdfs)")
+        else:
+            print(f"WARNING: ignored PDF not found: {rel(path)}")
+    print()
+
     listed = set(all_pdfs)
     unlisted = sorted(
         (
@@ -625,6 +808,7 @@ def main() -> int:
             if path.is_file()
             and path.suffix.lower() == ".pdf"
             and path not in listed
+            and path.resolve() not in ignored_paths
         ),
         key=lambda path: rel(path),
     )
@@ -646,6 +830,9 @@ def main() -> int:
         print(f"Skipped: {rel(path)} (not a PDF)")
     print()
 
+    if not HASH_CSV.is_file():
+        write_hash_manifest(all_pdfs)
+        print(f"Wrote hash manifest: {rel(HASH_CSV)} ({len(all_pdfs)} PDFs)")
     expected = load_expected_hashes()
     before = {path: sha256(path) for path in all_pdfs}
     actual = set(before.values())

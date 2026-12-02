@@ -4,6 +4,9 @@
 Run from the repository root with:
 
     uv run python src/02b_sample.py
+    uv run python src/02b_sample.py --if-missing
+
+--if-missing leaves an existing pair of outputs untouched and exits 0.
 
 Reads
 -----
@@ -84,6 +87,21 @@ def per_exam(rows: list[dict]) -> Counter:
 
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+    if "--if-missing" in sys.argv[1:]:
+        existing = [path for path in (DEV_CSV, HAND_CSV) if path.exists()]
+        if len(existing) == 2:
+            print(
+                f"found {HAND_CSV.relative_to(ROOT).as_posix()} and "
+                f"{DEV_CSV.relative_to(ROOT).as_posix()}; not redrawn"
+            )
+            return 0
+        if existing:
+            print(
+                "ERROR: one output exists without the other; refusing to "
+                "overwrite a partial sample"
+            )
+            return 1
 
     rows, fields = read_items()
     total = len(rows)

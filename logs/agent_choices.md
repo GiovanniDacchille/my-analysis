@@ -722,3 +722,24 @@ Source: results/examiner_tests.md (src/03k_compare_examiner_tests.py); E3 from t
 ### What it means
 - Each course now lives in its own folder, and adding a course touches nothing else. The same code reproduces every Data 100 result after the move.
 - Restricting an agent to one course cannot be done with OpenCode permissions alone; it is enforced by a fingerprint check instead, and that is stated as a limit.
+
+
+## V2 step 3b: coordinator v2, `/run-pipeline full` — 12/02/2026, DeepSeek V4.1 Flash 1017, variant max (Plan, then Build)
+
+### What I decided
+1. One command for the whole study on one course: `/run-pipeline full <zip> <name>` (new course) or `/run-pipeline full <name>` (a course already in courses/). Run 2 (`/run-pipeline`) is unchanged.
+2. Setup is the only interactive part. A new script 00_new_course makes courses/<name>/ from the zip (PDFs only; refuses an existing course, `..`, absolute paths, duplicates). 01_convert --survey converts everything first, so the coordinator can propose course.json (slides, exams and solutions, exam ids, part labels, point tags or none, answer style) in plain words; I confirm or correct; 02_split_items tests it. 01_convert writes sources_hashes.csv itself when it is missing.
+3. Hand labels: the coordinator explains why they matter (first course: card labels agreed with mine at kappa 0.30) and asks once. Yes = it draws the samples and waits for me at the points where samples exist (exam items in setup, cards and coverage later); No = the agreement stages are skipped and the report says "model labels not checked against a human". It never reads the hand files: a separate script (00_check_hand) reports only counts.
+4. The run is unattended after setup: the order of run_all.py --from-raw; agents one lecture or batch per call; outputs already present are "found" and skipped (resume); samples are never redrawn (--if-missing); a fingerprint of every file after every stage stops the run on any change outside the course.
+5. Added at approval: a restart never needs me to delete anything (each restart is a new attempt folder runs/full/attempt_<n>/); state lives in files, not in the conversation (before every stage the coordinator reads the attempt's progress.md and the files; after a compaction it re-reads the skill and progress.md) — the lesson of #43; result claims computed, not hard-coded (#39); the report says when the skill tests L1–L4, E1–E3 were not run on a course.
+6. Card writer v2.2 writes the slides it could not card because of the 30-card cap in a new `uncarded_slides` column, so the second-pass rule can be checked from the files. This is an instruction change; Data 100's existing cards were written by earlier versions.
+7. checking-results v2.1: "run these checks after every stage", loaded once (#34); column counts with the read tool (#33).
+
+### Results
+- 00_new_course tested on a temporary copy: created a course, refused an existing one, rejected `../`, absolute and case-duplicate paths, nothing outside the copy changed. Survey and automatic hash file work on a course without course.json.
+- V2-A on a fresh copy of Data 100: run_all.py --from-raw 31/31, analysis mode 10/10, 08 PASS; every derived and results file byte-identical, except the four figures and value_summary.md, which changed in their titles and interpretive sentences only (#39; pixel-identical below the title band).
+- No-hand simulation: 07/07b SKIP, 10 and 11 run, the report carries "model labels not checked against a human".
+- Not run yet: the coordinator itself (V2-C, V2-A2, V2-B, run 3).
+
+### What it means
+- The tool now takes a zip and runs to the figures with a few questions at the start. The agent-stage and coordinator behaviour are still untested; the next steps test them.

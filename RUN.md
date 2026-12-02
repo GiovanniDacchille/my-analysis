@@ -47,18 +47,48 @@ Tested on 12/02/2026 on a copy of the repository with the PDFs in `courses/data1
 
 Why the agent steps are not automatic: the agents run inside OpenCode with my model, my key and my permission prompts, and the stops between stages are on purpose. In the first full labelling run, agents started runs on their own, ran several batches in one call and edited each other's output (`mistakes.md` #19-#26). The fix that worked was to take tools away (the runner agent has none; `/label` and `/examine` send a fixed message with the full path), and to check every stage before the next one. `/run-pipeline` shows the coordinator can run the later stages alone (run 2), with permissions that were tested (C1).
 
+## The whole study with the coordinator (V2)
+
+From one OpenCode session with the `coordinator` agent:
+
+```
+/run-pipeline full <path to zip> <new course name>   # new course
+/run-pipeline full <course name>                     # course already in courses/
+```
+
+The first form runs `src/00_new_course.py`, which creates `courses/<name>/` and unpacks
+the PDFs into `courses/<name>/raw/`; it refuses if that folder exists. The coordinator
+then surveys the PDFs, proposes `courses/<name>/course.json` in plain words, asks me to
+confirm it, tests it with `02_split_items`, and asks once about hand labels. After setup
+it runs the order of `run_all.py --from-raw` to the figures, sending the card writer one
+lecture per call and the labeller and examiner one batch per call. Hand-label stages run
+only when the hand files are there; without them the report says “model labels not checked
+against a human”.
+
+Every start is a new attempt: `courses/<course>/runs/full/attempt_1/`, `attempt_2/`, …
+with its own `progress.md`, `before.txt` and `after.txt`; `current_attempt.txt` names the
+current one. A stop or a hand-label pause is continued by starting the session again; no
+file has to be deleted. The full skill is `.opencode/skills/run-pipeline-full/`; the
+checks after every stage are in `.opencode/skills/checking-results/`.
+
+The card writer is v2.2: its `card_counts.csv` rows also carry `uncarded_slides`, the
+slides the 30-card cap left without a card. The coordinator uses that column for the
+plan's second-pass rule (more than 20 such slides). Data 100's existing
+`card_counts.csv` has no column, so it plans no second pass there and finds the existing
+`L25_extra.csv`.
+
 ## Using it on another course
 
 **Stays the same:** `AGENTS.md`, the agents and skills in `.opencode/`, the codebook labels (recall / compute / code / other-unclear, basic / advanced), `coverage.md`, the scripts and `run_all.py`.
 
 **The new course supplies:**
-- one folder `courses/<course>/`, with slide and exam PDFs (with solutions) in `courses/<course>/raw/`, with `sources_hashes.csv`;
-- `courses/<course>/course.json`: the `course` block (name, `raw_dir`, slide folder, one entry per exam for its question paper and solutions file, and the exam format), plus the optional `exam_ids`, `exam_order` and `session_logs`; the rest of `config.json` is the study design and stays;
-- `courses/<course>/README.md`: what the files are and where they came from;
-- hand labels on the exam and card samples, and the coverage judgements, in `courses/<course>/hand/`, made before any model label (the checks need them);
+- one folder `courses/<course>/`, with slide and exam PDFs (with solutions) in `courses/<course>/raw/`, with `sources_hashes.csv` (or let `01_convert` write it when missing);
+- `courses/<course>/course.json`: the `course` block (name, `raw_dir`, slide folder, one entry per exam for its question paper and solutions file, and the exam format), plus the optional `exam_ids`, `exam_order`, `ignored_pdfs`, `card_rule_version` and `session_logs`; the rest of `config.json` is the study design and stays;
+- `courses/<course>/README.md`: what the files are and where they came from (optional; the scripts do not read it);
+- hand labels on the exam and card samples, and the coverage judgements, in `courses/<course>/hand/`, made before any model label (the checks need them); optional;
 - the decision bars in `plan.md`, written before the first run.
 
-**Has to be changed in the scripts:** nothing. Every expected count is derived from the files a script reads or from the config, so a lost row still stops the run instead of passing silently, but a new course does not need its counts typed into the code. The checks stay relative: a batch count must equal `ceil(rows / batch size)`, a total must equal the rows read, and the bars are computed from the exam, placebo and sample counts.
+**Has to be changed in the scripts:** nothing. Every expected count is derived from the files a script reads or from the config, so a lost row still stops the run instead of passing silently, but a new course does not need its counts typed into the code. The checks stay relative: a batch count must equal `ceil(rows / batch size)`, a total must equal the rows read, and the bars are computed from the exam, placebo and sample counts. V2 adds the shared setup helpers `src/00_new_course.py`, `src/00_check_hand.py` and `src/01_convert.py --survey`; a course still needs no code of its own.
 
 Set these on a new course:
 
@@ -74,6 +104,8 @@ Set these on a new course:
 | `courses/<course>/course.json` → `course.exam_format.answer_marker` | the marker before a text answer, also used as the fallback with red | `Solution:` |
 | `courses/<course>/course.json` → `course.exam_format.stated_total` | regex for the exam's stated total, or `null` for no such check | `consists of\s+…\s+points` |
 | `courses/<course>/course.json` → `exam_ids`, `exam_order` | optional: exam ids for the analysis, and the order `items.csv` is written in; both default to the order of `course.exams` | both kept as they are |
+| `courses/<course>/course.json` → `ignored_pdfs` | optional: raw-relative PDFs that are neither slides nor exams (syllabus, formula sheet); skipped and left out of the hash manifest | not set |
+| `courses/<course>/course.json` → `card_rule_version` | optional: the card-writer rule version for every first-pass card file; without it, 03a uses Data 100's historical L01–L11 / L12+ mapping | not set |
 | `courses/<course>/course.json` → `session_logs` | optional: the card-writer session folder relative to the course folder, read-only; without it 10 skips the time section | `../../logs/sessions` |
 | `config.json` → `batches`, `samples`, `seeds`, `bootstrap_reps` | the design settings shared by more than one script | the study's settings |
 | `plan.md` | the decision bars, written before the first run | the study's bars |
@@ -90,6 +122,6 @@ uv run python src/00_snapshot.py --write after.txt
 uv run python src/00_snapshot.py --compare before.txt after.txt --course data100
 ```
 
-The comparison prints any file changed, added or removed outside `courses/data100/` and exits 1 if there is one. The coordinator will use it in V2 step 3b.
+The comparison prints any file changed, added or removed outside `courses/data100/` and exits 1 if there is one. In a full run, use the current attempt's files, for example `courses/data100/runs/full/attempt_1/before.txt` and `after.txt`; each restart gets the next attempt.
 
 Not tried: no second course was run, so how well this transfers is a claim about the design, not a result.

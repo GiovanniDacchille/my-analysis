@@ -4,6 +4,9 @@
 Run from the repository root with:
 
     uv run python src/07b_coverage_agreement.py
+    uv run python src/07b_coverage_agreement.py --if-available
+
+--if-available prints SKIP and exits 0 when the hand coverage file is missing.
 
 Reads (never modified)
 ----------------------
@@ -752,6 +755,9 @@ def self_test() -> None:
 
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if "--if-available" in sys.argv[1:] and not HAND_PATH.is_file():
+        print(f"SKIP: hand coverage judgements not found: {HAND_PATH.name}")
+        return 0
     try:
         self_test()
     except SelfTestError as exc:
