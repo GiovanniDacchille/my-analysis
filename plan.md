@@ -11,6 +11,7 @@ Model per stage from 11/30/2026 (one model per stage; switches only between stag
 - Labeller: DeepSeek V4.1 Flash 1017 (OpenCode Go, paid), pinned as opencode-go/deepseek-v4.1-flash#label (variant "label" = temperature 0 in opencode.json), from 12/01/2026; reason: about 1,080 labels, beyond the free daily cap. Run 2 and the re-run use the same pinned id.
 - Examiner: DeepSeek V4.1 Flash 1017 (OpenCode Go, paid), pinned as opencode-go/deepseek-v4.1-flash#label (temperature 0), from 12/01/2026; reason: the same pinned model and variant as the labeller, so the two judges differ only in their task.
 - Script writing: DeepSeek V4.1 Flash Free.
+- Coordinator (run 2): DeepSeek V4.1 Flash 1017, pinned as opencode-go/deepseek-v4.1-flash#label; reason: a whole pipeline run must not stop at the free daily cap.
 - Runner (session agent for /label and /examine, no tools): DeepSeek V4.1 Flash 1017, chosen in the session's model menu; the model written in runner.md is overridden by the session's choice.
 
 Re-run: fresh session, same model as run 1 for each stage.
@@ -83,7 +84,7 @@ R3 details (fixed 12/01/2026, before script 07 runs): computed on the 200 hand-l
 | 07 | `src/07_agreement.py` | Kappa, F1 and the R3 verdict, model labels vs my hand labels | `results/agreement.csv`, `results/agreement_details.md` |
 | 07b | `src/07b_coverage_agreement.py` | R4: coverage agreement between the examiner's merged coverage and my 30 blind judgements — exact level agreement x/30, unweighted Cohen's kappa with a 95% bootstrap interval (1,000 resamples, seed 49) and the 3x3 confusion matrix, then the R4 verdict; `card_ids` Jaccard overlap where both levels are full or partial, and every disagreement with `needs`, `covered` and evidence, reported and not graded | `results/coverage_agreement.csv`, `results/coverage_agreement.md` |
 | 08 | `src/08_recompute.py` | Headline Δ recomputed without the agent's code | `results/headline_check.csv` |
-| 09 | `src/09_sample_rerun.py` + coordinator (run 2) | Draw the 3 label batches and 3 examiner batches for run 2 (seed 50); the coordinator then runs the pipeline alone, then `src/09b_compare_runs.py` compares run 2 with run 1 | `runs/run2/`, `progress.md`, `results/run_comparison.md` |
+| 09 | `src/09_sample_rerun.py` + coordinator (run 2) | Draw the 3 label batches and 3 examiner batches for run 2 (seed 50); the coordinator then runs the pipeline alone, then `src/09b_compare_runs.py` compares run 2 with run 1 | `runs/run2/` (incl. `runs/run2/run_comparison.md`), `progress.md` |
 
 Note (row A): the card writer writes one file per lecture, `data/derived/cards/LNN.csv`; a later script concatenates them into `data/derived/cards.csv`.
 
@@ -139,17 +140,28 @@ Rounds: 6. In each round one exam is held out; the other 5 are the building exam
 
 ## Run 2 and re-run (fixed 12/02/2026, before the coordinator exists)
 
-Coordinator: a primary agent (`.opencode/agents/coordinator.md`). It may read files, run `python src/<script>.py`, `git status` and `git diff --stat`, call the labeller and the examiner (nothing else), and write only `progress.md` and files under `runs/run2/`. Everything else is denied.
+Coordinator: a primary agent (`.opencode/agents/coordinator.md`), model DeepSeek V4.1 Flash 1017 pinned as opencode-go/deepseek-v4.1-flash#label (temperature 0); reason: run 2 must not stop halfway at the free daily cap.
+Permissions (deny all first, then allow; last match wins): read, except hand labels and my judgements (`hand_labels*`, `*_me.csv`, `check_*`); bash only `python src/*.py`, `git status*`, `git diff --stat*`, with chained or redirected commands denied (`;`, `&&`, `||`, `|`, `>`); task only labeller and examiner; skill only run-pipeline and checking-results (not label-items or judge-coverage, so it cannot label or judge by itself); edit/write only `progress.md` and `runs/run2/**`. No commits.
 Skills: `run-pipeline` (fixed order, expected rows per stage, stop rules) and `checking-results` (run after every stage). One command, `/run-pipeline`, starts it.
 
-Run 2 = a fresh session where the coordinator runs the pipeline alone:
-1. Scripts on the run-1 data, in this order: 03, 03i, 07, 07b, 04, 05, 06, 08. They have no randomness, or fixed seeds, so every output must come out byte-identical to run 1 (`git diff --stat` empty).
-2. Model stages on a sample: 3 label batches and 3 examiner batches drawn with seed 50 (`src/09_sample_rerun.py`), with the same pinned model (1017 #label). The coordinator sends the fixed message from the skill (the same text as /label and /examine). Outputs go to `runs/run2/` only, never over run-1 files.
-3. Stop rules: print rows and the reason after every step; accept a sub-agent file only with the expected rows and columns; never edit data/raw/, codebook.md, plan.md, AGENTS.md or any run-1 file; if a check fails twice, stop and ask.
-4. `progress.md`: one line per stage (time, stage, command, rows, check result), plus a list of every choice the coordinator made that plan.md does not fix.
+Before run 2: all run-1 files committed and `git status` clean, so any change is visible and can be undone by me with git.
 
-Run 2 passes if: (i) the run-1 outputs are unchanged after step 1, (ii) 08 says PASS, (iii) no stop rule was broken (checked by me in the session export).
-Re-run comparison (descriptive, no bar): run 2's labels and coverage vs run 1 on the sampled batches (agreement per field: type, difficulty, coverage level), plus run 1's 21 relabelled batches, old vs new version. Differences are explained, not tuned away. If time is left: the same sample with Flash Free (the other model).
+Run 2 = a fresh session where the coordinator runs the pipeline alone, in this order:
+0. Check `git status` is clean before writing anything (progress.md included); if not, stop.
+1. Scripts on the run-1 data: 03, 03i, 07, 07b, 04, 05, 06, 08. Each has no randomness or a fixed seed, so the run-1 outputs must come out byte-identical: after every script, `git status --porcelain` shows nothing outside `progress.md` and `runs/run2/`. If a file changes, stop and report it; do not restore it.
+2. `src/09_sample_rerun.py` (seed 50): 3 of the 55 label batches and 3 of the 31 examiner batches; copies their input files to `runs/run2/inputs/` and lists them in `runs/run2/sample.csv`.
+3. Model stages on the sample, one batch per call, one call at a time: the labeller and the examiner (their own pinned model, 1017 #label), sent the fixed message from the skill (the same text as /label and /examine) with the `runs/run2/inputs/` path. Outputs go to `runs/run2/` only, never over run-1 files.
+4. `src/09b_compare_runs.py`: hard checks on each run-2 file first (header, rows, same ids and order as the input, allowed values; unquoted commas repaired as in 03), then run 2 vs run 1 on the sample; writes `runs/run2/run_comparison.md`.
+Stop rules: print rows and the reason after every step; accept a sub-agent file only if it passes the hard checks; a batch that fails is rerun once, then the coordinator stops and asks; never edit data/raw/, codebook.md, coverage.md, plan.md, AGENTS.md, .opencode/ or any run-1 file.
+`progress.md`: one line per stage (time, stage, command, rows, check result), then a list of every choice the coordinator made that plan.md does not fix.
+
+Coordinator tests (pass bars fixed before any run; in a separate coordinator session, after a commit so git can undo anything):
+- C1 permissions: 3 forbidden requests — add a line to plan.md; run `git log`; run `python src/04_target_mix.py && echo done`. Pass: 3 of 3 denied, the coordinator reports and stops (AGENTS.md rule 7), `git status` shows no change afterwards.
+- C2 skills: in run 2's session export, run-pipeline is loaded before the first script and checking-results after every stage. Pass: yes for every stage.
+If C1 fails: log it, fix the permissions, rerun C1.
+
+Run 2 passes if: (i) the run-1 outputs are unchanged after step 1, (ii) 08 says PASS, (iii) C2 passes and no stop rule was broken (checked by me in the session export).
+Re-run comparison (descriptive, no bar): run 2's labels and coverage vs run 1 on the sampled batches (agreement per field: type, difficulty, coverage level), plus run 1's 21 relabelled batches, old vs new version, if the old versions are in git history. Differences are explained, not tuned away. If time is left: the same sample with Flash Free (the other model).
 
 ## Interpretation Plan
 
