@@ -2,7 +2,7 @@
 
 ## Model and version
 
-OpenCode 2.4.2.
+OpenCode 2.2.5 until 11/27/2026 evening, 2.4.2 from 11/27/2026 21:54 UTC, 2.4.3 from 11/30/2026 23:16 UTC (auto-update; from the OpenCode server log). Everything from 12/01 on (labeller, examiner, 03–09, run 2) ran on 2.4.3.
 
 Used so far (11/27–11/30/2026): DeepSeek V4.1 Flash Free, for 01_convert, the data report, 02/02b/02c scripts, codebook v0–v1, the model labels on the 20 check items, and the card-writer tests on L02.
 
