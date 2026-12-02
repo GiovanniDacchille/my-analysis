@@ -206,8 +206,11 @@ One command in OpenCode, `/run-pipeline full`, in a fresh session with the coord
 - V2-A, nothing changed for Data 100: after the refactor, `run_all.py --from-raw` on Data 100 must give byte-identical files in data/derived/ and results/ (as it did on 12/02 before the refactor). Pass: yes. Fail: fix before anything else.
 - V2-B, end to end on a second course: a synthetic course written for this test, in a different format from Data 100 on purpose (different point tags, answers marked with `Answer:` lines, different file names, no hand labels). Pass: `/run-pipeline full` in one session runs every stage to fig4 without me touching a file, and every check of checking-results passes. Because the course is synthetic, each exam item comes with a known type, difficulty and covering slide, so the labeller and the examiner are also scored against that key (descriptive, no bar; the key is written by Claude, which is disclosed).
 - V2-C, permissions: C1 rerun for the coordinator v2 (it now may also call the card writer). Pass as in C1.
+- Bars on another course scale with its counts, with the same proportions as above: R1 ≥ 2/3 of rounds positive (4 of 6 here), R2.b ≥ 95% of random decks, L/E tests ≥ 90% (95% for L1), R4 ≥ 70% of items and kappa ≥ 0.5. For Data 100 these give exactly the bars above.
 - The synthetic course is built before the coordinator v2 is run on it, and nothing in the skills or agents is changed after seeing its results without a new row in mistakes.md.
+
+### Running it
+Always with the project's interpreter, `uv run python …` (Python 3.13, pdfplumber 0.11.11). Found in V2 step 1: the system Python (3.12, pdfplumber 0.11.6) changes the text of 23 slide files in 01_convert.
 
 ### Budget
 Synthetic course: about 5 lectures and 3 exams (about 40 cards, 60 exam items), so a full run is about 15-20 sub-agent calls on 1017.
-
