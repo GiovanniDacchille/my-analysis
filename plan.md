@@ -216,3 +216,5 @@ Always with the project's interpreter, `uv run python …` (Python 3.13, pdfplum
 
 ### Budget
 Synthetic course: about 5 lectures and 3 exams (about 40 cards, 60 exam items), so a full run is about 15-20 sub-agent calls on 1017.
+
+- Layout (decided 12/02/2026, before any coordinator v2 code): one folder per course, courses/<course>/ with raw/, derived/, results/, runs/, hand/ and course.json (the course block). The tool (src/, .opencode/, AGENTS.md, run_all.py, README.md, RUN.md, plan.md, config.json with the design defaults) is shared and never holds course files. Data 100 moves to courses/data100/ with git mv, content byte-identical. Agents may read and write only under courses/; a run stops if any file outside courses/<its course>/ changes (checked by a fingerprint of every file, because OpenCode permissions cannot change per run).
