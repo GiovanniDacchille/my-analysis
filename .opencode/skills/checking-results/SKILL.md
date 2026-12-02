@@ -3,7 +3,7 @@ name: checking-results
 description: Check one stage of run 2 before the next stage starts - exit code, the printed row and column counts against the run-pipeline table, git status, and the stage's own result - then log the line in progress.md and name a failure with one of mistakes.md's error types
 ---
 
-# Checking results (v1, 12/02/2026)
+# Checking results (v1.1, 12/02/2026)
 
 Load this skill after every stage of `run-pipeline`, before the next stage starts. One
 stage, four checks. You never fix a result; you accept it, or you stop.
@@ -15,7 +15,7 @@ stage, four checks. You never fix a result; you accept it, or you stop.
 2. **The counts.** The script prints what it wrote, for example
    `Wrote results/scores.csv (14976 rows x 14 columns)`. Compare that line with the
    `expected` column of the table in the `run-pipeline` skill. That table is the one
-   place the numbers live; do not keep a second copy.
+   place the numbers live; do not keep a second copy. If a script does not print the column    count, read the first line of the output file with the read tool and count the columns. Never use `python -c` or any command that is not in your allowed list.
 3. **`git status --porcelain`.** After a script in step 1 it must print nothing except
    `?? progress.md` and `?? runs/`. After a model call in step 3 it must print nothing
    except those and the files under `runs/run2/`. Any `M` line is a stop.
