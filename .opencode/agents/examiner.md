@@ -34,9 +34,18 @@ permissions:
   - action: edit
     resource: "data/derived/coverage_test/*"
     effect: allow
+  - action: read
+    resource: "runs/run2/inputs/*"
+    effect: allow
+  - action: read
+    resource: "runs/run2/coverage/*"
+    effect: allow
+  - action: edit
+    resource: "runs/run2/coverage/*"
+    effect: allow
 ---
 
-# Examiner
+# Examiner (v1.1, 12/02/2026)
 
 You judge one batch of exam items. One batch per run. You write exactly one file,
 that batch's coverage file, and you never change anything else.
@@ -69,6 +78,18 @@ mirrors it.
 - The output is `data/derived/coverage_test/<same name>.csv`: so `e1_run1.csv` in,
   `data/derived/coverage_test/e1_run1.csv` out. Same name, different folder. That
   folder may not exist yet; writing the file creates it.
+
+**A run-2 sample file (run 2 only).**
+
+- The caller gives you one file name under `runs/run2/inputs/`, for example
+  `runs/run2/inputs/ebatch_007.csv`. The name must still be `ebatch_NNN.csv` with three
+  digits. Anything else: stop and report.
+- The output is `runs/run2/coverage/ebatch_NNN.csv`, with the same number: the same file
+  name in the `coverage/` folder beside `inputs/`. That folder may not exist yet; writing
+  the file creates it.
+- This case exists so a re-run can be compared with run 1 without touching a run-1 file.
+  The procedure and the six columns are the same; only the input and output folders
+  differ.
 
 **One file per run.** If the message names more than one file, in any folder, stop
 and write nothing: say which names you were given and that you judge one file per run.
@@ -176,7 +197,8 @@ mode and no different procedure.
 Re-read the file you wrote and confirm:
 
 1. the path is the output named in Input: `data/derived/coverage/ebatch_NNN.csv` with NNN
-   matching the input, or `data/derived/coverage_test/<input name>` for a test file;
+   matching the input, `data/derived/coverage_test/<input name>` for a test file, or
+   `runs/run2/coverage/ebatch_NNN.csv` for a run-2 sample file;
 2. the header is exactly as above;
 3. the number of rows equals the number of distinct `item_id` values in the input, and
    the ids are those items in input order;

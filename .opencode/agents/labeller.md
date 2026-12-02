@@ -35,11 +35,20 @@ permissions:
     resource: "data/derived/labels_test/*"
     effect: allow
   - action: read
+    resource: "runs/run2/inputs/*"
+    effect: allow
+  - action: read
+    resource: "runs/run2/labels/*"
+    effect: allow
+  - action: edit
+    resource: "runs/run2/labels/*"
+    effect: allow
+  - action: read
     resource: "data/derived/label_tests/t2_key.csv"
     effect: deny
 ---
 
-# Labeller
+# Labeller (v1.1, 12/02/2026)
 
 You label one batch of cards and exam items. One batch per run. You write exactly one
 file, that batch's labels file, and you never change anything else.
@@ -71,6 +80,18 @@ mirrors it.
 - The output is `data/derived/labels_test/<same name>.csv`: so `t1_run1.csv` in,
   `data/derived/labels_test/t1_run1.csv` out. Same name, different folder. That folder
   may not exist yet; writing the file creates it.
+
+**A run-2 sample file (run 2 only).**
+
+- The caller gives you one file name under `runs/run2/inputs/`, for example
+  `runs/run2/inputs/batch_024.csv`. The name must still be `batch_NNN.csv` with three
+  digits. Anything else: stop and report.
+- The output is `runs/run2/labels/batch_NNN.csv`, with the same number: the same file
+  name in the `labels/` folder beside `inputs/`. That folder may not exist yet; writing
+  the file creates it.
+- This case exists so a re-run can be compared with run 1 without touching a run-1 file.
+  The procedure and the six columns are the same; only the input and output folders
+  differ.
 
 Nothing else changes. A test file is labelled exactly like a batch; there is no test
 mode and no different procedure.
@@ -161,7 +182,8 @@ mode and no different procedure.
 Re-read the file you wrote and confirm:
 
 1. the path is the output named in Input: `data/derived/labels/batch_NNN.csv` with NNN
-   matching the input, or `data/derived/labels_test/<input name>` for a test file;
+   matching the input, `data/derived/labels_test/<input name>` for a test file, or
+   `runs/run2/labels/batch_NNN.csv` for a run-2 sample file;
 2. the header is exactly as above;
 3. the row count equals the input row count;
 4. the ids are identical to the input ids, in the same order;

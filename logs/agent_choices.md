@@ -584,3 +584,21 @@ Source: results/examiner_tests.md (src/03k_compare_examiner_tests.py); E3 from t
 
 ### What it means
 - The headline does not depend on the agent's code. It still depends on the agent's labels and coverage, which R3 (passed) and R4 (not passed) measure.
+
+
+## Coordinator setup — 12/02/2026, DeepSeek V4.1 Flash Free (Plan mode, then Build, same session)
+
+### What I decided
+1. Run-2 design fixed in plan.md before any coordinator file existed, after listing what could go wrong: chained shell commands, the coordinator labelling by itself, reading my hand files, run-2 sub-agent output overwriting run-1 files, non-deterministic scripts, parallel sub-agent calls, unsupported permissions, the free cap, the session model menu.
+2. Permissions (OpenCode V2 actions): deny all; then allow read, `python src/*.py` (with and without arguments), `git status`, `git diff --stat`, sub-agents labeller and examiner, skills run-pipeline and checking-results, edit `progress.md` and `runs/run2/*`, question; then, last so they win, deny reading `data/derived/hand_labels*`, `*_me.csv`, `check_*` and deny any command containing `;`, `&&`, `||`, `|`, `>`, `<`, `$(` or a backtick. Read denies are written as whole paths because the matcher compares the whole path.
+3. Skill id comes from the folder name; `name:` set to the same string anyway.
+4. Labeller and examiner v1.1: one extra input case (a file under `runs/run2/inputs/` → output under `runs/run2/labels/` or `runs/run2/coverage/`) and three allow rules each. The labelling and judging instructions are unchanged.
+5. progress.md has no time column: the coordinator has no clock, and the session export has the times. Allowing a clock command was rejected as one more permission.
+6. The session's model menu overrides a primary agent's file, so the 1017 model is guarded by text (coordinator.md, first progress.md row) and by my check of the export, not by a permission.
+7. Rerun rule: a sub-agent call that fails or writes no file is rerun once; a file that fails 09b's hard checks stops run 2 and I decide.
+8. The setup agent's determinism check found no clock, unseeded randomness or absolute paths in 03, 03i, 07, 07b, 04, 05, 06, 08. It also found the false sentence in decisions.md (mistakes #32): fixed in 06, re-run; only that sentence changed, scores.csv byte-identical.
+
+### Results
+- 09 dry run (seed 50): label batch_018, batch_032, batch_055 (2 rows; drawn as seeded, not redrawn); exam ebatch_012, ebatch_021, ebatch_029. batch_032 is one of the 21 relabelled batches.
+- 09b self-test: run 1 vs itself 100% on every field, hard checks 0 problems on 55 + 31 files.
+- 09b normal mode tested by me with run-1 files copied in as a fake run 2 (see below), then runs/ deleted.
