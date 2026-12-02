@@ -196,9 +196,9 @@ Why: the professor confirmed on 12/02/2026 that the project must run end to end 
 One command in OpenCode, `/run-pipeline full`, in a fresh session with the coordinator agent. The coordinator runs every stage from the PDFs to the figures, in the fixed order of the run-pipeline skill (v2): the scripts, and the card writer, labeller and examiner as sub-agents, one batch per call. After each stage it runs the checks of checking-results and stops at the first failure. Steps that need me (hand labels) are optional: if the hand-label files exist, the agreement stages (07, 07b) run and R3/R4 are judged; if not, they are skipped and the report says so.
 
 ### What "any plausible dataset" means here (the input contract)
-- `data/raw/<course>/slides/*.pdf`: one PDF per lecture, in lecture order by file name.
-- `data/raw/<course>/exams/<exam_id>.pdf` and `<exam_id>_solutions.pdf`: at least 3 past exams with solutions (the rounds need 1 held-out + at least 2 building exams).
-- `config.json`, a `course` block: course name, raw folder, and how exam parts are written (the point tag, e.g. `[2 Pts]` or `(3 points)`, and how answers are marked: red text or an `Answer:` line). Exam ids are read from the file names; every count (lectures, cards, items, batches) is computed from the files, never typed into a script.
+- `data/raw/<course>/<slides folder>/*.pdf`: one PDF per lecture; lecture ids L01, L02, … follow the sorted file names (`data/derived/lectures.csv`).
+- At least 3 past exams, each a question PDF and a solutions PDF, with any file names (the rounds need 1 held-out + at least 2 building exams). Raw files are never renamed.
+- `config.json`, a `course` block: course name, raw folder, slides folder, the exams (exam id → question file, solutions file), and how exam parts are written (`exam_format`: the part label and point tag, e.g. `[2 Pts]` or `(3 points)`, or no points at all; and how answers are marked: red text or a text marker such as `Answer:`). The exam ids are the labels given in that block (changed 12/02 in step 2 from "read from the file names", because raw files are never renamed). Every count (lectures, cards, items, batches) is computed from the files, never typed into a script.
 - Optional: hand labels and coverage judgements, as in version 1.
 - One course per copy of the repository (`git worktree` or a copy): data/derived/ and results/ belong to one course.
 
