@@ -589,8 +589,12 @@ def read_decks(exams: list[str], cards: list[str],
     return decks
 
 
-def check_plan_bars() -> None:
-    """Stop if a bar quoted in decisions.md is not in plan.md word for word."""
+def check_plan_bars() -> bool:
+    """Stop if a bar quoted in decisions.md is not in plan.md word for word.
+
+    Return True when plan.md holds the in-sample line, so the note about it in
+    decisions.md is written only while the plan is missing that line.
+    """
     if not PLAN_PATH.is_file():
         raise InputError([f"missing input: {display_path(PLAN_PATH)}"])
     text = PLAN_PATH.read_text(encoding="utf-8")
@@ -608,6 +612,7 @@ def check_plan_bars() -> None:
         f"  plan.md: {len(BARS)} decision bar(s) found word for word; "
         f"in-sample line {found}"
     )
+    return in_sample
 
 
 def card_p(copies: int, r: float) -> float:
@@ -774,7 +779,7 @@ def main() -> int:
         decks = read_decks(
             exams, cards, cell_by_card, seeds, total_copies, per_card
         )
-        check_plan_bars()
+        plan_has_in_sample = check_plan_bars()
     except InputError as exc:
         print(f"ERROR: {len(exc.messages)} problem(s); nothing written",
               file=sys.stderr)
@@ -1459,12 +1464,13 @@ def main() -> int:
     for note in notes:
         lines.append(f"- {note}")
     lines.append("")
-    lines.append(
-        "The in-sample scoring was requested on 12/02/2026. As of this run "
-        "`plan.md` does not yet hold that line; `src/06_score.py` reports it "
-        "and does not edit the plan."
-    )
-    lines.append("")
+    if not plan_has_in_sample:
+        lines.append(
+            "The in-sample scoring was requested on 12/02/2026. As of this run "
+            "`plan.md` does not yet hold that line; `src/06_score.py` reports it "
+            "and does not edit the plan."
+        )
+        lines.append("")
     lines.append(
         "This is a simulated expected score, not real students; no claim is "
         "made about how people learn. Rounding: Δ to 3 decimals in this "

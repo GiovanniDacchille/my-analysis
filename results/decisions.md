@@ -135,6 +135,4 @@ Advanced-card citations over all 303 items: `L17_C30` 0, `L24_C05` 6. Per round,
 - Only two cards are labelled advanced (`L17_C30`, `L24_C05`), which is why run (c) and the no-floor deck (e) are reported.
 - Items with `needs_figure` = yes: 44, removed only in run (b).
 
-The in-sample scoring was requested on 12/02/2026. As of this run `plan.md` does not yet hold that line; `src/06_score.py` reports it and does not edit the plan.
-
 This is a simulated expected score, not real students; no claim is made about how people learn. Rounding: Δ to 3 decimals in this file, full precision in `results/scores.csv`.
