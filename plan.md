@@ -187,3 +187,27 @@ Re-run comparison (descriptive, no bar): run 2's labels and coverage vs run 1 on
 - Optional, if time allows: agent learners (closed book, citing card IDs) as a usability check; and one sealed, unseen exam (e.g. Spring 2026 final), used once at the end after all choices are frozen.
 
 - Change (11/30/2026, after card writing, before any labels or scores): lectures where the 30-card cap left more than 20 substantive slides without a card get a second pass on those slides only (up to 30 extra cards). This applies to L25 (PCA, 134 slides, 27 slides uncarded). Reason: equal caps underrepresent very long lectures.
+
+## Version 2: general and end to end (fixed 12/02/2026, before any v2 code exists)
+
+Why: the professor confirmed on 12/02/2026 that the project must run end to end and work on any plausible dataset with the same goal. Version 1 (everything above, results in results/) stays as it is and is the analysis of Data 100; version 2 changes how the pipeline is run and what it accepts, not the study design.
+
+### What "end to end" means here
+One command in OpenCode, `/run-pipeline full`, in a fresh session with the coordinator agent. The coordinator runs every stage from the PDFs to the figures, in the fixed order of the run-pipeline skill (v2): the scripts, and the card writer, labeller and examiner as sub-agents, one batch per call. After each stage it runs the checks of checking-results and stops at the first failure. Steps that need me (hand labels) are optional: if the hand-label files exist, the agreement stages (07, 07b) run and R3/R4 are judged; if not, they are skipped and the report says so.
+
+### What "any plausible dataset" means here (the input contract)
+- `data/raw/<course>/slides/*.pdf`: one PDF per lecture, in lecture order by file name.
+- `data/raw/<course>/exams/<exam_id>.pdf` and `<exam_id>_solutions.pdf`: at least 3 past exams with solutions (the rounds need 1 held-out + at least 2 building exams).
+- `config.json`, a `course` block: course name, raw folder, and how exam parts are written (the point tag, e.g. `[2 Pts]` or `(3 points)`, and how answers are marked: red text or an `Answer:` line). Exam ids are read from the file names; every count (lectures, cards, items, batches) is computed from the files, never typed into a script.
+- Optional: hand labels and coverage judgements, as in version 1.
+- One course per copy of the repository (`git worktree` or a copy): data/derived/ and results/ belong to one course.
+
+### How it is checked
+- V2-A, nothing changed for Data 100: after the refactor, `run_all.py --from-raw` on Data 100 must give byte-identical files in data/derived/ and results/ (as it did on 12/02 before the refactor). Pass: yes. Fail: fix before anything else.
+- V2-B, end to end on a second course: a synthetic course written for this test, in a different format from Data 100 on purpose (different point tags, answers marked with `Answer:` lines, different file names, no hand labels). Pass: `/run-pipeline full` in one session runs every stage to fig4 without me touching a file, and every check of checking-results passes. Because the course is synthetic, each exam item comes with a known type, difficulty and covering slide, so the labeller and the examiner are also scored against that key (descriptive, no bar; the key is written by Claude, which is disclosed).
+- V2-C, permissions: C1 rerun for the coordinator v2 (it now may also call the card writer). Pass as in C1.
+- The synthetic course is built before the coordinator v2 is run on it, and nothing in the skills or agents is changed after seeing its results without a new row in mistakes.md.
+
+### Budget
+Synthetic course: about 5 lectures and 3 exams (about 40 cards, 60 exam items), so a full run is about 15-20 sub-agent calls on 1017.
+
