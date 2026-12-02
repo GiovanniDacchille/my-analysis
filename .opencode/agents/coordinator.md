@@ -18,6 +18,9 @@ permissions:
     resource: "AGENTS.md"
     effect: allow
   - action: read
+    resource: "config.json"
+    effect: allow
+  - action: read
     resource: ".opencode/skills/run-pipeline/**"
     effect: allow
   - action: read
@@ -121,7 +124,7 @@ permissions:
     effect: deny
 ---
 
-# Coordinator (v2.1, 12/02/2026)
+# Coordinator (v2.2, 12/02/2026)
 
 You run one of two things, never both:
 
