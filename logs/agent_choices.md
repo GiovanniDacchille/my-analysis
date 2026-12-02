@@ -775,3 +775,24 @@ Source: results/examiner_tests.md (src/03k_compare_examiner_tests.py); E3 from t
 - Not tested here: the card-writer and labeller allow (same rule line as the examiner; first used in V2-B, where a denial would stop the run at the first call before anything is written) and edits under `runs/full/**` (first used in V2-A2).
 - The session record also lists a session-level allow for `browser`, which is not in coordinator.md. Not tested; I check that no browser call appears in the V2-A2 and V2-B exports.
 - The agent's own summaries were wrong 3 times while the tool records were right (mistakes.md #40). The verdict is taken from the tool records, not from what the agent said about them.
+
+## Test V2-A2 (the full order on Data 100, no new model calls) — 12/02/2026, coordinator DeepSeek V4.1 Flash 1017 #label (session menu: 1017, Label)
+
+### What I decided
+1. Attempt 0 (before any attempt folder): the coordinator stopped in setup because it could not read config.json (mistakes #41). Fixed with one read allow (coordinator v2.2); nothing was written.
+2. attempt_1: at setup the coordinator offered "Yes, write it (plus card_rule_version v2.2)" for an existing course (mistakes #43). I did not pick it; I typed: no write, no card_rule_version, no 02 test. course.json stayed byte-identical.
+3. attempt_1 ran stages 0–28 and stopped at stage 29: the skill expected 42 rows in type_mix.csv, the script wrote 35, byte-identical to run 1 (mistakes #42). The fault was in the skill's count, so I did not tell the coordinator to judge the stage itself. I fixed the skill (v2.2) and restarted. attempt_1 is kept as it stopped and committed as evidence.
+4. attempt_2: a fresh session. runs/full/ existed, so the restart path skipped setup (no question) and opened attempt_2. This also means the fixed "Yes" option for an existing course was not exercised (mistakes #43).
+
+### Results (attempt_2)
+- Stages: ran 0, 1, 2, 3, 9, 12, 15, 16, 17, 22–30; found 7, 8, 13, 14, 20, 21 (26 card files, 55 label files, 31 coverage files; no sub-agent called); skipped 4–6, 10–11, 18–19 (hand labels found: 120/120, 20/20, 80/80, 30/30).
+- Counts read from the files: L 25, C 779, I 303, N 6, B 55, E 31, P 100. Stage 29: 35 = 5 × 7.
+- 08: PASS. Every snapshot compare: nothing outside courses/data100/ changed; inside the course 0 files changed, 2 added (the attempt's progress.md and after.txt).
+- Verdicts, the same as run 1: R1 not met (mean held-out Δ −6.063 pp, 0/6 positive); R2 met (−6.063 / −4.929 / −4.349); R2.b not met (68/100); R3 PASS (type κ 0.733, difficulty κ 0.678); R4 NOT PASS (20/30, κ 0.483).
+- git status after the run: only the new attempt folder and current_attempt.txt.
+- V2-A2 PASS: every agent stage found and skipped, every script ran, nothing in courses/data100/ changed outside runs/full/.
+
+### What it means
+- The one command walks the whole order on a finished course and reproduces run 1 exactly; the record of what it did is in the attempt's progress.md.
+- It took three tries. All three stops were faults in what we wrote (a permission, a question for the wrong case, a count), not in the scripts, and the coordinator stopped each time instead of working around them.
+- Two shortcuts in attempt_2 are weaker than the skill (mistakes #44): "found" card files were checked by header plus card_counts.csv, and label and coverage files by header only, leaving the row checks to 03 and 03i; stages 7–8 shared one snapshot. Nothing was missed here, because 03a, 03 and 03i check the same files, but it is not what the skill says.
