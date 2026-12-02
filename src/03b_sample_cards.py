@@ -7,11 +7,11 @@ Run from the repository root with:
 
 Reads
 -----
-data/derived/cards.csv
+derived/cards.csv
 
 Writes
 ------
-data/derived/hand_labels_cards.csv   the card hand-label sample
+hand/hand_labels_cards.csv   the card hand-label sample
 
 Purpose: the card half of the hand-label set (T3).  I label these cards blind
 with codebook v1, the model labels the same cards, and src/07_agreement.py
@@ -33,11 +33,12 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-CARDS_CSV = ROOT / "data" / "derived" / "cards.csv"
-HAND_CARDS_CSV = ROOT / "data" / "derived" / "hand_labels_cards.csv"
+from course_paths import ROOT, course_root, load_config
+COURSE_NAME, COURSE_ROOT = course_root()
+CARDS_CSV = COURSE_ROOT / "derived" / "cards.csv"
+HAND_CARDS_CSV = COURSE_ROOT / "hand" / "hand_labels_cards.csv"
 
-CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+CONFIG = load_config(COURSE_ROOT)
 SAMPLE_SEED = CONFIG["seeds"]["hand_cards"]
 SAMPLE_SIZE = CONFIG["samples"]["hand_cards"]
 

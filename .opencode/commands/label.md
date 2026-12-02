@@ -1,5 +1,5 @@
 ---
-description: Label one labeller input file (a label_batches batch or a label_tests test file) and report back
+description: Label one labeller input file by its full path under courses/<course>/ (a label_batches batch, a label_tests test file, or a run-2 input) and report back
 agent: labeller
 subagent: true
 ---

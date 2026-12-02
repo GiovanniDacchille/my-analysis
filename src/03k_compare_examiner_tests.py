@@ -7,14 +7,14 @@ Run from the repository root with:
 
 Reads
 -----
-data/derived/exam_tests/e1_run1.csv, e1_run2.csv, e2_reversed.csv
+derived/exam_tests/e1_run1.csv, e1_run2.csv, e2_reversed.csv
     The test inputs, made by src/03j_make_examiner_tests.py.  Read here for the
     item ids and their order only; no card text and no coverage level comes
     from this folder.
-data/derived/coverage_test/e1_run1.csv
-data/derived/coverage_test/e1_run2.csv
+derived/coverage_test/e1_run1.csv
+derived/coverage_test/e1_run2.csv
     E1: ebatch_001 judged in two fresh sessions; must agree by item_id.
-data/derived/coverage_test/e2_reversed.csv
+derived/coverage_test/e2_reversed.csv
     E2: the same batch with its items in reverse order, against E1 run 1.
 
 Writes
@@ -60,10 +60,11 @@ import math
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-COVERAGE_TEST_DIR = ROOT / "data" / "derived" / "coverage_test"
-EXAM_TESTS_DIR = ROOT / "data" / "derived" / "exam_tests"
-OUT_MD = ROOT / "results" / "examiner_tests.md"
+from course_paths import ROOT, course_root, load_config
+COURSE_NAME, COURSE_ROOT = course_root()
+COVERAGE_TEST_DIR = COURSE_ROOT / "derived" / "coverage_test"
+EXAM_TESTS_DIR = COURSE_ROOT / "derived" / "exam_tests"
+OUT_MD = COURSE_ROOT / "results" / "examiner_tests.md"
 
 FIELDS = ["item_id", "coverage", "needs", "covered", "card_ids", "evidence"]
 HEADER = ",".join(FIELDS)
@@ -72,7 +73,7 @@ LEVELS = {"full", "partial", "none"}
 GRADED = "coverage"
 COUNT_FIELDS = ("needs", "covered")
 
-CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+CONFIG = load_config(COURSE_ROOT)
 EXPECTED_ITEMS = CONFIG["batches"]["exam_batch_size"]
 CARDS_PER_ITEM = CONFIG["batches"]["top_n"]
 MAX_CARDS = 3
@@ -109,10 +110,12 @@ class InputError(Exception):
 
 def display_path(path: Path) -> str:
     """Show a repo-relative path when possible, else the absolute path."""
-    try:
-        return path.relative_to(ROOT).as_posix()
-    except ValueError:
-        return str(path)
+    for base in (COURSE_ROOT, ROOT):
+        try:
+            return path.relative_to(base).as_posix()
+        except ValueError:
+            pass
+    return str(path)
 
 
 def short_sha(path: Path) -> str:
@@ -584,7 +587,7 @@ def render(results: list[dict], expected: list[str], reversed_order: list[str]) 
     lines.append(
         "- **Nothing here compares the examiner with my hand judgements.** That "
         f"is R4, on the {CONFIG['samples']['coverage']} blind items in "
-        "`data/derived/hand_coverage_items_me.csv`, a later script."
+        "`hand/hand_coverage_items_me.csv`, a later script."
     )
     lines.append("")
     return "\n".join(lines)
@@ -625,7 +628,7 @@ def main() -> int:
         return 1
     if reversed_order != list(reversed(expected)):
         print(
-            "ERROR: data/derived/exam_tests/e2_reversed.csv is not the item "
+            "ERROR: derived/exam_tests/e2_reversed.csv is not the item "
             "order of e1_run1.csv reversed; test E2 would test nothing. "
             "Rerun src/03j_make_examiner_tests.py. No file written.",
             file=sys.stderr,

@@ -7,25 +7,25 @@ Run from the repository root with:
 
 Reads (never modified)
 ----------------------
-data/derived/cards/*.csv
+derived/cards/*.csv
     One file per lecture (LNN.csv), plus optional second-pass files
     (LNN_extra.csv).  Required columns: card_id, lecture, slides, front, back.
     Every raw row, header included, must have exactly those 5 fields, counted
     with csv.reader; a row with more or fewer is a hard error naming the
     card_id and the field count.
-logs/card_counts.csv
+derived/card_counts.csv
     The card writer's row count per file, keyed by file stem.
-data/derived/lectures.csv
+derived/lectures.csv
     The lecture table written by src/01b_lectures.py: lecture_id, slide_file,
     one row per lecture in the slide files' sorted order.  Every lecture needs
     a first-pass card file, and every card file's lecture must be listed here.
-data/derived/slides/*.md
+derived/slides/*.md
     One Markdown file per lecture, named by lectures.csv.  A cited slide N must
     exist as a "## slide N" heading in the matching lecture file.
 
 Writes
 ------
-data/derived/cards.csv
+derived/cards.csv
     All cards with columns card_id, lecture, slides, front, back, pass,
     rule_version.
 results/card_validation.csv
@@ -42,13 +42,14 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-CARDS_DIR = ROOT / "data" / "derived" / "cards"
-SLIDES_DIR = ROOT / "data" / "derived" / "slides"
-LECTURES_CSV = ROOT / "data" / "derived" / "lectures.csv"
-COUNTS_CSV = ROOT / "logs" / "card_counts.csv"
-CARDS_OUT = ROOT / "data" / "derived" / "cards.csv"
-VALIDATION_OUT = ROOT / "results" / "card_validation.csv"
+from course_paths import ROOT, course_root, load_config
+COURSE_NAME, COURSE_ROOT = course_root()
+CARDS_DIR = COURSE_ROOT / "derived" / "cards"
+SLIDES_DIR = COURSE_ROOT / "derived" / "slides"
+LECTURES_CSV = COURSE_ROOT / "derived" / "lectures.csv"
+COUNTS_CSV = COURSE_ROOT / "derived" / "card_counts.csv"
+CARDS_OUT = COURSE_ROOT / "derived" / "cards.csv"
+VALIDATION_OUT = COURSE_ROOT / "results" / "card_validation.csv"
 
 REQUIRED_FIELDS = ["card_id", "lecture", "slides", "front", "back"]
 CARDS_FIELDS = REQUIRED_FIELDS + ["pass", "rule_version"]
@@ -104,7 +105,7 @@ def file_sort_key(path: Path) -> tuple[int, int, str]:
 
 
 def read_card_counts(path: Path) -> dict[str, int]:
-    """Read logs/card_counts.csv, keyed by file stem (the lecture column)."""
+    """Read derived/card_counts.csv, keyed by file stem (the lecture column)."""
     counts: dict[str, int] = {}
     with path.open(newline="", encoding="utf-8-sig") as handle:
         reader = csv.DictReader(handle)
@@ -130,7 +131,7 @@ def read_lectures(path: Path) -> dict[str, str]:
     """Read lectures.csv and return lecture id -> slide file name."""
     if not path.is_file():
         raise ValueError(
-            "missing data/derived/lectures.csv; run src/01b_lectures.py first"
+            "missing derived/lectures.csv; run src/01b_lectures.py first"
         )
     mapping: dict[str, str] = {}
     with path.open(newline="", encoding="utf-8-sig") as handle:
@@ -186,10 +187,12 @@ def slide_numbers(path: Path) -> set[int]:
 
 def display_path(path: Path) -> str:
     """Show a repo-relative path when possible, else the absolute path."""
-    try:
-        return str(path.relative_to(ROOT))
-    except ValueError:
-        return str(path)
+    for base in (COURSE_ROOT, ROOT):
+        try:
+            return str(path.relative_to(base))
+        except ValueError:
+            pass
+    return str(path)
 
 
 def count_warnings(front: str, back: str) -> dict[str, int]:
@@ -242,14 +245,14 @@ def main() -> int:
     try:
         counts = read_card_counts(COUNTS_CSV)
     except (OSError, ValueError) as exc:
-        errors.append(f"logs/card_counts.csv: {exc}")
+        errors.append(f"derived/card_counts.csv: {exc}")
         counts = {}
 
     try:
         lectures = read_lectures(LECTURES_CSV)
         slide_files = {lecture: SLIDES_DIR / name for lecture, name in lectures.items()}
     except (OSError, ValueError) as exc:
-        errors.append(f"data/derived/lectures.csv: {exc}")
+        errors.append(f"derived/lectures.csv: {exc}")
         slide_files = {}
 
     records: list[dict[str, str]] = []
@@ -305,7 +308,7 @@ def main() -> int:
         existing_slides = slide_numbers(slide_path) if slide_path else set()
         if slide_path is None:
             errors.append(
-                f"{path.name}: lecture {lecture} is not in data/derived/lectures.csv"
+                f"{path.name}: lecture {lecture} is not in derived/lectures.csv"
             )
 
         warning_counts = {field: 0 for field in WARNING_FIELDS}
@@ -406,10 +409,10 @@ def main() -> int:
 
         logged = counts.get(path.stem)
         if logged is None:
-            errors.append(f"{path.name}: no row in logs/card_counts.csv")
+            errors.append(f"{path.name}: no row in derived/card_counts.csv")
         elif logged != len(rows):
             errors.append(
-                f"{path.name}: {len(rows)} rows but logs/card_counts.csv "
+                f"{path.name}: {len(rows)} rows but derived/card_counts.csv "
                 f"says {logged}"
             )
 
@@ -463,7 +466,7 @@ def main() -> int:
     discovered = {path.stem for path in files}
     for stem in sorted(set(counts) - discovered):
         errors.append(
-            f"logs/card_counts.csv lists {stem!r} but there is no card file"
+            f"derived/card_counts.csv lists {stem!r} but there is no card file"
         )
 
     if errors:
@@ -505,7 +508,7 @@ def main() -> int:
         for field in WARNING_FIELDS
     }
 
-    print(f"Read {len(files)} card files from data/derived/cards/")
+    print(f"Read {len(files)} card files from derived/cards/")
     for row in per_file:
         print(
             f"  {row['file']}: {row['cards']} cards "

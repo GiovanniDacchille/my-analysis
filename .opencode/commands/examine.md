@@ -1,5 +1,5 @@
 ---
-description: Judge coverage for one examiner input file (an exam_batches batch or an exam_tests test file) and report back
+description: Judge coverage for one examiner input file by its full path under courses/<course>/ (an exam_batches batch, an exam_tests test file, or a run-2 input) and report back
 agent: examiner
 subagent: true
 ---

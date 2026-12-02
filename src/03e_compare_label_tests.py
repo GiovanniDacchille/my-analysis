@@ -7,17 +7,17 @@ Run from the repository root with:
 
 Reads
 -----
-data/derived/labels_test/t1_run1.csv
-data/derived/labels_test/t1_run2.csv
+derived/labels_test/t1_run1.csv
+derived/labels_test/t1_run2.csv
     L1: batch_001 labelled in two fresh sessions; must agree by id.
-data/derived/labels_test/t2_dev.csv
-data/derived/label_tests/t2_key.csv
+derived/labels_test/t2_dev.csv
+derived/label_tests/t2_key.csv
     L2: the 30 dev items, ids t2_01 ... t2_30, against their labels in
     codebook.md section 4.  t2_key.csv is written by src/03d_make_label_tests.py
     into the input folder and is denied to the labeller; it is read where it
-    lies and never copied into data/derived/labels_test/.  The labeller's own
-    output for this test is data/derived/labels_test/t2_dev.csv.
-data/derived/labels_test/t3_reversed.csv
+    lies and never copied into derived/labels_test/.  The labeller's own
+    output for this test is derived/labels_test/t2_dev.csv.
+derived/labels_test/t3_reversed.csv
     L3: batch_001 with its rows reversed, against L1 run 1.
 
 Writes
@@ -55,11 +55,12 @@ import math
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-LABELS_TEST_DIR = ROOT / "data" / "derived" / "labels_test"
-LABEL_TESTS_DIR = ROOT / "data" / "derived" / "label_tests"
+from course_paths import ROOT, course_root, load_config
+COURSE_NAME, COURSE_ROOT = course_root()
+LABELS_TEST_DIR = COURSE_ROOT / "derived" / "labels_test"
+LABEL_TESTS_DIR = COURSE_ROOT / "derived" / "label_tests"
 KEY_FILE = "t2_key.csv"  # the L2 answer key stays in the input folder
-OUT_MD = ROOT / "results" / "label_tests.md"
+OUT_MD = COURSE_ROOT / "results" / "label_tests.md"
 
 # codebook.md section 6, "Allowed labels"; the codebook is frozen at v1.
 FIELDS = ["type", "difficulty", "needs_figure"]
@@ -70,7 +71,7 @@ ALLOWED = {
 }
 REQUIRED = ["id"] + FIELDS
 
-CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+CONFIG = load_config(COURSE_ROOT)
 LABEL_BATCH_SIZE = CONFIG["batches"]["label_batch_size"]
 DEV_SIZE = CONFIG["samples"]["dev"]
 
@@ -117,10 +118,12 @@ class InputError(Exception):
 
 def display_path(path: Path) -> str:
     """Show a repo-relative path when possible, else the absolute path."""
-    try:
-        return path.relative_to(ROOT).as_posix()
-    except ValueError:
-        return str(path)
+    for base in (COURSE_ROOT, ROOT):
+        try:
+            return path.relative_to(base).as_posix()
+        except ValueError:
+            pass
+    return str(path)
 
 
 def short_sha(path: Path) -> str:

@@ -3,8 +3,8 @@
 Written by Claude (chat), not by the OpenCode agent; it shares no code with
 src/04_target_mix.py, src/05_decks.py or src/06_score.py.
 
-Reads:  config.json, data/derived/labels.csv, data/derived/items.csv,
-        data/derived/coverage.csv, results/decks/round_<exam>.csv
+Reads:  config.json, derived/labels.csv, derived/items.csv,
+        derived/coverage.csv, results/decks/round_<exam>.csv
 Writes: results/headline_check.csv
 
 Checks, per round (held-out exam = one of the exams, building exams = the
@@ -29,9 +29,10 @@ import math
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+from course_paths import ROOT, course_root, load_config
+COURSE_NAME, COURSE_ROOT = course_root()
 TOL = 0.001
-SCORES_CSV = ROOT / "results" / "scores.csv"
+SCORES_CSV = COURSE_ROOT / "results" / "scores.csv"
 
 problems = []
 
@@ -77,14 +78,14 @@ def read_06(scores_path):
 
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
-    cfg = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+    cfg = load_config(COURSE_ROOT)
     exams = cfg.get("exam_ids") or list(cfg["course"]["exams"])
     per_card = cfg["copies_per_card_unweighted"]
     r_basic, r_adv = cfg["memory_rates"]["base"]
     REPORTED_06, REPORTED_06_BEATS = read_06(SCORES_CSV)
 
     # labels: id, kind, type, difficulty are the first 4 columns
-    h, rows = first_fields(ROOT / "data/derived/labels.csv", 4)
+    h, rows = first_fields(COURSE_ROOT / "derived/labels.csv", 4)
     assert h == ["id", "kind", "type", "difficulty"], h
     card_cell, item_cell = {}, {}
     for i, k, t, d in rows:
@@ -92,13 +93,13 @@ def main():
     print(f"labels: {len(rows)} rows, {len(card_cell)} cards, {len(item_cell)} exam items")
 
     # items: item_id, exam, points
-    with open(ROOT / "data/derived/items.csv", newline="", encoding="utf-8-sig") as f:
+    with open(COURSE_ROOT / "derived/items.csv", newline="", encoding="utf-8-sig") as f:
         items = {r["item_id"]: (r["exam"], float(r["points"])) for r in csv.DictReader(f)}
     print(f"items: {len(items)} rows, {sum(p for _, p in items.values())} points")
     assert set(items) == set(item_cell), "items.csv and labels.csv items differ"
 
     # coverage: item_id, coverage, needs, covered, card_ids (first 5 columns)
-    h, rows = first_fields(ROOT / "data/derived/coverage.csv", 5)
+    h, rows = first_fields(COURSE_ROOT / "derived/coverage.csv", 5)
     assert h == ["item_id", "coverage", "needs", "covered", "card_ids"], h
     cov = {}
     for iid, level, needs, covered, ids in rows:
@@ -129,7 +130,7 @@ def main():
     for exam in exams:
         print(f"\nround: held out {exam}")
         # 1. deck file
-        with open(ROOT / f"results/decks/round_{exam}.csv", newline="", encoding="utf-8") as f:
+        with open(COURSE_ROOT / f"results/decks/round_{exam}.csv", newline="", encoding="utf-8") as f:
             reader = csv.DictReader(f)
             deck_names = [c for c in reader.fieldnames if c not in ("card_id", "cell")]
             decks = {d: {} for d in deck_names}
@@ -199,7 +200,7 @@ def main():
     if beats != REPORTED_06_BEATS:
         fail(f"beats {beats} vs 06 {REPORTED_06_BEATS}")
 
-    with open(ROOT / "results/headline_check.csv", "w", newline="", encoding="utf-8") as f:
+    with open(COURSE_ROOT / "results/headline_check.csv", "w", newline="", encoding="utf-8") as f:
         wr = csv.writer(f, lineterminator="\n")
         wr.writerow(["held_out", "E_weighted", "E_unweighted", "total_points",
                      "delta_pp_08", "delta_pp_06", "diff"])

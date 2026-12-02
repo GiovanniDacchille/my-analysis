@@ -7,13 +7,13 @@ Run from the repository root with:
 
 Reads
 -----
-data/derived/items.csv
-data/derived/dev_items.csv
-data/derived/hand_labels_exam.csv
+derived/items.csv
+derived/dev_items.csv
+hand/hand_labels_exam.csv
 
 Writes
 ------
-data/derived/check_items.csv   the codebook check sample
+hand/check_items.csv   the codebook check sample
 
 Purpose: codebook check set.  I label the sample blind with codebook v0, the
 model labels the same items, we compare the disagreements, fix the codebook
@@ -35,13 +35,14 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-ITEMS_CSV = ROOT / "data" / "derived" / "items.csv"
-DEV_CSV = ROOT / "data" / "derived" / "dev_items.csv"
-HAND_CSV = ROOT / "data" / "derived" / "hand_labels_exam.csv"
-CHECK_CSV = ROOT / "data" / "derived" / "check_items.csv"
+from course_paths import ROOT, course_root, load_config
+COURSE_NAME, COURSE_ROOT = course_root()
+ITEMS_CSV = COURSE_ROOT / "derived" / "items.csv"
+DEV_CSV = COURSE_ROOT / "derived" / "dev_items.csv"
+HAND_CSV = COURSE_ROOT / "hand" / "hand_labels_exam.csv"
+CHECK_CSV = COURSE_ROOT / "hand" / "check_items.csv"
 
-CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+CONFIG = load_config(COURSE_ROOT)
 CHECK_SEED = CONFIG["seeds"]["check"]
 CHECK_SIZE = CONFIG["samples"]["check"]
 EXPECTED_DEV = CONFIG["samples"]["dev"]

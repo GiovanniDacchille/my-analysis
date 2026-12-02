@@ -701,3 +701,24 @@ Source: results/examiner_tests.md (src/03k_compare_examiner_tests.py); E3 from t
 ### What it means
 - A new course now needs config.json's course block and its PDFs; no script, agent or skill changes.
 - The byte-identity test keeps paying off: it caught a one-character behaviour change (case sensitivity) that no eye would have seen.
+
+
+
+## V2 step 3a: one folder per course — 12/02/2026, DeepSeek V4.1 Flash 1017, variant max (Plan, then Build)
+
+### What I decided
+1. Layout fixed in plan.md before the build: courses/<course>/ with raw/, derived/, hand/, results/, runs/, course.json and README.md; the tool (src/, .opencode/, AGENTS.md, codebook.md, coverage.md, config.json with design defaults, run_all.py, docs) is shared and holds no course files. logs/, mistakes.md and the session history stay at the top: they are about building the tool.
+2. Data 100 moved to courses/data100/ (git mv; the 37 raw PDFs, which git ignores, with Move-Item). exam_ids and exam_order moved into course.json; raw_dir "raw" relative to the course; card_counts.csv moved into the course; 10_value_summary reads the session logs through an optional "session_logs" key and skips that section when it is missing.
+3. Path strings inside some outputs (Source: lines, report paths) were allowed to change to the new paths (option A), with a stronger test: the pre-move file, with old paths replaced by new ones, must be byte-identical to the new file.
+4. Left as historical, with their old paths: plan.md, mistakes.md, logs/, sources_hashes.csv, results/data_report.md, results/card_check_sample.md (my hand verdicts), the run-2 records.
+5. Agents and skills: only paths, version lines and one sentence per agent ("write only inside the course folder in the path you were given") changed; I checked the full git diff. New versions: card-writer v2.1, labeller v1.2, examiner v1.2, coordinator v1.1, label-items v2.2, judge-coverage v3.1, run-pipeline v1.1, checking-results v1.2. The coordinator may now run only `uv run python src/*.py`.
+6. OpenCode permissions are fixed per agent file and cannot be limited to one course per run, so agents may read and write under courses/*/…; a run that changes anything outside its own course is caught by src/00_snapshot.py (a SHA-256 fingerprint of every file), wired into the coordinator in step 3b.
+
+### Results
+- 348 files moved, 348/348 byte-identical right after the move.
+- After rerunning everything (run_all.py --course data100 --from-raw, 31/31, 08 PASS; 03d/03e L1 20/20, L2 29/30, L3 20/20; 03j/03k E1 10/10, E2 9/10; 09 --dry-run the same six batches; 09b --self-test PASS): 304 files unchanged, 44 changed; 43 of them identical to their pre-move version once paths are normalized, 0 different; the 44th is the course README (the intended exception).
+- 00_snapshot: 0 changes outside courses/data100/ after the full run; a scratch file added outside the course was caught (exit 1).
+
+### What it means
+- Each course now lives in its own folder, and adding a course touches nothing else. The same code reproduces every Data 100 result after the move.
+- Restricting an agent to one course cannot be done with OpenCode permissions alone; it is enforced by a fingerprint check instead, and that is stated as a limit.

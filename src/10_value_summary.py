@@ -6,16 +6,17 @@ OpenCode agent.
 
 Reads:
   config.json                     exam ids
-  data/derived/labels.csv         type and difficulty of every card and exam item
-  data/derived/items.csv          points per exam item
-  data/derived/cards.csv          cards per lecture
+  derived/labels.csv         type and difficulty of every card and exam item
+  derived/items.csv          points per exam item
+  derived/cards.csv          cards per lecture
   results/card_check_sample.md    my verdicts on the card check sample
   results/agreement.csv           kappas of the model labels against my hand labels
-  data/derived/hand_labels_cards_me.csv
+  hand/hand_labels_cards_me.csv
                                   my labels on the random card sample, to show how
                                   far the model's card labels are off
-  logs/sessions/index.csv + logs/sessions/*.json
-                                  the card-writer sessions (time per lecture)
+  course.json session_logs    optional, read-only; the card-writer sessions
+                                  (index.csv + *.json), relative to the course folder.
+                                  Without the key the time section is skipped.
 Writes:
   results/type_mix.csv            cards vs exam points, by type and by difficulty
   results/value_summary.md        the summary below, every number from these files
@@ -38,7 +39,8 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+from course_paths import ROOT, course_root, load_config
+COURSE_NAME, COURSE_ROOT = course_root()
 
 
 def first_fields(path, n):
@@ -64,11 +66,11 @@ def pct(a, b):
 
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
-    cfg = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+    cfg = load_config(COURSE_ROOT)
     exams = cfg.get("exam_ids") or list(cfg["course"]["exams"])
 
     # labels
-    h, rows = first_fields(ROOT / "data/derived/labels.csv", 4)
+    h, rows = first_fields(COURSE_ROOT / "derived/labels.csv", 4)
     assert h == ["id", "kind", "type", "difficulty"], h
     card, item = {}, {}
     for i, k, t, d in rows:
@@ -76,7 +78,7 @@ def main():
     print(f"labels.csv: {len(rows)} rows, {len(card)} cards, {len(item)} exam items")
 
     # items
-    with open(ROOT / "data/derived/items.csv", newline="", encoding="utf-8-sig") as f:
+    with open(COURSE_ROOT / "derived/items.csv", newline="", encoding="utf-8-sig") as f:
         items = {r["item_id"]: (r["exam"], float(r["points"])) for r in csv.DictReader(f)}
     assert set(items) == set(item), "items.csv and labels.csv exam items differ"
     total = sum(p for _, p in items.values())
@@ -100,49 +102,62 @@ def main():
                 out_rows.append({"scope": ex, "dimension": dim, "value": v, "cards": "", "cards_pct": "",
                                  "exam_items": sum(1 for i, (e, _) in items.items() if e == ex and item[i][idx] == v),
                                  "exam_points": ex_pts, "exam_points_pct": f"{pct(ex_pts, ex_total):.1f}"})
-    with open(ROOT / "results/type_mix.csv", "w", newline="", encoding="utf-8") as f:
+    with open(COURSE_ROOT / "results/type_mix.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(out_rows[0]), lineterminator="\n")
         w.writeheader()
         w.writerows(out_rows)
     print(f"Wrote results/type_mix.csv ({len(out_rows)} rows)")
 
     # my hand labels on the random card sample, and the kappas from 07
-    with open(ROOT / "data/derived/hand_labels_cards_me.csv", newline="", encoding="utf-8-sig") as f:
+    with open(COURSE_ROOT / "hand/hand_labels_cards_me.csv", newline="", encoding="utf-8-sig") as f:
         hand = list(csv.DictReader(f))
     hand_type = Counter(r["type"] for r in hand)
     model_on_hand = Counter(card[r["card_id"]][0] for r in hand)
     print(f"hand_labels_cards_me.csv: {len(hand)} cards; mine {dict(hand_type)}; model on the same cards {dict(model_on_hand)}")
-    with open(ROOT / "results/agreement.csv", newline="", encoding="utf-8") as f:
+    with open(COURSE_ROOT / "results/agreement.csv", newline="", encoding="utf-8") as f:
         kappa = {(r["set"], r["field"]): r for r in csv.DictReader(f)}
 
     # check 3
-    text = (ROOT / "results/card_check_sample.md").read_text(encoding="utf-8")
+    text = (COURSE_ROOT / "results/card_check_sample.md").read_text(encoding="utf-8")
     verdicts = Counter(re.findall(r"^Verdict:\s*(\w+)", text, flags=re.M))
     n_checked = sum(verdicts.values())
     print(f"check 3: {n_checked} verdicts {dict(verdicts)}")
 
     # cards per lecture
-    with open(ROOT / "data/derived/cards.csv", newline="", encoding="utf-8-sig") as f:
+    with open(COURSE_ROOT / "derived/cards.csv", newline="", encoding="utf-8-sig") as f:
         per_lecture = Counter(r["lecture"] for r in csv.DictReader(f))
 
-    # card-writer sessions
-    idx_path = ROOT / "logs/sessions/index.csv"
+    # card-writer sessions; optional, read-only, outside the course folder
+    session_logs = cfg.get("session_logs")
     sessions = []
-    with open(idx_path, newline="", encoding="utf-8") as f:
-        for r in csv.DictReader(f):
-            if r["agent"] != "card-writer":
-                continue
-            d = json.loads((ROOT / "logs/sessions" / r["file"]).read_text(encoding="utf-8"))
-            starts = [m["time"]["created"] for m in d["messages"] if "time" in m]
-            ends = [m["time"].get("completed", m["time"]["created"]) for m in d["messages"] if "time" in m]
-            sessions.append({"title": r["title"], "model": r["model"], "start": min(starts),
-                             "end": max(ends), "minutes": (max(ends) - min(starts)) / 60000})
-    prod = [s for s in sessions if s["model"] == "deepseek-v4.1-flash"]
-    tests = [s for s in sessions if s["model"] != "deepseek-v4.1-flash"]
-    model_min = sum(s["minutes"] for s in prod)
-    span_min = (max(s["end"] for s in prod) - min(s["start"] for s in prod)) / 60000
-    print(f"card-writer: {len(sessions)} sessions, {len(prod)} production (1017) "
-          f"{model_min:.1f} min of session time, span {span_min:.1f} min; {len(tests)} test sessions")
+    if session_logs:
+        sessions_dir = (COURSE_ROOT / session_logs).resolve()
+        idx_path = sessions_dir / "index.csv"
+        if not idx_path.is_file():
+            raise SystemExit(
+                f"error: session_logs is {session_logs!r} but {idx_path} is missing"
+            )
+        with open(idx_path, newline="", encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                if r["agent"] != "card-writer":
+                    continue
+                d = json.loads((sessions_dir / r["file"]).read_text(encoding="utf-8"))
+                starts = [m["time"]["created"] for m in d["messages"] if "time" in m]
+                ends = [m["time"].get("completed", m["time"]["created"]) for m in d["messages"] if "time" in m]
+                sessions.append({"title": r["title"], "model": r["model"], "start": min(starts),
+                                 "end": max(ends), "minutes": (max(ends) - min(starts)) / 60000})
+        prod = [s for s in sessions if s["model"] == "deepseek-v4.1-flash"]
+        tests = [s for s in sessions if s["model"] != "deepseek-v4.1-flash"]
+        model_min = sum(s["minutes"] for s in prod)
+        span_min = (max(s["end"] for s in prod) - min(s["start"] for s in prod)) / 60000
+        print(f"card-writer: {len(sessions)} sessions, {len(prod)} production (1017) "
+              f"{model_min:.1f} min of session time, span {span_min:.1f} min; {len(tests)} test sessions")
+    else:
+        prod = []
+        tests = []
+        model_min = 0.0
+        span_min = 0.0
+        print("card-writer: session_logs not set in course.json; time section skipped")
 
     # summary
     def row(dim, v):
@@ -195,16 +210,24 @@ def main():
         "",
         "## 3. Time to make the deck",
         "",
-        f"Production run: {len(prod)} card-writer sessions on DeepSeek V4.1 Flash 1017, "
-        f"{sum(per_lecture.values())} cards from {len(per_lecture)} lecture files. "
-        f"Session time {model_min:.0f} min in total (median {statistics.median(s['minutes'] for s in prod):.1f} min per session); "
-        f"{span_min:.0f} min from the first session's start to the last one's end, my checks between lectures included. "
-        f"Before that, {len(tests)} test sessions on Flash Free (not counted).",
-        "",
-        "Not measured: how long writing the cards by hand would take. Any comparison with hand-writing is an assumption, not a result.",
-        "",
     ]
-    (ROOT / "results/value_summary.md").write_text("\n".join(lines), encoding="utf-8", newline="\n")
+    if session_logs:
+        lines += [
+            f"Production run: {len(prod)} card-writer sessions on DeepSeek V4.1 Flash 1017, "
+            f"{sum(per_lecture.values())} cards from {len(per_lecture)} lecture files. "
+            f"Session time {model_min:.0f} min in total (median {statistics.median(s['minutes'] for s in prod):.1f} min per session); "
+            f"{span_min:.0f} min from the first session's start to the last one's end, my checks between lectures included. "
+            f"Before that, {len(tests)} test sessions on Flash Free (not counted).",
+            "",
+            "Not measured: how long writing the cards by hand would take. Any comparison with hand-writing is an assumption, not a result.",
+            "",
+        ]
+    else:
+        lines += [
+            "Not measured: `session_logs` is not set in `course.json`, so the card-writer session times were not read.",
+            "",
+        ]
+    (COURSE_ROOT / "results/value_summary.md").write_text("\n".join(lines), encoding="utf-8", newline="\n")
     print("Wrote results/value_summary.md")
 
 

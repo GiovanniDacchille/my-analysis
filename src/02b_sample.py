@@ -7,12 +7,12 @@ Run from the repository root with:
 
 Reads
 -----
-data/derived/items.csv
+derived/items.csv
 
 Writes
 ------
-data/derived/dev_items.csv         the development sample
-data/derived/hand_labels_exam.csv the hand-label sample from the remaining items
+derived/dev_items.csv         the development sample
+hand/hand_labels_exam.csv the hand-label sample from the remaining items
 
 The hand-label file has three empty columns (type, difficulty, needs_figure)
 for the human to fill in.  Sampling uses random.Random(seed).sample on the
@@ -28,12 +28,13 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-ITEMS_CSV = ROOT / "data" / "derived" / "items.csv"
-DEV_CSV = ROOT / "data" / "derived" / "dev_items.csv"
-HAND_CSV = ROOT / "data" / "derived" / "hand_labels_exam.csv"
+from course_paths import ROOT, course_root, load_config
+COURSE_NAME, COURSE_ROOT = course_root()
+ITEMS_CSV = COURSE_ROOT / "derived" / "items.csv"
+DEV_CSV = COURSE_ROOT / "derived" / "dev_items.csv"
+HAND_CSV = COURSE_ROOT / "hand" / "hand_labels_exam.csv"
 
-CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+CONFIG = load_config(COURSE_ROOT)
 DEV_SEED = CONFIG["seeds"]["dev"]
 DEV_SIZE = CONFIG["samples"]["dev"]
 HAND_SEED = CONFIG["seeds"]["hand_exam"]

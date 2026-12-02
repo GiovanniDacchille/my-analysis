@@ -7,13 +7,13 @@ Run from the repository root with:
 
 Reads (never modified)
 ----------------------
-data/derived/labels.csv
+derived/labels.csv
     id, kind, type, difficulty, steps, needs_figure, evidence, batch,
     evidence_ok: the labeller's labels for all cards and exam items, made
     by src/03_validate.py.
-data/derived/hand_labels_exam.csv       (item_id, the exam hand sample)
-data/derived/hand_labels_cards_me.csv   (card_id, the card hand sample)
-data/derived/check_items_me.csv         (item_id, the check sample)
+hand/hand_labels_exam.csv       (item_id, the exam hand sample)
+hand/hand_labels_cards_me.csv   (card_id, the card hand sample)
+hand/check_items_me.csv         (item_id, the check sample)
     My labels, written blind before any model label was seen, in the same
     row as the item text; the label columns are type, difficulty and
     needs_figure.
@@ -88,11 +88,13 @@ import random
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-DATA_DIR = ROOT / "data" / "derived"
+from course_paths import ROOT, course_root, load_config
+COURSE_NAME, COURSE_ROOT = course_root()
+DATA_DIR = COURSE_ROOT / "derived"
+HAND_DIR = COURSE_ROOT / "hand"
 LABELS_PATH = DATA_DIR / "labels.csv"
-OUT_CSV = ROOT / "results" / "agreement.csv"
-OUT_MD = ROOT / "results" / "agreement_details.md"
+OUT_CSV = COURSE_ROOT / "results" / "agreement.csv"
+OUT_MD = COURSE_ROOT / "results" / "agreement_details.md"
 
 # codebook.md section 6, "Allowed labels"; the codebook is frozen at v1.
 FIELDS = ["type", "difficulty", "needs_figure"]
@@ -102,7 +104,7 @@ ALLOWED = {
     "needs_figure": {"yes", "no"},
 }
 
-CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+CONFIG = load_config(COURSE_ROOT)
 
 # plan.md, "R3 details": the hand-labelled items, split into exam and card
 # halves plus a separate codebook check set.
@@ -147,10 +149,12 @@ class SelfTestError(Exception):
 
 def display_path(path: Path) -> str:
     """Show a repo-relative path when possible, else the absolute path."""
-    try:
-        return path.relative_to(ROOT).as_posix()
-    except ValueError:
-        return str(path)
+    for base in (COURSE_ROOT, ROOT):
+        try:
+            return path.relative_to(base).as_posix()
+        except ValueError:
+            pass
+    return str(path)
 
 
 def fmt(value: float, digits: int = 3) -> str:
@@ -224,7 +228,7 @@ def load_model(path: Path) -> tuple[dict[str, dict[str, str]], list[str]]:
 def load_hand(name: str, file_name: str, id_column: str,
               expected_kind: str, expected_rows: int) -> list[tuple[str, dict[str, str]]]:
     """Read one hand-label file into a list of (id, row), checked."""
-    path = DATA_DIR / file_name
+    path = HAND_DIR / file_name
     _, rows = read_table(path, [id_column] + FIELDS)
     print(f"read {display_path(path)}: {len(rows)} rows")
     problems: list[str] = []
@@ -502,7 +506,7 @@ def render(
     lines.append("# Agreement: model labels vs my hand labels")
     lines.append("")
     lines.append(
-        "Made by `src/07_agreement.py` from `data/derived/labels.csv` and the "
+        "Made by `src/07_agreement.py` from `derived/labels.csv` and the "
         "three hand-label files. Sets and measures: `plan.md`, \"R3 details\", "
         "fixed 12/01/2026. Kappa is unweighted Cohen's kappa; the interval is "
         f"a 95% percentile bootstrap over items ({BOOT_REPS:,} resamples, "
@@ -675,7 +679,7 @@ def render(
                 )
     lines.append(
         f"{len(disagreements)} disagreement(s) across the three fields, with "
-        "the model's `evidence` copied from `data/derived/labels.csv`. Pipes "
+        "the model's `evidence` copied from `derived/labels.csv`. Pipes "
         "inside evidence are escaped so the table holds; nothing else is "
         "changed."
     )

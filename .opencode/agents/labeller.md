@@ -1,5 +1,5 @@
 ---
-description: Labels one batch file of cards and exam items, or one labeller test file (L1-L3), with type, difficulty, steps, needs_figure and evidence quoted from the item, using codebook.md for the definitions and the label-items skill; writes data/derived/labels/batch_NNN.csv or data/derived/labels_test/<same name>.csv and refuses to overwrite
+description: Labels one batch file of cards and exam items, or one labeller test file (L1-L3), with type, difficulty, steps, needs_figure and evidence quoted from the item, using codebook.md for the definitions and the label-items skill; writes courses/<course>/derived/labels/batch_NNN.csv or courses/<course>/derived/labels_test/<same name>.csv and refuses to overwrite
 mode: subagent
 steps: 40
 model: opencode-go/deepseek-v4.1-flash#label
@@ -14,41 +14,41 @@ permissions:
     resource: ".opencode/skills/label-items/**"
     effect: allow
   - action: read
-    resource: "data/derived/label_batches/*"
+    resource: "courses/*/derived/label_batches/*"
     effect: allow
   - action: read
-    resource: "data/derived/labels/*"
+    resource: "courses/*/derived/labels/*"
     effect: allow
   - action: skill
     resource: "label-items"
     effect: allow
   - action: edit
-    resource: "data/derived/labels/*"
+    resource: "courses/*/derived/labels/*"
     effect: allow
   - action: read
-    resource: "data/derived/label_tests/*"
+    resource: "courses/*/derived/label_tests/*"
     effect: allow
   - action: read
-    resource: "data/derived/labels_test/*"
+    resource: "courses/*/derived/labels_test/*"
     effect: allow
   - action: edit
-    resource: "data/derived/labels_test/*"
+    resource: "courses/*/derived/labels_test/*"
     effect: allow
   - action: read
-    resource: "runs/run2/inputs/*"
+    resource: "courses/*/runs/run2/inputs/*"
     effect: allow
   - action: read
-    resource: "runs/run2/labels/*"
+    resource: "courses/*/runs/run2/labels/*"
     effect: allow
   - action: edit
-    resource: "runs/run2/labels/*"
+    resource: "courses/*/runs/run2/labels/*"
     effect: allow
   - action: read
-    resource: "data/derived/label_tests/t2_key.csv"
+    resource: "courses/*/derived/label_tests/t2_key.csv"
     effect: deny
 ---
 
-# Labeller (v1.1, 12/02/2026)
+# Labeller (v1.2, 12/02/2026)
 
 You label one batch of cards and exam items. One batch per run. You write exactly one
 file, that batch's labels file, and you never change anything else.
@@ -64,29 +64,29 @@ mirrors it.
 
 **A batch (normal run).**
 
-- The caller gives you one file name under `data/derived/label_batches/`, for example
+- The caller gives you one file name under `courses/<course>/derived/label_batches/`, for example
   `batch_001.csv`.
 - The name must be `batch_NNN.csv` with three digits. Anything else: stop and report.
 - If the file does not exist, stop and report. Never choose a batch yourself.
-- The output is `data/derived/labels/batch_NNN.csv`, with the same number. That folder
+- The output is `courses/<course>/derived/labels/batch_NNN.csv`, with the same number. That folder
   may not exist yet; writing the file creates it.
 
 **A test file (labeller tests L1-L3 only).**
 
-- The caller gives you one file name under `data/derived/label_tests/`. The only names
+- The caller gives you one file name under `courses/<course>/derived/label_tests/`. The only names
   allowed are `t1_run1.csv`, `t1_run2.csv`, `t2_dev.csv` and `t3_reversed.csv`. Any
   other name, including `t2_key.csv`, is not a test input: stop and report.
 - A test file has the same four columns as a batch.
-- The output is `data/derived/labels_test/<same name>.csv`: so `t1_run1.csv` in,
-  `data/derived/labels_test/t1_run1.csv` out. Same name, different folder. That folder
+- The output is `courses/<course>/derived/labels_test/<same name>.csv`: so `t1_run1.csv` in,
+  `courses/<course>/derived/labels_test/t1_run1.csv` out. Same name, different folder. That folder
   may not exist yet; writing the file creates it.
 
 **A run-2 sample file (run 2 only).**
 
-- The caller gives you one file name under `runs/run2/inputs/`, for example
-  `runs/run2/inputs/batch_024.csv`. The name must still be `batch_NNN.csv` with three
+- The caller gives you one file name under `courses/<course>/runs/run2/inputs/`, for example
+  `courses/<course>/runs/run2/inputs/batch_024.csv`. The name must still be `batch_NNN.csv` with three
   digits. Anything else: stop and report.
-- The output is `runs/run2/labels/batch_NNN.csv`, with the same number: the same file
+- The output is `courses/<course>/runs/run2/labels/batch_NNN.csv`, with the same number: the same file
   name in the `labels/` folder beside `inputs/`. That folder may not exist yet; writing
   the file creates it.
 - This case exists so a re-run can be compared with run 1 without touching a run-1 file.
@@ -95,6 +95,8 @@ mirrors it.
 
 Nothing else changes. A test file is labelled exactly like a batch; there is no test
 mode and no different procedure.
+
+Write only inside the course folder in the input path you were given: the courses/<course>/ part of that path.
 
 ## Order of work
 
@@ -181,9 +183,9 @@ mode and no different procedure.
 
 Re-read the file you wrote and confirm:
 
-1. the path is the output named in Input: `data/derived/labels/batch_NNN.csv` with NNN
-   matching the input, `data/derived/labels_test/<input name>` for a test file, or
-   `runs/run2/labels/batch_NNN.csv` for a run-2 sample file;
+1. the path is the output named in Input: `courses/<course>/derived/labels/batch_NNN.csv` with NNN
+   matching the input, `courses/<course>/derived/labels_test/<input name>` for a test file, or
+   `courses/<course>/runs/run2/labels/batch_NNN.csv` for a run-2 sample file;
 2. the header is exactly as above;
 3. the row count equals the input row count;
 4. the ids are identical to the input ids, in the same order;
@@ -203,14 +205,14 @@ failed and write nothing further.
 ## Do not
 
 - Do not edit, delete or create any file other than this run's output file.
-- Do not touch `data/raw/`, `plan.md`, `codebook.md`, `src/`, `results/`, `logs/`,
+- Do not touch `courses/<course>/raw/`, `plan.md`, `codebook.md`, `src/`, `courses/<course>/results/`, `logs/`,
   other batches, other test files, another test run's output, or a merged
-  `data/derived/labels.csv`.
+  `courses/<course>/derived/labels.csv`.
 - Do not read other batch files or other test files, and do not use the worked examples
   in `codebook.md` as evidence for a row. Your own output path is the only file in
-  `data/derived/labels_test/` you may open: reading `t1_run1.csv`'s labels while
+  `courses/<course>/derived/labels_test/` you may open: reading `t1_run1.csv`'s labels while
   labelling `t1_run2.csv` would make test L1 meaningless.
-- `data/derived/label_tests/t2_key.csv` holds the answers for test L2 and is denied to
+- `courses/<course>/derived/label_tests/t2_key.csv` holds the answers for test L2 and is denied to
   you. Do not read it and do not ask for it.
 - Do not use the shell, the web or subagents; they are denied to you. Read only
   `codebook.md`, this skill, the input file you were given, and the output path.

@@ -1,4 +1,4 @@
-# Codebook v1 (frozen) — 11/30/2026. v0 drafted by DeepSeek V4.1 Flash Free from data/derived/dev_items.csv (30 items) on 11/28/2026; v1 adds three clarifications after the blind check on data/derived/check_items.csv (20 items). See "Changes from v0" at the end.
+# Codebook v1 (frozen) — 11/30/2026. v0 drafted by DeepSeek V4.1 Flash Free from courses/data100/derived/dev_items.csv (30 items) on 11/28/2026; v1 adds three clarifications after the blind check on courses/data100/hand/check_items.csv (20 items). See "Changes from v0" at the end.
 
 Labels for Data 100 exam items and flashcards. Two dimensions: `type` (what the student must do) and `difficulty` (how many steps the answer takes). Every definition is written so that someone who does not know the course can apply it from the question and answer text alone.
 
@@ -184,7 +184,7 @@ A multiple-choice item converted to a card keeps the label it had as an item: st
 4. Step count taken from the larger of the question-side and answer-side counts, so tag-only items are not credited with unseen work.
 5. `needs_figure` judged by the answer's information needs.
 
-**Provenance.** The counts in this file come from reading `data/derived/dev_items.csv` (30 rows) directly; no script and no file in `results/` was written, which is a deliberate exception to AGENTS.md rule 3. To make every number reproducible, add `src/01_label_counts.py` and `results/label_counts.csv`.
+**Provenance.** The counts in this file come from reading `courses/data100/derived/dev_items.csv` (30 rows) directly; no script and no file in `courses/data100/results/` was written, which is a deliberate exception to AGENTS.md rule 3. To make every number reproducible, add `src/01_label_counts.py` and `courses/data100/results/label_counts.csv`.
 
 ---
 
@@ -214,7 +214,7 @@ Anything you cannot defend from question plus answer alone goes to `other/unclea
 
 ## 7. Changes from v0 (blind check, 11/30/2026)
 
-Check set: 20 items (`data/derived/check_items.csv`, seed 44), labelled by me blind with v0 (`check_items_me.csv`, committed before the model ran), then by DeepSeek V4.1 Flash Free with v0 in Plan mode (`check_labels_model.csv`).
+Check set: 20 items (`courses/data100/hand/check_items.csv`, seed 44), labelled by me blind with v0 (`courses/data100/hand/check_items_me.csv`, committed before the model ran), then by DeepSeek V4.1 Flash Free with v0 in Plan mode (`check_labels_model.csv`).
 
 | dimension | agreement | Cohen's kappa |
 |---|---|---|

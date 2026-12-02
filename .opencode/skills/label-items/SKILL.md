@@ -3,7 +3,7 @@ name: Label items
 description: Label a flashcard, an exam item, a quick question about one item, or one batch or label_tests file: type (recall, compute, code or other/unclear), difficulty, steps, needs_figure, and evidence copied word for word from the item
 ---
 
-# Label items (v2.1, 12/01/2026)
+# Label items (v2.2, 12/02/2026)
 
 You label every row of one batch file and write one labels file. `codebook.md` is the
 only source of definitions; this skill is the order of work, the procedure and the
@@ -247,8 +247,8 @@ the run, and anything you could not label or check.
 ## 9. Never
 
 - Never write a log file, a note or a second output; you have one file to write.
-- Never touch `data/raw/`, `plan.md`, `codebook.md`, `src/`, `results/`, other batches,
-  or a merged `data/derived/labels.csv`.
+- Never touch `courses/<course>/raw/`, `plan.md`, `codebook.md`, `src/`, `courses/<course>/results/`, other batches,
+  or a merged `courses/<course>/derived/labels.csv`.
 - Never fill a field to avoid an empty cell, and never guess a label to finish a batch.
 - Never leave a row out because it is long, garbled or hard. Long items are normal here,
   and a garbled item is `other/unclear` with the broken words as evidence.

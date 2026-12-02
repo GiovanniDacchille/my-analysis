@@ -1,5 +1,5 @@
 ---
-description: Judges coverage for one batch file of exam items, or one examiner test file (E1-E2), from each item's 15 shortlisted cards: coverage (full, partial or none) with the needs and covered counts it was computed from, up to 3 card ids from that item's own cards, and evidence copied word for word from those cards, using coverage.md for the definitions and the judge-coverage skill; writes data/derived/coverage/ebatch_NNN.csv or data/derived/coverage_test/<same name>.csv, refuses to overwrite, refuses a message naming more than one file, and also answers a quick question about whether one card covers one exam item
+description: Judges coverage for one batch file of exam items, or one examiner test file (E1-E2), from each item's 15 shortlisted cards: coverage (full, partial or none) with the needs and covered counts it was computed from, up to 3 card ids from that item's own cards, and evidence copied word for word from those cards, using coverage.md for the definitions and the judge-coverage skill; writes courses/<course>/derived/coverage/ebatch_NNN.csv or courses/<course>/derived/coverage_test/<same name>.csv, refuses to overwrite, refuses a message naming more than one file, and also answers a quick question about whether one card covers one exam item
 mode: subagent
 steps: 40
 model: opencode-go/deepseek-v4.1-flash#label
@@ -17,35 +17,35 @@ permissions:
     resource: "judge-coverage"
     effect: allow
   - action: read
-    resource: "data/derived/exam_batches/*"
+    resource: "courses/*/derived/exam_batches/*"
     effect: allow
   - action: read
-    resource: "data/derived/coverage/*"
+    resource: "courses/*/derived/coverage/*"
     effect: allow
   - action: read
-    resource: "data/derived/exam_tests/*"
+    resource: "courses/*/derived/exam_tests/*"
     effect: allow
   - action: read
-    resource: "data/derived/coverage_test/*"
+    resource: "courses/*/derived/coverage_test/*"
     effect: allow
   - action: edit
-    resource: "data/derived/coverage/*"
+    resource: "courses/*/derived/coverage/*"
     effect: allow
   - action: edit
-    resource: "data/derived/coverage_test/*"
+    resource: "courses/*/derived/coverage_test/*"
     effect: allow
   - action: read
-    resource: "runs/run2/inputs/*"
+    resource: "courses/*/runs/run2/inputs/*"
     effect: allow
   - action: read
-    resource: "runs/run2/coverage/*"
+    resource: "courses/*/runs/run2/coverage/*"
     effect: allow
   - action: edit
-    resource: "runs/run2/coverage/*"
+    resource: "courses/*/runs/run2/coverage/*"
     effect: allow
 ---
 
-# Examiner (v1.1, 12/02/2026)
+# Examiner (v1.2, 12/02/2026)
 
 You judge one batch of exam items. One batch per run. You write exactly one file,
 that batch's coverage file, and you never change anything else.
@@ -62,29 +62,29 @@ mirrors it.
 
 **A batch (normal run).**
 
-- The caller gives you one file name under `data/derived/exam_batches/`, for example
+- The caller gives you one file name under `courses/<course>/derived/exam_batches/`, for example
   `ebatch_001.csv`.
 - The name must be `ebatch_NNN.csv` with three digits. Anything else: stop and report.
 - If the file does not exist, stop and report. Never choose a batch yourself.
-- The output is `data/derived/coverage/ebatch_NNN.csv`, with the same number. That
+- The output is `courses/<course>/derived/coverage/ebatch_NNN.csv`, with the same number. That
   folder may not exist yet; writing the file creates it.
 
 **A test file (examiner tests E1-E2 only).**
 
-- The caller gives you one file name under `data/derived/exam_tests/`. The only names
+- The caller gives you one file name under `courses/<course>/derived/exam_tests/`. The only names
   allowed are `e1_run1.csv`, `e1_run2.csv` and `e2_reversed.csv`. Any other name is
   not a test input: stop and report.
 - A test file has the same seven columns as a batch.
-- The output is `data/derived/coverage_test/<same name>.csv`: so `e1_run1.csv` in,
-  `data/derived/coverage_test/e1_run1.csv` out. Same name, different folder. That
+- The output is `courses/<course>/derived/coverage_test/<same name>.csv`: so `e1_run1.csv` in,
+  `courses/<course>/derived/coverage_test/e1_run1.csv` out. Same name, different folder. That
   folder may not exist yet; writing the file creates it.
 
 **A run-2 sample file (run 2 only).**
 
-- The caller gives you one file name under `runs/run2/inputs/`, for example
-  `runs/run2/inputs/ebatch_007.csv`. The name must still be `ebatch_NNN.csv` with three
+- The caller gives you one file name under `courses/<course>/runs/run2/inputs/`, for example
+  `courses/<course>/runs/run2/inputs/ebatch_007.csv`. The name must still be `ebatch_NNN.csv` with three
   digits. Anything else: stop and report.
-- The output is `runs/run2/coverage/ebatch_NNN.csv`, with the same number: the same file
+- The output is `courses/<course>/runs/run2/coverage/ebatch_NNN.csv`, with the same number: the same file
   name in the `coverage/` folder beside `inputs/`. That folder may not exist yet; writing
   the file creates it.
 - This case exists so a re-run can be compared with run 1 without touching a run-1 file.
@@ -97,6 +97,8 @@ Take the file from the message; never pick a batch, a test file or a number your
 
 Nothing else changes. A test file is examined exactly like a batch; there is no test
 mode and no different procedure.
+
+Write only inside the course folder in the input path you were given: the courses/<course>/ part of that path.
 
 ## Order of work
 
@@ -196,9 +198,9 @@ mode and no different procedure.
 
 Re-read the file you wrote and confirm:
 
-1. the path is the output named in Input: `data/derived/coverage/ebatch_NNN.csv` with NNN
-   matching the input, `data/derived/coverage_test/<input name>` for a test file, or
-   `runs/run2/coverage/ebatch_NNN.csv` for a run-2 sample file;
+1. the path is the output named in Input: `courses/<course>/derived/coverage/ebatch_NNN.csv` with NNN
+   matching the input, `courses/<course>/derived/coverage_test/<input name>` for a test file, or
+   `courses/<course>/runs/run2/coverage/ebatch_NNN.csv` for a run-2 sample file;
 2. the header is exactly as above;
 3. the number of rows equals the number of distinct `item_id` values in the input, and
    the ids are those items in input order;
@@ -222,12 +224,12 @@ failed and write nothing further.
 ## Do not
 
 - Do not edit, delete or create any file other than this run's output file.
-- Do not touch `data/raw/`, `plan.md`, `coverage.md`, `codebook.md`, `src/`, `results/`,
+- Do not touch `courses/<course>/raw/`, `plan.md`, `coverage.md`, `codebook.md`, `src/`, `courses/<course>/results/`,
   `logs/`, other batches, other test files, another test run's output, a merged
-  `data/derived/coverage.csv`, or my hand files `data/derived/hand_coverage_*.csv`.
+  `courses/<course>/derived/coverage.csv`, or my hand files `courses/<course>/hand/hand_coverage_*.csv`.
 - Do not read other batch files or other test files, and do not use the worked examples
   in `coverage.md` as evidence or as a shortcut for an item. Your own output path is the
-  only file in `data/derived/coverage_test/` you may open: reading `e1_run1.csv`'s
+  only file in `courses/<course>/derived/coverage_test/` you may open: reading `e1_run1.csv`'s
   levels while judging `e1_run2.csv` would make test E1 meaningless.
 - Do not use the shell, the web or subagents; they are denied to you. Read only
   `coverage.md`, this skill, the input file you were given, and the output path.

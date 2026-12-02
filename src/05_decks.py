@@ -14,7 +14,7 @@ config.json
 results/target_mix.csv
     Made by src/04_target_mix.py: the pool of the building exams' point
     shares, per round, scope=cell and scope=type.
-data/derived/labels.csv
+derived/labels.csv
     id, kind, type, difficulty, ...: the labeller's rows; only kind=card
     is used here.
 
@@ -75,11 +75,12 @@ import random
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-CONFIG_PATH = ROOT / "config.json"
-MIX_PATH = ROOT / "results" / "target_mix.csv"
-LABELS_PATH = ROOT / "data" / "derived" / "labels.csv"
-OUT_DIR = ROOT / "results" / "decks"
+from course_paths import ROOT, course_root, load_config
+COURSE_NAME, COURSE_ROOT = course_root()
+CONFIG_PATH = COURSE_ROOT / "course.json"
+MIX_PATH = COURSE_ROOT / "results" / "target_mix.csv"
+LABELS_PATH = COURSE_ROOT / "derived" / "labels.csv"
+OUT_DIR = COURSE_ROOT / "results" / "decks"
 
 # codebook.md section 6, "Allowed labels"; the codebook is frozen at v1.
 TYPES = ["recall", "compute", "code", "other/unclear"]
@@ -116,10 +117,12 @@ class SelfTestError(Exception):
 
 def display_path(path: Path) -> str:
     """Show a repo-relative path when possible, else the absolute path."""
-    try:
-        return path.relative_to(ROOT).as_posix()
-    except ValueError:
-        return str(path)
+    for base in (COURSE_ROOT, ROOT):
+        try:
+            return path.relative_to(base).as_posix()
+        except ValueError:
+            pass
+    return str(path)
 
 
 def cell_name(cell: tuple[str, str]) -> str:
@@ -131,7 +134,7 @@ def read_config() -> dict:
     if not CONFIG_PATH.is_file():
         raise InputError([f"missing input: {display_path(CONFIG_PATH)}"])
     try:
-        cfg = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+        cfg = load_config(COURSE_ROOT)
     except json.JSONDecodeError as exc:
         raise InputError([f"config.json: not valid JSON: {exc}"]) from exc
 

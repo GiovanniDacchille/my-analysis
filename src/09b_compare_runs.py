@@ -14,11 +14,11 @@ runs/run2/inputs/<name>.csv
     The run-2 inputs, to check the ids and their order.
 runs/run2/labels/<name>.csv        (written by the labeller in run 2)
 runs/run2/coverage/<name>.csv      (written by the examiner in run 2)
-data/derived/labels/<name>.csv
+derived/labels/<name>.csv
     Run 1's labels for the same sample.
-data/derived/coverage/<name>.csv
+derived/coverage/<name>.csv
     Run 1's coverage for the same sample.
-data/derived/label_batches/ and data/derived/exam_batches/
+derived/label_batches/ and derived/exam_batches/
     The inputs of both runs; --self-test uses run 1's own files.
 git
     Only for the old-versions section: git diff and git show.
@@ -75,19 +75,21 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-RUN2 = ROOT / "runs" / "run2"
+from course_paths import ROOT, course_root, load_config
+COURSE_NAME, COURSE_ROOT = course_root()
+RUN2 = COURSE_ROOT / "runs" / "run2"
 SAMPLE = RUN2 / "sample.csv"
 INPUTS = RUN2 / "inputs"
 RUN2_LABELS = RUN2 / "labels"
 RUN2_COVERAGE = RUN2 / "coverage"
 OUT_MD = RUN2 / "run_comparison.md"
-RUN1_LABELS = ROOT / "data" / "derived" / "labels"
-RUN1_COVERAGE = ROOT / "data" / "derived" / "coverage"
-LABEL_IN = ROOT / "data" / "derived" / "label_batches"
-EXAM_IN = ROOT / "data" / "derived" / "exam_batches"
+RUN1_LABELS = COURSE_ROOT / "derived" / "labels"
+RUN1_COVERAGE = COURSE_ROOT / "derived" / "coverage"
+LABEL_IN = COURSE_ROOT / "derived" / "label_batches"
+EXAM_IN = COURSE_ROOT / "derived" / "exam_batches"
 
 OLD_COMMIT = "3d2f54a"  # last commit before the 21 batches were relabelled
+OLD_END = "b2781a6"     # first commit after the relabel; fixes the diff to the 21
 LABEL_FIELDS = ["id", "type", "difficulty", "steps", "needs_figure", "evidence"]
 COVER_FIELDS = ["item_id", "coverage", "needs", "covered", "card_ids", "evidence"]
 LABEL_INPUT_FIELDS = ["id", "kind", "question", "answer"]
@@ -99,7 +101,7 @@ LEVELS = ["none", "partial", "full"]
 ADVANCED_MIN_STEPS = 3
 MAX_CARD_IDS = 3
 
-CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+CONFIG = load_config(COURSE_ROOT)
 ROWS_PER_ITEM = CONFIG["batches"]["top_n"]
 
 
@@ -111,8 +113,8 @@ def _count_rows(path: Path) -> int:
         return sum(1 for _ in csv.DictReader(handle))
 
 
-EXPECTED_LABEL_ROWS = _count_rows(ROOT / "data" / "derived" / "labels.csv")
-EXPECTED_ITEMS = _count_rows(ROOT / "data" / "derived" / "items.csv")
+EXPECTED_LABEL_ROWS = _count_rows(COURSE_ROOT / "derived" / "labels.csv")
+EXPECTED_ITEMS = _count_rows(COURSE_ROOT / "derived" / "items.csv")
 
 DIGITS = re.compile(r"\d+")
 BATCH_NAME = re.compile(r"batch_\d{3}\.csv")
@@ -125,10 +127,12 @@ Pair = tuple[str, dict[str, str] | None, dict[str, str] | None]
 
 
 def display_path(path: Path) -> str:
-    try:
-        return path.relative_to(ROOT).as_posix()
-    except ValueError:
-        return str(path)
+    for base in (COURSE_ROOT, ROOT):
+        try:
+            return path.relative_to(base).as_posix()
+        except ValueError:
+            pass
+    return str(path)
 
 
 def read_rows(path: Path) -> list[list[str]]:
@@ -426,6 +430,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Check run 2's sampled files, then compare them with run 1."
     )
+    parser.add_argument("--course", metavar="NAME",
+                        help="course under courses/ (default: the only one)")
     parser.add_argument("--self-test", action="store_true",
                         help="compare run 1 with itself in memory and write nothing")
     args = parser.parse_args(argv)
@@ -543,7 +549,7 @@ def main(argv: list[str] | None = None) -> int:
     lines.append("")
 
     lines += ["## Old vs new, run 1's relabelled batches", ""]
-    diff = git("diff", "--name-only", OLD_COMMIT, "HEAD", "--",
+    diff = git("diff", "--name-only", OLD_COMMIT, OLD_END, "--",
                "data/derived/labels")
     if diff is None or diff.returncode != 0:
         lines.append(f"`git diff` from {OLD_COMMIT} is not available here, so the "

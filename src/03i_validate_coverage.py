@@ -7,10 +7,10 @@ Run from the repository root with:
 
 Reads (never modified)
 ----------------------
-data/derived/exam_batches/ebatch_NNN.csv
+derived/exam_batches/ebatch_NNN.csv
     Columns item_id, question, answer, rank, card_id, front, back: the
     examiner's input, one row per item and card, items in items.csv order.
-data/derived/coverage/ebatch_NNN.csv
+derived/coverage/ebatch_NNN.csv
     Columns item_id, coverage, needs, covered, card_ids, evidence: one file
     per batch, one row per item, the same item ids in the same order.
 
@@ -19,7 +19,7 @@ Writes
 results/coverage_validation.csv
     One row per check per batch: check, batch, rows_checked, failures, detail.
     Written on every run, pass or fail; a failing row has failures > 0.
-data/derived/coverage.csv
+derived/coverage.csv
     Columns item_id, coverage, needs, covered, card_ids, evidence, batch,
     evidence_ok, sorted by item_id.  Written only when every hard check
     passes.
@@ -73,7 +73,7 @@ carry no quotes, and nothing is normalised, because the skill asks for the
 same characters and the same spacing.  Card ids are split on ";", the
 separator coverage.md section 3 defines.
 
-No file in data/derived/exam_batches/ or data/derived/coverage/ is ever
+No file in derived/exam_batches/ or derived/coverage/ is ever
 written; both are opened read-only.
 """
 
@@ -86,11 +86,12 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-BATCH_DIR = ROOT / "data" / "derived" / "exam_batches"
-COVERAGE_DIR = ROOT / "data" / "derived" / "coverage"
-COVERAGE_OUT = ROOT / "data" / "derived" / "coverage.csv"
-REPORT_OUT = ROOT / "results" / "coverage_validation.csv"
+from course_paths import ROOT, course_root, load_config
+COURSE_NAME, COURSE_ROOT = course_root()
+BATCH_DIR = COURSE_ROOT / "derived" / "exam_batches"
+COVERAGE_DIR = COURSE_ROOT / "derived" / "coverage"
+COVERAGE_OUT = COURSE_ROOT / "derived" / "coverage.csv"
+REPORT_OUT = COURSE_ROOT / "results" / "coverage_validation.csv"
 
 BATCH_FIELDS = ["item_id", "question", "answer", "rank", "card_id", "front", "back"]
 COVERAGE_FIELDS = ["item_id", "coverage", "needs", "covered", "card_ids", "evidence"]
@@ -100,8 +101,8 @@ REPORT_FIELDS = ["check", "batch", "rows_checked", "failures", "detail"]
 
 BATCH_NAME = re.compile(r"ebatch_\d{3}\.csv")
 
-CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
-ITEMS_CSV = ROOT / "data" / "derived" / "items.csv"
+CONFIG = load_config(COURSE_ROOT)
+ITEMS_CSV = COURSE_ROOT / "derived" / "items.csv"
 
 
 def _count_items() -> int:
@@ -135,10 +136,12 @@ DETAIL_LIMIT = 20
 
 def display_path(path: Path) -> str:
     """Show a repo-relative path when possible, else the absolute path."""
-    try:
-        return path.relative_to(ROOT).as_posix()
-    except ValueError:
-        return str(path)
+    for base in (COURSE_ROOT, ROOT):
+        try:
+            return path.relative_to(base).as_posix()
+        except ValueError:
+            pass
+    return str(path)
 
 
 def list_batch_files(directory: Path) -> list[Path]:
@@ -813,7 +816,7 @@ def main() -> int:
     batch_items, cards_of = read_batches(report)
     if not batch_items:
         print(
-            "ERROR: no batch inputs to check in data/derived/exam_batches/",
+            "ERROR: no batch inputs to check in derived/exam_batches/",
             file=sys.stderr,
         )
         return 1

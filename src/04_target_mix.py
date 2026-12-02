@@ -12,10 +12,10 @@ config.json
     placebo_count, placebo_seeds.  Only exam_ids is used here; the other
     keys are checked so a broken config stops the pipeline at its first
     step rather than in 05 or 06.
-data/derived/items.csv
+derived/items.csv
     item_id, exam, points, ...: the part-level exam items.  Read with
     utf-8-sig because this file carries a BOM.
-data/derived/labels.csv
+derived/labels.csv
     id, kind, type, difficulty, ...: the labeller's rows for the cards and
     exam items.
 
@@ -61,11 +61,12 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-CONFIG_PATH = ROOT / "config.json"
-ITEMS_PATH = ROOT / "data" / "derived" / "items.csv"
-LABELS_PATH = ROOT / "data" / "derived" / "labels.csv"
-OUT_CSV = ROOT / "results" / "target_mix.csv"
+from course_paths import ROOT, course_root, load_config
+COURSE_NAME, COURSE_ROOT = course_root()
+CONFIG_PATH = COURSE_ROOT / "course.json"
+ITEMS_PATH = COURSE_ROOT / "derived" / "items.csv"
+LABELS_PATH = COURSE_ROOT / "derived" / "labels.csv"
+OUT_CSV = COURSE_ROOT / "results" / "target_mix.csv"
 
 # codebook.md section 6, "Allowed labels"; the codebook is frozen at v1.
 TYPES = ["recall", "compute", "code", "other/unclear"]
@@ -90,10 +91,12 @@ class SelfTestError(Exception):
 
 def display_path(path: Path) -> str:
     """Show a repo-relative path when possible, else the absolute path."""
-    try:
-        return path.relative_to(ROOT).as_posix()
-    except ValueError:
-        return str(path)
+    for base in (COURSE_ROOT, ROOT):
+        try:
+            return path.relative_to(base).as_posix()
+        except ValueError:
+            pass
+    return str(path)
 
 
 def read_config() -> dict:
@@ -101,7 +104,7 @@ def read_config() -> dict:
     if not CONFIG_PATH.is_file():
         raise InputError([f"missing input: {display_path(CONFIG_PATH)}"])
     try:
-        cfg = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+        cfg = load_config(COURSE_ROOT)
     except json.JSONDecodeError as exc:
         raise InputError([f"config.json: not valid JSON: {exc}"]) from exc
 

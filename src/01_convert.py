@@ -12,8 +12,8 @@ the course's sources_hashes.csv.
 
 Outputs
 -------
-data/derived/slides/<original stem>.md
-data/derived/exams/<original stem>.md
+derived/slides/<original stem>.md
+derived/exams/<original stem>.md
 results/conversion_summary.csv
 
 When course.exam_format.answer_style is "red", red text in solution PDFs is
@@ -41,16 +41,17 @@ import pdfplumber
 # pdfminer emits noisy font warnings for some of the exam PDFs.
 logging.getLogger("pdfminer").setLevel(logging.ERROR)
 
-ROOT = Path(__file__).resolve().parents[1]
-CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+from course_paths import ROOT, course_root, load_config
+COURSE_NAME, COURSE_ROOT = course_root()
+CONFIG = load_config(COURSE_ROOT)
 COURSE = CONFIG["course"]
 FORMAT = COURSE["exam_format"]
-RAW = ROOT / COURSE["raw_dir"]
+RAW = COURSE_ROOT / COURSE["raw_dir"]
 SLIDES_RAW = RAW / COURSE["slides_dir"]
-DERIVED = ROOT / "data" / "derived"
+DERIVED = COURSE_ROOT / "derived"
 SLIDES_OUT = DERIVED / "slides"
 EXAMS_OUT = DERIVED / "exams"
-RESULTS = ROOT / "results"
+RESULTS = COURSE_ROOT / "results"
 HASH_CSV = RAW / "sources_hashes.csv"
 SUMMARY_CSV = RESULTS / "conversion_summary.csv"
 
@@ -95,8 +96,13 @@ def clean(text: str) -> str:
 
 
 def rel(path: Path) -> str:
-    """Return a repository-relative POSIX path for logs and the summary CSV."""
-    return path.relative_to(ROOT).as_posix()
+    """Return a course-relative POSIX path for logs and the summary CSV."""
+    for base in (COURSE_ROOT, ROOT):
+        try:
+            return path.relative_to(base).as_posix()
+        except ValueError:
+            pass
+    return path.as_posix()
 
 
 def sha256(path: Path) -> str:
@@ -776,10 +782,10 @@ def main() -> int:
     print()
 
     slide_rows = sum(
-        1 for row in rows if row["file"].startswith("data/derived/slides/")
+        1 for row in rows if row["file"].startswith("derived/slides/")
     )
     exam_rows = sum(
-        1 for row in rows if row["file"].startswith("data/derived/exams/")
+        1 for row in rows if row["file"].startswith("derived/exams/")
     )
     print("Totals")
     print(f"  files read:       {files_read}/{total}")

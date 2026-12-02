@@ -3,7 +3,7 @@ name: Judge coverage
 description: Judge coverage for an exam item from its 15 shortlisted cards or from a batch or exam_tests file: coverage (full, partial or none), up to 3 card ids from that item's own cards, and evidence copied word for word from those cards; also answers a quick question about whether one card covers one exam item
 ---
 
-# Judge coverage (v3, 12/01/2026)
+# Judge coverage (v3.1, 12/02/2026)
 
 You judge every exam item of one batch file and write one coverage file.
 `coverage.md` is the only source of definitions; this skill is the order of work, the
@@ -257,9 +257,9 @@ the output was absent before the run, and anything you could not judge or check.
 ## 8. Never
 
 - Never write a log file, a note or a second output; you have one file to write.
-- Never touch `data/raw/`, `plan.md`, `coverage.md`, `codebook.md`, `src/`, `results/`,
-  `logs/`, other batches, other test files, `data/derived/coverage.csv`, or my hand files
-  `data/derived/hand_coverage_*.csv`.
+- Never touch `courses/<course>/raw/`, `plan.md`, `coverage.md`, `codebook.md`, `src/`, `courses/<course>/results/`,
+  `logs/`, other batches, other test files, `courses/<course>/derived/coverage.csv`, or my hand files
+  `courses/<course>/hand/hand_coverage_*.csv`.
 - Never fill a field to avoid an empty cell, and never guess a level to finish a batch.
 - Never use outside knowledge of the course, the slides or the exams; the batch is the
   whole world for this run.

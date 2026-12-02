@@ -8,9 +8,9 @@ Run from the repository root with:
 
 Reads (never modified)
 ----------------------
-data/derived/label_batches/batch_NNN.csv
+derived/label_batches/batch_NNN.csv
     The labeller inputs, columns id,kind,question,answer.
-data/derived/exam_batches/ebatch_NNN.csv
+derived/exam_batches/ebatch_NNN.csv
     The examiner inputs, columns item_id,question,answer,rank,card_id,
     front,back; the configured cards per item and items per batch.
 
@@ -49,16 +49,17 @@ import shutil
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-LABEL_IN = ROOT / "data" / "derived" / "label_batches"
-EXAM_IN = ROOT / "data" / "derived" / "exam_batches"
-RUN2 = ROOT / "runs" / "run2"
+from course_paths import ROOT, course_root, load_config
+COURSE_NAME, COURSE_ROOT = course_root()
+LABEL_IN = COURSE_ROOT / "derived" / "label_batches"
+EXAM_IN = COURSE_ROOT / "derived" / "exam_batches"
+RUN2 = COURSE_ROOT / "runs" / "run2"
 INPUTS = RUN2 / "inputs"
 SAMPLE = RUN2 / "sample.csv"
 
-CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
-LABELS_CSV = ROOT / "data" / "derived" / "labels.csv"
-ITEMS_CSV = ROOT / "data" / "derived" / "items.csv"
+CONFIG = load_config(COURSE_ROOT)
+LABELS_CSV = COURSE_ROOT / "derived" / "labels.csv"
+ITEMS_CSV = COURSE_ROOT / "derived" / "items.csv"
 
 SEED = CONFIG["seeds"]["run2"]  # plan.md, "Run 2 and re-run", step 2
 K_LABEL = CONFIG["samples"]["run2_label"]
@@ -71,10 +72,12 @@ SAMPLE_FIELDS = ["kind", "input_file", "rows", "items", "copied_to"]
 
 def display_path(path: Path) -> str:
     """Repo-relative path with forward slashes, like the other src scripts."""
-    try:
-        return path.relative_to(ROOT).as_posix()
-    except ValueError:
-        return str(path)
+    for base in (COURSE_ROOT, ROOT):
+        try:
+            return path.relative_to(base).as_posix()
+        except ValueError:
+            pass
+    return str(path)
 
 
 def list_inputs(directory: Path, pattern: re.Pattern[str], expected: int,
@@ -145,6 +148,8 @@ def main(argv: list[str] | None = None) -> int:
         description="Draw run 2's sample of label and exam batches and copy "
                     "their inputs to runs/run2/inputs/."
     )
+    parser.add_argument("--course", metavar="NAME",
+                        help="course under courses/ (default: the only one)")
     parser.add_argument("--dry-run", action="store_true",
                         help="print the sample and write nothing")
     args = parser.parse_args(argv)

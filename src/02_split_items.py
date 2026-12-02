@@ -10,11 +10,11 @@ Reads
 -----
 config.json "course.exams" (exam id -> question paper and solutions PDF) and
 "course.exam_format" (how a scored part, a question header and an answer are
-written); data/derived/exams/<stem>.md for every listed file.
+written); derived/exams/<stem>.md for every listed file.
 
 Writes
 ------
-data/derived/items.csv
+derived/items.csv
 
 One row per part-level item: a part label with a point tag, e.g.
 "(a) [2 Pts]" or "(i) [0.5 Pts]". Question headers (question totals) and
@@ -63,11 +63,12 @@ from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-EXAMS_DIR = ROOT / "data" / "derived" / "exams"
-OUT_CSV = ROOT / "data" / "derived" / "items.csv"
+from course_paths import ROOT, course_root, load_config
+COURSE_NAME, COURSE_ROOT = course_root()
+EXAMS_DIR = COURSE_ROOT / "derived" / "exams"
+OUT_CSV = COURSE_ROOT / "derived" / "items.csv"
 
-CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+CONFIG = load_config(COURSE_ROOT)
 COURSE = CONFIG["course"]
 EXAMS = COURSE["exams"]
 FORMAT = COURSE["exam_format"]

@@ -7,17 +7,17 @@ Run from the repository root with:
 
 Reads
 -----
-data/derived/exam_batches/ebatch_001.csv
+derived/exam_batches/ebatch_001.csv
     Columns item_id, question, answer, rank, card_id, front, back.  10 items x
     15 shortlisted cards = 150 rows, UTF-8 without BOM, LF line endings.
 
 Writes
 ------
-data/derived/exam_tests/e1_run1.csv
-data/derived/exam_tests/e1_run2.csv
+derived/exam_tests/e1_run1.csv
+derived/exam_tests/e1_run2.csv
     Byte copies of ebatch_001.csv, so two fresh examiner sessions get the same
     bytes (test E1).
-data/derived/exam_tests/e2_reversed.csv
+derived/exam_tests/e2_reversed.csv
     The same batch with its 10 items in reverse order.  Each item keeps its 15
     rows in rank order 1..15; only the order of the item blocks changes (test
     E2).  Rows are moved as bytes and never re-serialised, so no cell can change.
@@ -37,9 +37,9 @@ The post-write verification re-reads all three files: the two run files must be
 byte copies of the source, and e2_reversed must hold the source's item blocks in
 reverse order with each block's fields unchanged.  It exits 1 and says so.
 
-This script never deletes a file, never opens a file in data/derived/coverage/
-or data/derived/coverage_test/ (the examiner's output folders), and never writes
-in data/derived/exam_batches/.  It only lists coverage_test/, to warn that
+This script never deletes a file, never opens a file in derived/coverage/
+or derived/coverage_test/ (the examiner's output folders), and never writes
+in derived/exam_batches/.  It only lists coverage_test/, to warn that
 rerunning the tests makes earlier coverage files stale.
 """
 
@@ -51,15 +51,16 @@ import shutil
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "data" / "derived" / "exam_batches" / "ebatch_001.csv"
-OUT_DIR = ROOT / "data" / "derived" / "exam_tests"
-COVERAGE_TEST_DIR = ROOT / "data" / "derived" / "coverage_test"
+from course_paths import ROOT, course_root, load_config
+COURSE_NAME, COURSE_ROOT = course_root()
+SOURCE = COURSE_ROOT / "derived" / "exam_batches" / "ebatch_001.csv"
+OUT_DIR = COURSE_ROOT / "derived" / "exam_tests"
+COVERAGE_TEST_DIR = COURSE_ROOT / "derived" / "coverage_test"
 
 FIELDS = ["item_id", "question", "answer", "rank", "card_id", "front", "back"]
 HEADER = ",".join(FIELDS)
 
-CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+CONFIG = load_config(COURSE_ROOT)
 EXPECTED_ITEMS = CONFIG["batches"]["exam_batch_size"]
 CARDS_PER_ITEM = CONFIG["batches"]["top_n"]
 EXPECTED_ROWS = EXPECTED_ITEMS * CARDS_PER_ITEM
@@ -79,10 +80,12 @@ class InputError(Exception):
 
 def display_path(path: Path) -> str:
     """Show a repo-relative path when possible, else the absolute path."""
-    try:
-        return path.relative_to(ROOT).as_posix()
-    except ValueError:
-        return str(path)
+    for base in (COURSE_ROOT, ROOT):
+        try:
+            return path.relative_to(base).as_posix()
+        except ValueError:
+            pass
+    return str(path)
 
 
 def parse_bytes(raw: bytes, label: str) -> dict:

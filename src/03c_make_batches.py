@@ -7,17 +7,17 @@ Run from the repository root with:
 
 Reads
 -----
-data/derived/cards.csv
+derived/cards.csv
     Columns card_id, lecture, slides, front, back, pass, rule_version.
     question = front, answer = back.
-data/derived/items.csv
+derived/items.csv
     Columns item_id, exam, question, part, points, question_text, answer_text,
     answer_source, page, shared_block.
     question = question_text, answer = answer_text.
 
 Writes
 ------
-data/derived/label_batches/batch_NNN.csv
+derived/label_batches/batch_NNN.csv
     One table with columns id, kind, question, answer; kind is "card" or
     "exam_item".  A fixed number of rows per batch, last batch short.
 
@@ -28,7 +28,7 @@ batch size come from config.json, so the batches are reproducible.
 This script never reads any file whose name contains "hand_labels", "check_"
 or "_me": it opens the two input paths above and its own output files, and
 every open goes through _assert_allowed().  There is no directory scan of
-data/derived/.
+derived/.
 
 Hard checks run before anything is written; a failure prints and exits 1.
 """
@@ -43,12 +43,13 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-CARDS_CSV = ROOT / "data" / "derived" / "cards.csv"
-ITEMS_CSV = ROOT / "data" / "derived" / "items.csv"
-BATCH_DIR = ROOT / "data" / "derived" / "label_batches"
+from course_paths import ROOT, course_root, load_config
+COURSE_NAME, COURSE_ROOT = course_root()
+CARDS_CSV = COURSE_ROOT / "derived" / "cards.csv"
+ITEMS_CSV = COURSE_ROOT / "derived" / "items.csv"
+BATCH_DIR = COURSE_ROOT / "derived" / "label_batches"
 
-CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+CONFIG = load_config(COURSE_ROOT)
 SHUFFLE_SEED = CONFIG["seeds"]["shuffle"]
 BATCH_SIZE = CONFIG["batches"]["label_batch_size"]
 
@@ -59,10 +60,12 @@ STALE_BATCH = re.compile(r"batch_\d{3}\.csv")
 
 def display_path(path: Path) -> str:
     """Show a repo-relative path when possible, else the absolute path."""
-    try:
-        return path.relative_to(ROOT).as_posix()
-    except ValueError:
-        return str(path)
+    for base in (COURSE_ROOT, ROOT):
+        try:
+            return path.relative_to(base).as_posix()
+        except ValueError:
+            pass
+    return str(path)
 
 
 def _assert_allowed(path: Path) -> None:

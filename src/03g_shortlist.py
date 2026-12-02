@@ -7,10 +7,10 @@ Run from the repository root with:
 
 Reads
 -----
-data/derived/cards.csv
+derived/cards.csv
     Columns card_id, lecture, slides, front, back, pass, rule_version.
     Card text = front + " " + back.
-data/derived/items.csv
+derived/items.csv
     Columns item_id, exam, question, part, points, question_text, answer_text,
     answer_source, page, shared_block.
     Item text = question_text + " " + answer_text (empty answer for the 4
@@ -18,9 +18,9 @@ data/derived/items.csv
 
 Writes
 ------
-data/derived/shortlist.csv
+derived/shortlist.csv
     item_id, rank, card_id, score; one row per item and kept card.
-data/derived/exam_batches/ebatch_NNN.csv
+derived/exam_batches/ebatch_NNN.csv
     item_id, question, answer, rank, card_id, front, back; one row per item
     and candidate card.  A fixed number of items per batch in items.csv order.
 
@@ -44,7 +44,7 @@ Method
 Encodings: both outputs are UTF-8 without BOM, LF line endings.
 
 The script opens only the two input paths above and its own output files,
-never scans data/derived/, and refuses any path whose name contains
+never scans derived/, and refuses any path whose name contains
 "hand_labels", "check_" or "_me", so the blind hand-label sets cannot leak in.
 Hard checks run before anything is written; a failure prints and exits 1.
 """
@@ -60,14 +60,15 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-DERIVED = ROOT / "data" / "derived"
+from course_paths import ROOT, course_root, load_config
+COURSE_NAME, COURSE_ROOT = course_root()
+DERIVED = COURSE_ROOT / "derived"
 CARDS_CSV = DERIVED / "cards.csv"
 ITEMS_CSV = DERIVED / "items.csv"
 SHORTLIST_CSV = DERIVED / "shortlist.csv"
 BATCH_DIR = DERIVED / "exam_batches"
 
-CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+CONFIG = load_config(COURSE_ROOT)
 TOP_N = CONFIG["batches"]["top_n"]
 BATCH_SIZE = CONFIG["batches"]["exam_batch_size"]
 LOW_SCORE = 0.05
@@ -107,14 +108,16 @@ STOPWORDS = frozenset(
 
 def display_path(path: Path) -> str:
     """Show a repo-relative path when possible, else the absolute path."""
-    try:
-        return path.relative_to(ROOT).as_posix()
-    except ValueError:
-        return str(path)
+    for base in (COURSE_ROOT, ROOT):
+        try:
+            return path.relative_to(base).as_posix()
+        except ValueError:
+            pass
+    return str(path)
 
 
 def _guard(path: Path) -> None:
-    """Refuse the blind sets, and anything outside data/derived/."""
+    """Refuse the blind sets, and anything outside derived/."""
     name = path.name.lower()
     for part in FORBIDDEN_NAME_PARTS:
         if part in name:

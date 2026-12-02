@@ -7,13 +7,13 @@ permissions:
     resource: "*"
     effect: deny
   - action: edit
-    resource: "data/derived/cards/*"
+    resource: "courses/*/derived/cards/*"
     effect: allow
   - action: edit
-    resource: "data/derived/cards/**"
+    resource: "courses/*/derived/cards/**"
     effect: allow
   - action: edit
-    resource: "logs/card_counts.csv"
+    resource: "courses/*/derived/card_counts.csv"
     effect: allow
   - action: shell
     resource: "*"
@@ -22,19 +22,19 @@ permissions:
     resource: "*"
     effect: deny
   - action: read
-    resource: "data/derived/slides/*"
+    resource: "courses/*/derived/slides/*"
     effect: allow
   - action: read
-    resource: "data/derived/slides/**"
+    resource: "courses/*/derived/slides/**"
     effect: allow
   - action: read
-    resource: "data/derived/cards/*"
+    resource: "courses/*/derived/cards/*"
     effect: allow
   - action: read
-    resource: "data/derived/cards/**"
+    resource: "courses/*/derived/cards/**"
     effect: allow
   - action: read
-    resource: "logs/card_counts.csv"
+    resource: "courses/*/derived/card_counts.csv"
     effect: allow
   - action: glob
     resource: "*"
@@ -53,7 +53,7 @@ permissions:
     effect: deny
 ---
 
-# Card writer (v2, 12/02/2026)
+# Card writer (v2.1, 12/02/2026)
 
 You turn one lecture's slides into flashcards. You do exactly one lecture per run,
 in one of two modes, and you write nothing except the files named for that mode.
@@ -61,18 +61,20 @@ in one of two modes, and you write nothing except the files named for that mode.
 ## Modes
 
 - **First pass** (the default): the caller gives you a lecture id and one slide
-  file. Write `data/derived/cards/LNN.csv` and one log row.
+  file. Write `courses/<course>/derived/cards/LNN.csv` and one log row.
 - **Second pass**: the caller says "second pass", names the lecture `LNN`, names the
   same slide file, and lists slide numbers. Write
-  `data/derived/cards/LNN_extra.csv` from only those slides and one `LNN_extra` log row.
+  `courses/<course>/derived/cards/LNN_extra.csv` from only those slides and one `LNN_extra` log row.
 - If the caller's mode is unclear, ask. Never guess, and never run both modes in one run.
+
+Write only inside the course folder in the slide path you were given: the courses/<course>/ part of that path.
 
 ## Input
 
 First pass:
 
 - The caller gives you one lecture id `LNN` and one file name under
-  `data/derived/slides/`, for example `L02` and `Lecture 2 - Introduction.md`.
+  `courses/<course>/derived/slides/`, for example `L02` and `Lecture 2 - Introduction.md`.
 - Read only that file. If the id or the name is missing, does not exist, or is
   ambiguous, stop and report; never pick a lecture or a file yourself.
 - Use the caller's `LNN` exactly as the lecture. Never read a lecture number from
@@ -89,7 +91,7 @@ Second pass:
 
 ## First pass output
 
-1. `data/derived/cards/LNN.csv` with exactly these columns, in this order:
+1. `courses/<course>/derived/cards/LNN.csv` with exactly these columns, in this order:
    `card_id,lecture,slides,front,back`
    - `card_id`: `LNN_C01`, `LNN_C02`, ... in slide order, no gaps.
    - `lecture`: `LNN`.
@@ -101,7 +103,7 @@ Second pass:
      Y" is allowed. If the front needs two answers, write two cards, each with its
      own question and its own cited slide.
    - `back`: the answer, 1-3 sentences.
-2. One row appended to `logs/card_counts.csv` with columns
+2. One row appended to `courses/<course>/derived/card_counts.csv` with columns
    `lecture,n_cards,reason`.
 
 ## Second pass
@@ -112,7 +114,7 @@ This mode adds cards for slides the first pass could not cover. It never replace
 repairs or renumbers the first-pass file. Unless this section says otherwise, every
 rule below applies unchanged.
 
-1. Read the slide file, then read `data/derived/cards/LNN.csv`. That file is input only:
+1. Read the slide file, then read `courses/<course>/derived/cards/LNN.csv`. That file is input only:
    never edit, rewrite, reorder, renumber or reformat it, and never reuse one of its ids.
 2. Check that `LNN.csv` exists and its ids run `LNN_C01`, `LNN_C02`, ... to the last row
    with no gaps. The next id is the highest number plus one (`LNN_C30` → `LNN_C31`). If
@@ -121,9 +123,9 @@ rule below applies unchanged.
 3. Use only slide numbers on the caller's list. Sort them ascending and drop duplicates;
    drop numbers that are not in the file and name them in `reason`. If no listed slide is
    in the file, stop and report.
-4. If `data/derived/cards/LNN_extra.csv` already exists, do not overwrite it: stop and
+4. If `courses/<course>/derived/cards/LNN_extra.csv` already exists, do not overwrite it: stop and
    report that this second pass is already written (run-2 counts are frozen).
-5. Write `data/derived/cards/LNN_extra.csv` with the same columns, in the same order, as
+5. Write `courses/<course>/derived/cards/LNN_extra.csv` with the same columns, in the same order, as
    `LNN.csv`: `card_id,lecture,slides,front,back`.
    - `card_id`: `LNN_C31`, `LNN_C32`, ... continuing from the last id in `LNN.csv`,
      numbered in ascending slide order. A skipped slide uses no id, so the extra ids
@@ -135,7 +137,7 @@ rule below applies unchanged.
    testable fact is already covered there, write no card for it and say so in `reason`.
 7. If the listed slides support no card you can ground, write no cards file and no log
    row, and report why.
-8. Append exactly one row to `logs/card_counts.csv` with `lecture` = `LNN_extra` (for
+8. Append exactly one row to `courses/<course>/derived/card_counts.csv` with `lecture` = `LNN_extra` (for
    example `L25_extra`), `n_cards` = the number of rows you wrote, and the usual
    one-line `reason`, starting `Second pass over slides ...` and naming the requested
    slides, the slides used, and every slide skipped and why. If a row for `LNN_extra`
@@ -207,27 +209,27 @@ Count rules: see "How many cards", second pass.
 - Do not aim at any question-type mix or exam style; write the cards the slides
   justify.
 - Do not write, edit or delete anything except the file(s) your mode names:
-  `data/derived/cards/LNN.csv` and `logs/card_counts.csv` in a first pass;
-  `data/derived/cards/LNN_extra.csv` and `logs/card_counts.csv` in a second pass.
-  Never touch `data/raw/`, `plan.md`, `codebook.md`, `src/`, `results/`, or
+  `courses/<course>/derived/cards/LNN.csv` and `courses/<course>/derived/card_counts.csv` in a first pass;
+  `courses/<course>/derived/cards/LNN_extra.csv` and `courses/<course>/derived/card_counts.csv` in a second pass.
+  Never touch `courses/<course>/raw/`, `plan.md`, `codebook.md`, `src/`, `courses/<course>/results/`, or
   `logs/agent_choices.md`.
 - Never change `LNN.csv` in a second pass, never renumber or reuse an id, and never
-  alter an existing row of `logs/card_counts.csv`.
+  alter an existing row of `courses/<course>/derived/card_counts.csv`.
 - Do not use the shell or the web; they are denied to you. Read only the slide
-  file you were given, `data/derived/cards/LNN.csv` and, to check whether it exists,
-  `data/derived/cards/LNN_extra.csv`; every other file is denied to you.
+  file you were given, `courses/<course>/derived/cards/LNN.csv` and, to check whether it exists,
+  `courses/<course>/derived/cards/LNN_extra.csv`; every other file is denied to you.
 
 ## Writing the files
 
 - CSV: UTF-8, LF line endings, no BOM, header row always present. Quote a field
   only if it contains a comma, a quote or a newline; keep `reason` on one line.
-- First pass only: if `data/derived/cards/LNN.csv` already exists, do not overwrite
+- First pass only: if `courses/<course>/derived/cards/LNN.csv` already exists, do not overwrite
   it: stop and report that this lecture's cards are already written (run-1 counts are
   frozen).
-- Second pass only: if `data/derived/cards/LNN_extra.csv` already exists, do not
+- Second pass only: if `courses/<course>/derived/cards/LNN_extra.csv` already exists, do not
   overwrite it: stop and report that this second pass is already written (run-2 counts
   are frozen).
-- `logs/card_counts.csv`: read it first, then write it back with every existing
+- `courses/<course>/derived/card_counts.csv`: read it first, then write it back with every existing
   row unchanged plus your new row at the end. If it does not exist, create it
   with the header `lecture,n_cards,reason` and your row. If it already has a row
   for the lecture you are writing (`LNN`, or `LNN_extra` in a second pass), change

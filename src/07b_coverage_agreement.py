@@ -7,11 +7,11 @@ Run from the repository root with:
 
 Reads (never modified)
 ----------------------
-data/derived/coverage.csv
+derived/coverage.csv
     item_id, coverage, needs, covered, card_ids, evidence, batch, evidence_ok:
     the examiner's merged coverage for all exam items, made by
     src/03i_validate_coverage.py.
-data/derived/hand_coverage_items_me.csv
+hand/hand_coverage_items_me.csv
     item_id, question, answer, coverage, card_ids, comment: my blind
     coverage judgements, made before any examiner run (plan.md, row 03h and
     "Examiner"), with the rules of coverage.md v1.
@@ -76,12 +76,14 @@ import random
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-DATA_DIR = ROOT / "data" / "derived"
+from course_paths import ROOT, course_root, load_config
+COURSE_NAME, COURSE_ROOT = course_root()
+DATA_DIR = COURSE_ROOT / "derived"
+HAND_DIR = COURSE_ROOT / "hand"
 COVERAGE_PATH = DATA_DIR / "coverage.csv"
-HAND_PATH = DATA_DIR / "hand_coverage_items_me.csv"
-OUT_CSV = ROOT / "results" / "coverage_agreement.csv"
-OUT_MD = ROOT / "results" / "coverage_agreement.md"
+HAND_PATH = HAND_DIR / "hand_coverage_items_me.csv"
+OUT_CSV = COURSE_ROOT / "results" / "coverage_agreement.csv"
+OUT_MD = COURSE_ROOT / "results" / "coverage_agreement.md"
 
 COVERAGE_COLUMNS = [
     "item_id",
@@ -97,7 +99,7 @@ HAND_COLUMNS = ["item_id", "coverage", "card_ids"]
 LEVELS = ["full", "partial", "none"]
 CITED_LEVELS = ("full", "partial")
 
-CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+CONFIG = load_config(COURSE_ROOT)
 ITEMS_PATH = DATA_DIR / "items.csv"
 
 HAND_ROWS_EXPECTED = CONFIG["samples"]["coverage"]
@@ -147,10 +149,12 @@ class SelfTestError(Exception):
 
 def display_path(path: Path) -> str:
     """Show a repo-relative path when possible, else the absolute path."""
-    try:
-        return path.relative_to(ROOT).as_posix()
-    except ValueError:
-        return str(path)
+    for base in (COURSE_ROOT, ROOT):
+        try:
+            return path.relative_to(base).as_posix()
+        except ValueError:
+            pass
+    return str(path)
 
 
 def fmt(value: float, digits: int = 4) -> str:
@@ -449,9 +453,9 @@ def render(result: dict) -> str:
     lines.append("# Coverage agreement: the examiner vs my blind judgements")
     lines.append("")
     lines.append(
-        "Made by `src/07b_coverage_agreement.py` from `data/derived/coverage.csv` "
+        "Made by `src/07b_coverage_agreement.py` from `derived/coverage.csv` "
         "(the examiner's merged coverage, made by `src/03i_validate_coverage.py`) "
-        "and `data/derived/hand_coverage_items_me.csv` (my "
+        "and `hand/hand_coverage_items_me.csv` (my "
         f"{HAND_ROWS_EXPECTED} blind judgements). "
         "Bars and measures: `plan.md`, \"Examiner\", R4 and \"R4 details\". "
         "Kappa is unweighted Cohen's kappa over the three levels; the interval "
@@ -586,7 +590,7 @@ def render(result: dict) -> str:
     lines.append(
         f"{len(result['disagreements'])} of {result['n']} item(s) disagree on the "
         "level, with the examiner's `needs`, `covered` and evidence copied from "
-        "`data/derived/coverage.csv`. A `*` marks `evidence_ok = no`."
+        "`derived/coverage.csv`. A `*` marks `evidence_ok = no`."
     )
     lines.append("")
     if result["disagreements"]:

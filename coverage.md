@@ -1,6 +1,6 @@
 # Coverage rules v1 (frozen) — 12/01/2026
 
-Written before my blind coverage judgements and before any examiner run. Used by me (30 items, `data/derived/hand_coverage_items_me.csv`) and by the examiner agent (all 303 items). Labels in `codebook.md` are not used here.
+Written before my blind coverage judgements and before any examiner run. Used by me (30 items, `courses/data100/hand/hand_coverage_items_me.csv`) and by the examiner agent (all 303 items). Labels in `codebook.md` are not used here.
 
 **The question:** a student has studied the flashcards shown for this exam item (its 15 shortlisted cards) and nothing else. Do those cards give the knowledge the graded answer needs?
 

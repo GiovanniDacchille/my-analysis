@@ -7,21 +7,21 @@ Run from the repository root with:
 
 Reads
 -----
-data/derived/items.csv
+derived/items.csv
     Columns item_id, exam, question, part, points, question_text, answer_text,
     answer_source, page, shared_block.
-data/derived/shortlist.csv
+derived/shortlist.csv
     Columns item_id, rank, card_id, score; from src/03g_shortlist.py.
-data/derived/cards.csv
+derived/cards.csv
     Columns card_id, lecture, slides, front, back, pass, rule_version.
 
 Writes
 ------
-data/derived/hand_coverage_items.csv
+hand/hand_coverage_items.csv
     item_id, question, answer, coverage, card_ids, comment; the sampled rows.
     question = question_text, answer = answer_text.  The last three columns
     are empty strings for my hand judgement.
-data/derived/hand_coverage_cards.csv
+hand/hand_coverage_cards.csv
     item_id, rank, card_id, front, back; one row per sampled item and card,
     sorted by item_id and rank, taken from shortlist.csv and cards.csv.
 
@@ -33,7 +33,7 @@ sample may overlap the hand-label items; that does not bias R4.
 Encodings: both outputs are UTF-8 without BOM, LF line endings.
 
 The script opens only the three input paths above and its own output files,
-never scans data/derived/, and refuses any path whose name contains
+never scans derived/, and refuses any path whose name contains
 "hand_labels", "check_" or "_me", so the blind hand-label sets cannot leak in.
 Hard checks run before anything is written; a failure prints and exits 1.
 """
@@ -47,15 +47,17 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-DERIVED = ROOT / "data" / "derived"
+from course_paths import ROOT, course_root, load_config
+COURSE_NAME, COURSE_ROOT = course_root()
+DERIVED = COURSE_ROOT / "derived"
 ITEMS_CSV = DERIVED / "items.csv"
 SHORTLIST_CSV = DERIVED / "shortlist.csv"
 CARDS_CSV = DERIVED / "cards.csv"
-HAND_ITEMS_CSV = DERIVED / "hand_coverage_items.csv"
-HAND_CARDS_CSV = DERIVED / "hand_coverage_cards.csv"
+HAND_DIR = COURSE_ROOT / "hand"
+HAND_ITEMS_CSV = HAND_DIR / "hand_coverage_items.csv"
+HAND_CARDS_CSV = HAND_DIR / "hand_coverage_cards.csv"
 
-CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+CONFIG = load_config(COURSE_ROOT)
 SAMPLE_SEED = CONFIG["seeds"]["coverage_sample"]
 SAMPLE_SIZE = CONFIG["samples"]["coverage"]
 TOP_N = CONFIG["batches"]["top_n"]
@@ -68,26 +70,32 @@ FORBIDDEN_NAME_PARTS = ("hand_labels", "check_", "_me")
 
 def display_path(path: Path) -> str:
     """Show a repo-relative path when possible, else the absolute path."""
-    try:
-        return path.relative_to(ROOT).as_posix()
-    except ValueError:
-        return str(path)
+    for base in (COURSE_ROOT, ROOT):
+        try:
+            return path.relative_to(base).as_posix()
+        except ValueError:
+            pass
+    return str(path)
 
 
 def _guard(path: Path) -> None:
-    """Refuse the blind sets, and anything outside data/derived/."""
+    """Refuse the blind sets, and anything outside derived/ or hand/."""
     name = path.name.lower()
     for part in FORBIDDEN_NAME_PARTS:
         if part in name:
             raise RuntimeError(
                 f"refusing to open {path.name!r}: name contains {part!r}"
             )
-    try:
-        path.resolve().relative_to(DERIVED.resolve())
-    except ValueError as exc:
-        raise RuntimeError(
-            f"refusing to open {path}: outside {display_path(DERIVED)}/"
-        ) from exc
+    for base in (DERIVED, HAND_DIR):
+        try:
+            path.resolve().relative_to(base.resolve())
+            return
+        except ValueError:
+            pass
+    raise RuntimeError(
+        f"refusing to open {path}: outside {display_path(DERIVED)}/ or "
+        f"{display_path(HAND_DIR)}/"
+    )
 
 
 def read_table(path: Path, required: set[str]) -> list[dict]:

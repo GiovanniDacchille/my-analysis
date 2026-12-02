@@ -6,9 +6,9 @@ results files already hold. Written by Claude (chat), not by an OpenCode agent.
 Reads:
   results/scores.csv              delta per round, deck, rate set, run, sample (06)
   results/type_mix.csv            cards and exam points by type (10)
-  data/derived/hand_labels_cards_me.csv
+  hand/hand_labels_cards_me.csv
                                   my type labels on the random card sample
-  data/derived/coverage.csv, data/derived/items.csv
+  derived/coverage.csv, derived/items.csv
                                   for the ceiling per exam (same rule as 06)
 Writes (results/):
   fig1_delta_by_round.png         held-out delta per round: weighted, type-only, no-floor,
@@ -30,8 +30,9 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
-ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "results"
+from course_paths import ROOT, course_root, load_config
+COURSE_NAME, COURSE_ROOT = course_root()
+OUT = COURSE_ROOT / "results"
 
 # reference palette (dataviz skill, light mode): first three categorical slots
 S1, S2, S3 = "#257de0", "#f47230", "#00b894"
@@ -128,7 +129,7 @@ def fig2(rows):
 def fig3():
     with open(OUT / "type_mix.csv", newline="", encoding="utf-8") as f:
         mix = [r for r in csv.DictReader(f) if r["scope"] == "all" and r["dimension"] == "type"]
-    with open(ROOT / "data/derived/hand_labels_cards_me.csv", newline="", encoding="utf-8-sig") as f:
+    with open(COURSE_ROOT / "hand/hand_labels_cards_me.csv", newline="", encoding="utf-8-sig") as f:
         hand = Counter(r["type"] for r in csv.DictReader(f))
     n = sum(hand.values())
     order = ["recall", "compute", "code"]
@@ -161,9 +162,9 @@ def fig3():
 
 
 def fig4(rows):
-    with open(ROOT / "data/derived/items.csv", newline="", encoding="utf-8-sig") as f:
+    with open(COURSE_ROOT / "derived/items.csv", newline="", encoding="utf-8-sig") as f:
         items = {r["item_id"]: (r["exam"], float(r["points"])) for r in csv.DictReader(f)}
-    with open(ROOT / "data/derived/coverage.csv", newline="", encoding="utf-8-sig") as f:
+    with open(COURSE_ROOT / "derived/coverage.csv", newline="", encoding="utf-8-sig") as f:
         cov = {r[0]: r[1:4] for r in list(csv.reader(f))[1:] if r}
     ceil, tot = Counter(), Counter()
     for i, (e, p) in items.items():

@@ -7,10 +7,10 @@ Run from the repository root with:
 
 Reads (never modified)
 ----------------------
-data/derived/label_batches/batch_NNN.csv
+derived/label_batches/batch_NNN.csv
     Columns id, kind, question, answer: the labeller's input, one row per card
     and exam item.
-data/derived/labels/batch_NNN.csv
+derived/labels/batch_NNN.csv
     Columns id, type, difficulty, steps, needs_figure, evidence: one file per
     batch, same ids in the same order.
 
@@ -19,7 +19,7 @@ Writes
 results/validation_report.csv
     One row per check per batch: check, batch, rows_checked, failures, detail.
     Written on every run, pass or fail; a failing row has failures > 0.
-data/derived/labels.csv
+derived/labels.csv
     Columns id, kind, type, difficulty, steps, needs_figure, evidence, batch,
     evidence_ok, sorted by id.  Written only when every hard check passes.
 
@@ -59,7 +59,7 @@ Span parsing: the separator is " / " (label-items skill v2.1 section 5), the
 spans carry no quotes, and nothing is normalised, because the skill asks for the
 same characters and the same spacing.
 
-No file in data/derived/label_batches/ or data/derived/label_tests/ is ever
+No file in derived/label_batches/ or derived/label_tests/ is ever
 written; both are opened read-only.
 """
 
@@ -72,11 +72,12 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-BATCH_DIR = ROOT / "data" / "derived" / "label_batches"
-LABEL_DIR = ROOT / "data" / "derived" / "labels"
-LABELS_OUT = ROOT / "data" / "derived" / "labels.csv"
-REPORT_OUT = ROOT / "results" / "validation_report.csv"
+from course_paths import ROOT, course_root, load_config
+COURSE_NAME, COURSE_ROOT = course_root()
+BATCH_DIR = COURSE_ROOT / "derived" / "label_batches"
+LABEL_DIR = COURSE_ROOT / "derived" / "labels"
+LABELS_OUT = COURSE_ROOT / "derived" / "labels.csv"
+REPORT_OUT = COURSE_ROOT / "results" / "validation_report.csv"
 
 BATCH_FIELDS = ["id", "kind", "question", "answer"]
 LABEL_FIELDS = ["id", "type", "difficulty", "steps", "needs_figure", "evidence"]
@@ -95,9 +96,9 @@ REPORT_FIELDS = ["check", "batch", "rows_checked", "failures", "detail"]
 
 BATCH_NAME = re.compile(r"batch_\d{3}\.csv")
 
-CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
-CARDS_CSV = ROOT / "data" / "derived" / "cards.csv"
-ITEMS_CSV = ROOT / "data" / "derived" / "items.csv"
+CONFIG = load_config(COURSE_ROOT)
+CARDS_CSV = COURSE_ROOT / "derived" / "cards.csv"
+ITEMS_CSV = COURSE_ROOT / "derived" / "items.csv"
 LABEL_BATCH_SIZE = CONFIG["batches"]["label_batch_size"]
 
 
@@ -133,10 +134,12 @@ DETAIL_LIMIT = 20
 
 def display_path(path: Path) -> str:
     """Show a repo-relative path when possible, else the absolute path."""
-    try:
-        return path.relative_to(ROOT).as_posix()
-    except ValueError:
-        return str(path)
+    for base in (COURSE_ROOT, ROOT):
+        try:
+            return path.relative_to(base).as_posix()
+        except ValueError:
+            pass
+    return str(path)
 
 
 def list_batch_files(directory: Path) -> list[Path]:
@@ -624,7 +627,7 @@ def main() -> int:
 
     batch_ids, kind_of, text_of = read_batches(report)
     if not batch_ids:
-        print("ERROR: no batch inputs to check in data/derived/label_batches/", file=sys.stderr)
+        print("ERROR: no batch inputs to check in derived/label_batches/", file=sys.stderr)
         return 1
 
     records = read_labels(report, batch_ids, kind_of, text_of)

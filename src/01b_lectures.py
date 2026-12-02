@@ -8,12 +8,12 @@ Run from the repository root with:
 Reads
 -----
 config.json "course": raw_dir, slides_dir
-data/derived/slides/<slide stem>.md
+derived/slides/<slide stem>.md
     One Markdown file per lecture, made by src/01_convert.py.
 
 Writes
 ------
-data/derived/lectures.csv
+derived/lectures.csv
     One row per lecture in the slide files' sorted order: lecture_id is L01,
     L02, ... and slide_file is the converted Markdown file name. This is the
     only place a lecture id is defined; the card writer gets the id and the
@@ -30,13 +30,14 @@ import json
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+from course_paths import ROOT, course_root, load_config
+COURSE_NAME, COURSE_ROOT = course_root()
+CONFIG = load_config(COURSE_ROOT)
 COURSE = CONFIG["course"]
-RAW = ROOT / COURSE["raw_dir"]
+RAW = COURSE_ROOT / COURSE["raw_dir"]
 SLIDES_RAW = RAW / COURSE["slides_dir"]
-SLIDES_MD = ROOT / "data" / "derived" / "slides"
-OUT_CSV = ROOT / "data" / "derived" / "lectures.csv"
+SLIDES_MD = COURSE_ROOT / "derived" / "slides"
+OUT_CSV = COURSE_ROOT / "derived" / "lectures.csv"
 
 FIELDS = ["lecture_id", "slide_file"]
 MAX_LECTURES = 99
@@ -55,8 +56,13 @@ def pdf_files(folder: Path) -> list[Path]:
 
 
 def rel(path: Path) -> str:
-    """Return a repository-relative POSIX path for messages."""
-    return path.relative_to(ROOT).as_posix()
+    """Return a course-relative POSIX path for messages."""
+    for base in (COURSE_ROOT, ROOT):
+        try:
+            return path.relative_to(base).as_posix()
+        except ValueError:
+            pass
+    return path.as_posix()
 
 
 def main() -> int:

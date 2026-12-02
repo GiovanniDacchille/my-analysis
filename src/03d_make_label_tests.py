@@ -7,10 +7,10 @@ Run from the repository root with:
 
 Reads
 -----
-data/derived/label_batches/batch_001.csv
+derived/label_batches/batch_001.csv
     Columns id, kind, question, answer.  One batch of rows, UTF-8 with a
     byte-order mark.
-data/derived/dev_items.csv
+derived/dev_items.csv
     Columns item_id, exam, question, part, points, question_text, answer_text,
     answer_source, page, shared_block.  One row per dev item.
 codebook.md
@@ -18,22 +18,22 @@ codebook.md
 
 Writes
 ------
-data/derived/label_tests/t1_run1.csv
-data/derived/label_tests/t1_run2.csv
+derived/label_tests/t1_run1.csv
+derived/label_tests/t1_run2.csv
     Byte copies of batch_001.csv, so two fresh labeller sessions get the same
     bytes (test L1).
-data/derived/label_tests/t3_reversed.csv
+derived/label_tests/t3_reversed.csv
     batch_001.csv with its data rows in reverse order, header first (L3).
-data/derived/label_tests/t2_dev.csv
+derived/label_tests/t2_dev.csv
     The dev items in the batch format, id,kind,question,answer, with kind
     "exam_item" and their ids replaced by t2_01 ... in dev-file order
     (test L2).
-data/derived/label_tests/t2_key.csv
+derived/label_tests/t2_key.csv
     The L2 answer key: id, item_id, type, difficulty, needs_figure, read from
     the table in codebook.md section 4.
 
 Every file written here is UTF-8 with a byte-order mark and LF line endings,
-like the batches in data/derived/label_batches/.  No random numbers are used,
+like the batches in derived/label_batches/.  No random numbers are used,
 so a rerun gives byte-identical files.
 
 All checks run before anything is written: a failure prints and exits 1 with
@@ -41,7 +41,7 @@ nothing written.  The post-write verification is the one exception, since by
 then the files exist; it exits 1 and says so.
 
 This script never deletes a file, and it never opens a file in
-data/derived/labels_test/ (the labeller's output folder).  It only lists that
+derived/labels_test/ (the labeller's output folder).  It only lists that
 folder, to warn that rerunning the tests makes earlier labels stale.
 """
 
@@ -54,17 +54,18 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-BATCH_001 = ROOT / "data" / "derived" / "label_batches" / "batch_001.csv"
-DEV_ITEMS = ROOT / "data" / "derived" / "dev_items.csv"
+from course_paths import ROOT, course_root, load_config
+COURSE_NAME, COURSE_ROOT = course_root()
+BATCH_001 = COURSE_ROOT / "derived" / "label_batches" / "batch_001.csv"
+DEV_ITEMS = COURSE_ROOT / "derived" / "dev_items.csv"
 CODEBOOK = ROOT / "codebook.md"
-OUT_DIR = ROOT / "data" / "derived" / "label_tests"
-LABELS_TEST_DIR = ROOT / "data" / "derived" / "labels_test"
+OUT_DIR = COURSE_ROOT / "derived" / "label_tests"
+LABELS_TEST_DIR = COURSE_ROOT / "derived" / "labels_test"
 
 BATCH_FIELDS = ["id", "kind", "question", "answer"]
 KEY_FIELDS = ["id", "item_id", "type", "difficulty", "needs_figure"]
 
-CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+CONFIG = load_config(COURSE_ROOT)
 EXPECTED_BATCH_ROWS = CONFIG["batches"]["label_batch_size"]
 EXPECTED_DEV_ROWS = CONFIG["samples"]["dev"]
 KEY_PREFIX = "t2_"
@@ -80,10 +81,12 @@ ALLOWED = {
 
 def display_path(path: Path) -> str:
     """Show a repo-relative path when possible, else the absolute path."""
-    try:
-        return path.relative_to(ROOT).as_posix()
-    except ValueError:
-        return str(path)
+    for base in (COURSE_ROOT, ROOT):
+        try:
+            return path.relative_to(base).as_posix()
+        except ValueError:
+            pass
+    return str(path)
 
 
 def read_table(path: Path) -> tuple[list[str], list[dict[str, str]]]:

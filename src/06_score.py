@@ -12,12 +12,12 @@ Reads (never modified)
 config.json
     exam_ids, copies_per_card_unweighted, memory_rates, flat_r,
     placebo_count, placebo_seeds.
-data/derived/labels.csv
+derived/labels.csv
     id, kind, type, difficulty, needs_figure: card difficulty decides r;
     exam-item needs_figure drives extra run (b).
-data/derived/items.csv
+derived/items.csv
     item_id, exam, points: the held-out exam's points and its total.
-data/derived/coverage.csv
+derived/coverage.csv
     item_id, coverage, needs, covered, card_ids: the examiner's coverage.
 results/decks/round_<exam>.csv
     one row per card, one column per deck (the named decks plus one per
@@ -91,15 +91,16 @@ import statistics
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-CONFIG_PATH = ROOT / "config.json"
-LABELS_PATH = ROOT / "data" / "derived" / "labels.csv"
-ITEMS_PATH = ROOT / "data" / "derived" / "items.csv"
-COVERAGE_PATH = ROOT / "data" / "derived" / "coverage.csv"
-DECKS_DIR = ROOT / "results" / "decks"
+from course_paths import ROOT, course_root, load_config
+COURSE_NAME, COURSE_ROOT = course_root()
+CONFIG_PATH = COURSE_ROOT / "course.json"
+LABELS_PATH = COURSE_ROOT / "derived" / "labels.csv"
+ITEMS_PATH = COURSE_ROOT / "derived" / "items.csv"
+COVERAGE_PATH = COURSE_ROOT / "derived" / "coverage.csv"
+DECKS_DIR = COURSE_ROOT / "results" / "decks"
 PLAN_PATH = ROOT / "plan.md"
-OUT_CSV = ROOT / "results" / "scores.csv"
-OUT_MD = ROOT / "results" / "decisions.md"
+OUT_CSV = COURSE_ROOT / "results" / "scores.csv"
+OUT_MD = COURSE_ROOT / "results" / "decisions.md"
 
 # codebook.md section 6, "Allowed labels"; the codebook is frozen at v1.
 TYPES = ["recall", "compute", "code", "other/unclear"]
@@ -150,10 +151,12 @@ class SelfTestError(Exception):
 
 def display_path(path: Path) -> str:
     """Show a repo-relative path when possible, else the absolute path."""
-    try:
-        return path.relative_to(ROOT).as_posix()
-    except ValueError:
-        return str(path)
+    for base in (COURSE_ROOT, ROOT):
+        try:
+            return path.relative_to(base).as_posix()
+        except ValueError:
+            pass
+    return str(path)
 
 
 def read_csv_rows(path: Path, required: list[str], what: str) -> list[dict[str, str]]:
@@ -175,7 +178,7 @@ def read_config() -> dict:
     if not CONFIG_PATH.is_file():
         raise InputError([f"missing input: {display_path(CONFIG_PATH)}"])
     try:
-        cfg = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+        cfg = load_config(COURSE_ROOT)
     except json.JSONDecodeError as exc:
         raise InputError([f"config.json: not valid JSON: {exc}"]) from exc
 
@@ -1209,11 +1212,11 @@ def main() -> int:
         ["File", "Rows used", "Note"],
         [
             ["`config.json`", f"{len(exams)} exams", "rates, flat_r, seeds"],
-            ["`data/derived/labels.csv`", f"{len(cards)} cards + "
+            ["`derived/labels.csv`", f"{len(cards)} cards + "
              f"{len(needs_figure)} items", "difficulty, needs_figure"],
-            ["`data/derived/items.csv`", f"{len(items)} items",
+            ["`derived/items.csv`", f"{len(items)} items",
              f"{sum(points_by_exam.values()):.1f} points"],
-            ["`data/derived/coverage.csv`", f"{len(coverage)} items",
+            ["`derived/coverage.csv`", f"{len(coverage)} items",
              f"none {sum(1 for r in coverage.values() if r['level'] == 'none')}, "
              f"partial {sum(1 for r in coverage.values() if r['level'] == 'partial')}, "
              f"full {sum(1 for r in coverage.values() if r['level'] == 'full')}"],
