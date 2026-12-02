@@ -10,7 +10,8 @@ Reads
 -----
 config.json "course.exams" (exam id -> question paper and solutions PDF) and
 "course.exam_format" (how a scored part, a question header and an answer are
-written); derived/exams/<stem>.md for every listed file.
+written, plus the optional question_header and page_furniture regexes);
+derived/exams/<stem>.md for every listed file.
 
 Writes
 ------
@@ -46,9 +47,17 @@ positions, the lines that follow such a line are copied into both items,
 and both items share the following answer block.  Such rows are marked
 shared_block = yes.
 
-The --self-test flag parses two small made-up exams in formats other than
-Data 100's (a "(3 points)" tag with "Answer:" lines, and no points at all) in
-a temporary folder outside data/, and writes nothing.
+Page furniture
+--------------
+A course may set exam_format.page_furniture to a regex for a running head or
+page footer (e.g. "QST 101 / 2024 Final Exam Page 2 / 5").  Every line that
+matches it is dropped before parsing, so it never reaches an item's text or
+answer.  Without the key nothing is dropped.
+
+The --self-test flag parses three small made-up exams in formats other than
+Data 100's (a "(3 points)" tag with "Answer:" lines, no points at all, and a
+QST101-style "1. Title" header with points only on the parts) in a temporary
+folder outside data/, and writes nothing.
 """
 
 from __future__ import annotations
@@ -109,11 +118,37 @@ class ExamFormat:
     point_tag: re.Pattern[str] | None
     scored_part: re.Pattern[str] | None
     header: re.Pattern[str]
+    header_points: bool
+    page_furniture: re.Pattern[str] | None
     honor_points: re.Pattern[str] | None
     stated_total: re.Pattern[str] | None
     answer_marker: re.Pattern[str]
     default_points: float
     answer_style: str
+
+
+def group_text(match: re.Match[str], name: str, fallback: int) -> str:
+    """The named group if the pattern defines it, else the fallback group.
+
+    A course may name its groups (Data 100: "label", "points") or number them
+    (qst101b: group 1).  A caller that matches a composed regex passes the
+    number that composed pattern gives the group, e.g. 2 for the points of
+    scored_part, whose group 1 is the label.
+    """
+    if name in match.re.groupindex:
+        return match.group(name)
+    return match.group(fallback)
+
+
+def check_group(pattern: re.Pattern[str], name: str, key: str) -> None:
+    """Fail unless the pattern has the named group or exactly one group."""
+    if name in pattern.groupindex:
+        return
+    if pattern.groups != 1:
+        raise RuntimeError(
+            f"course.exam_format.{key} must have a group named {name!r} "
+            f"or exactly one group (it has {pattern.groups})"
+        )
 
 
 def build_format(settings: dict) -> ExamFormat:
@@ -137,6 +172,8 @@ def build_format(settings: dict) -> ExamFormat:
     answer_style = settings["answer_style"]
     answer_marker = settings["answer_marker"]
     stated_total = settings["stated_total"]
+    question_header = settings.get("question_header")
+    page_furniture = settings.get("page_furniture")
     if not isinstance(part_label, str) or not part_label:
         raise RuntimeError("course.exam_format.part_label must be a regex")
     if point_tag is not None and not isinstance(point_tag, str):
@@ -153,34 +190,64 @@ def build_format(settings: dict) -> ExamFormat:
         raise RuntimeError("course.exam_format.answer_marker must be a string")
     if stated_total is not None and not isinstance(stated_total, str):
         raise RuntimeError("course.exam_format.stated_total must be a regex or null")
+    if question_header is not None and (
+        not isinstance(question_header, str) or not question_header
+    ):
+        raise RuntimeError("course.exam_format.question_header must be a regex")
+    if page_furniture is not None and (
+        not isinstance(page_furniture, str) or not page_furniture
+    ):
+        raise RuntimeError("course.exam_format.page_furniture must be a regex")
 
     try:
         label_re = re.compile(part_label)
+        check_group(label_re, "label", "part_label")
+        tag_re = re.compile(point_tag, re.IGNORECASE) if point_tag else None
+        if tag_re is not None:
+            check_group(tag_re, "points", "point_tag")
         scored_re = (
             re.compile(f"{part_label}\\s*{point_tag}", re.IGNORECASE)
             if point_tag
             else None
         )
-        if point_tag:
+        if question_header:
+            header_re = re.compile(question_header, re.IGNORECASE)
+            if header_re.groups < 1:
+                raise RuntimeError(
+                    "course.exam_format.question_header needs one capture "
+                    "group for the question number"
+                )
+            header_points = False
+        elif point_tag:
             header_re = re.compile(
                 r"^\s*(\d{1,2})\s+(.*?)\s*" + point_tag + r"\s*$",
                 re.IGNORECASE,
             )
-            honor_re = re.compile(
-                r"Honor Code\s*" + point_tag, re.IGNORECASE
-            )
+            header_points = True
         else:
             header_re = re.compile(r"^\s*(\d{1,2})\s+(.+?)\s*$")
-            honor_re = None
+            header_points = False
+        honor_re = (
+            re.compile(r"Honor Code\s*" + point_tag, re.IGNORECASE)
+            if point_tag
+            else None
+        )
+        page_re = (
+            re.compile(page_furniture, re.IGNORECASE)
+            if page_furniture
+            else None
+        )
         stated_re = re.compile(stated_total, re.IGNORECASE) if stated_total else None
     except re.error as exc:
         raise RuntimeError(f"config.json course.exam_format: bad regex: {exc}") from exc
 
     return ExamFormat(
         part_label=label_re,
-        point_tag=re.compile(point_tag, re.IGNORECASE) if point_tag else None,
+        point_tag=tag_re,
         scored_part=scored_re,
         header=header_re,
+        header_points=header_points,
+        page_furniture=page_re,
         honor_points=honor_re,
         stated_total=stated_re,
         answer_marker=re.compile(re.escape(answer_marker), re.IGNORECASE),
@@ -309,6 +376,8 @@ def parse_markdown(
         if page_match:
             page = int(page_match.group(1))
             continue
+        if fmt.page_furniture and fmt.page_furniture.match(raw):
+            continue
         if (
             raw.startswith("# ")
             or raw.startswith("- ")
@@ -327,7 +396,9 @@ def parse_markdown(
             headers.append(
                 (
                     question,
-                    None if no_points else float(header.group("points")),
+                    float(group_text(header, "points", 3))
+                    if fmt.header_points
+                    else None,
                     title,
                 )
             )
@@ -370,7 +441,7 @@ def parse_markdown(
 
         scored_on_line: list[Node] = []
         for index, match in enumerate(structs):
-            label = match.group("label")
+            label = group_text(match, "label", 1)
             tag = (
                 fmt.scored_part.match(raw, match.start())
                 if fmt.scored_part
@@ -397,7 +468,8 @@ def parse_markdown(
                 q=question,
                 path=[item[1] for item in stack],
                 points=(
-                    float(tag.group("points"))
+                    # scored_part: group 1 is the label, group 2 the points.
+                    float(group_text(tag, "points", 2))
                     if tag is not None
                     else (fmt.default_points if scored else None)
                 ),
@@ -724,6 +796,22 @@ def self_test() -> int:
             "stated_total": None,
         }
     )
+    # QST101: numbered groups, a header with no points, and page furniture.
+    fmt_c = build_format(
+        {
+            "part_label": r"\(\s*([A-Za-z]+)\s*\)",
+            "point_tag": r"\(\s*([0-9]+(?:\.[0-9]+)?)\s*points?\s*\)",
+            "default_points": 1,
+            "answer_style": "text",
+            "answer_marker": "Answer:",
+            "stated_total": None,
+            "question_header": r"^\s*(\d{1,2})\.\s+\S",
+            "page_furniture": (
+                r"^QST 101 / \d{4} (?:FINAL EXAM (?:QUESTION PAPER|SOLUTIONS)"
+                r"|FINAL EXAM PAGE \d+ / \d+)$"
+            ),
+        }
+    )
 
     question_a = """1 Short answers (4 points)
 
@@ -750,6 +838,23 @@ def self_test() -> int:
 (b) Answer: [1, 2, 3].
 """
 
+    question_c = """1. Library callback times
+
+A campus library records six callback times.
+(a) (2 points) Define a sample statistic.
+(b) (3 points) Find the mode.
+"""
+    solution_c = """1. Library callback times
+
+A campus library records six callback times.
+(a) (2 points) Define a sample statistic.
+Answer: A numerical summary of the observed sample.
+QST 101 / 2024 Final Exam Page 1 / 4
+QST 101 / 2024 FINAL EXAM SOLUTIONS
+(b) (3 points) Find the mode.
+Answer: 4 minutes.
+"""
+
     expected = [
         (
             'case A: "(3 points)" tags + "Answer:" lines',
@@ -768,6 +873,15 @@ def self_test() -> int:
             fmt_b,
             ["1", "1"],
             ["an ordered collection of values.", "[1, 2, 3]."],
+        ),
+        (
+            'case C: QST101 "1. Title" header, points on parts, furniture dropped',
+            "final",
+            question_c,
+            solution_c,
+            fmt_c,
+            ["2", "3"],
+            ["A numerical summary of the observed sample.", "4 minutes."],
         ),
     ]
 
@@ -895,7 +1009,11 @@ def main() -> int:
             if stated_match
             else (float("nan") if FMT.stated_total else None)
         )
-        honor = float(honor_match.group("points")) if honor_match else 0.0
+        honor = (
+            float(group_text(honor_match, "points", 1))
+            if honor_match
+            else 0.0
+        )
 
         total_items += count
         total_points += points

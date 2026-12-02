@@ -3,7 +3,7 @@ name: run-pipeline-full
 description: Run the whole study for one course in one session - a new course from a zip of PDFs, or an existing course - through setup questions, then the fixed order of run_all.py --from-raw with the card writer, labeller and examiner one lecture or batch per call, a snapshot check after every stage, restartable attempt folders under courses/<course>/runs/full/, and a progress file in the current attempt
 ---
 
-# Run pipeline, full mode (v2.3, 12/02/2026)
+# Run pipeline, full mode (v2.4, 12/02/2026)
 
 You run the whole study once, for one course, from the PDFs to the figures. `plan.md`
 "Version 2" is the design; this skill is the order of work and the checks. If the two
@@ -140,6 +140,15 @@ Read the converted files under `derived/slides/` and `derived/exams/`, plus `der
 - **Exam order:** the order `items.csv` will be written in, and the order of the rounds.
 - **Ignored PDFs:** any PDF that is neither a slide nor an exam question/solution (a
   syllabus, a formula sheet); propose it here, or say “none”.
+- **Question header:** how a question starts. If the header line carries the point tag
+  (Data 100: `1 Title [14 Pts]`), say “default”. Otherwise propose `question_header`, a
+  regex whose group 1 is the question number (for example `^\s*(\d{1,2})\.\s+\S` for
+  `1. Library callback times`), with two real examples and the number of lines it matches.
+- **Page furniture:** lines repeated on every page (a running head, a “Page N / M”
+  footer). Propose `page_furniture`, a regex that matches only those lines, with two real
+  examples and the number of lines it matches; or “none”.
+- **Groups:** `part_label` and `point_tag` must have a named group (`label`, `points`) or
+  exactly one group.
 
 For a new course, ask with the question tool: **“Is this course.json right?”** Options: “Yes, write it”;
 “Correct the slides folder”; “Correct the exam list”; “Correct the part labels or
@@ -161,6 +170,11 @@ fails, show the printed reason in plain words and ask again. A correction to the
 label, point tag or stated total re-runs only `02`; a correction to the answer style or
 the exam list re-runs `01_convert`, then `02`; a correction to the slides folder re-runs
 `01_convert` and `01b_lectures`, then `02`. Repeat until the test passes.
+
+If the test fails and none of the corrections above fixes it, show the printed reason in
+plain words and stop. Do not try values of your own in `course.json` to find the cause,
+and do not read `src/`: a setting that is missing from the script is a code change, which
+is mine to make.
 
 ### 2.5 Hand labels: ask once
 
