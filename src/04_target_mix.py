@@ -106,6 +106,11 @@ def read_config() -> dict:
         raise InputError([f"config.json: not valid JSON: {exc}"]) from exc
 
     problems: list[str] = []
+    if "exam_ids" not in cfg:
+        course = cfg.get("course")
+        exams = course.get("exams") if isinstance(course, dict) else None
+        if isinstance(exams, dict) and exams:
+            cfg["exam_ids"] = list(exams)
     exams = cfg.get("exam_ids")
     if not isinstance(exams, list) or not all(isinstance(e, str) and e for e in exams):
         problems.append("config.json: exam_ids must be a list of non-empty strings")

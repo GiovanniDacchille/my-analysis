@@ -78,7 +78,7 @@ def read_06(scores_path):
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     cfg = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
-    exams = cfg["exam_ids"]
+    exams = cfg.get("exam_ids") or list(cfg["course"]["exams"])
     per_card = cfg["copies_per_card_unweighted"]
     r_basic, r_adv = cfg["memory_rates"]["base"]
     REPORTED_06, REPORTED_06_BEATS = read_06(SCORES_CSV)

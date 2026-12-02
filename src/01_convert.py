@@ -5,19 +5,22 @@ Run from the repository root with:
 
     uv run python src/01_convert.py
 
+What to convert comes from config.json "course": the slide folder and, per exam
+id, its question paper and its solutions file. The raw PDFs are opened
+read-only; their SHA-256 hashes are checked before and after the run against
+the course's sources_hashes.csv.
+
 Outputs
 -------
 data/derived/slides/<original stem>.md
 data/derived/exams/<original stem>.md
 results/conversion_summary.csv
 
-The raw PDFs are opened read-only. Their SHA-256 hashes are checked before and
-after the run against the course's sources_hashes.csv.
-
-Red text in solution PDFs is wrapped in [ANSWER] ... [/ANSWER]. Red text is
-identified per word from pdfplumber's non_stroking_color attribute. The
-"Solution:" labels themselves are black in these PDFs, so they are counted for
-the summary but are not wrapped.
+When course.exam_format.answer_style is "red", red text in solution PDFs is
+wrapped in [ANSWER] ... [/ANSWER]; red text is identified per word from
+pdfplumber's non_stroking_color attribute. With answer_style "text" nothing is
+wrapped, and the answer marker (course.exam_format.answer_marker) is only
+counted for the summary.
 """
 
 from __future__ import annotations
@@ -40,15 +43,20 @@ logging.getLogger("pdfminer").setLevel(logging.ERROR)
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
-RAW = ROOT / CONFIG["course"]["raw_dir"]
-SLIDES_RAW = RAW / "slides"
-EXAMS_RAW = RAW / "exams"
+COURSE = CONFIG["course"]
+FORMAT = COURSE["exam_format"]
+RAW = ROOT / COURSE["raw_dir"]
+SLIDES_RAW = RAW / COURSE["slides_dir"]
 DERIVED = ROOT / "data" / "derived"
 SLIDES_OUT = DERIVED / "slides"
 EXAMS_OUT = DERIVED / "exams"
 RESULTS = ROOT / "results"
 HASH_CSV = RAW / "sources_hashes.csv"
 SUMMARY_CSV = RESULTS / "conversion_summary.csv"
+
+ANSWER_STYLE = FORMAT["answer_style"]
+ANSWER_MARKER = FORMAT["answer_marker"]
+POINT_TAG = FORMAT["point_tag"]
 
 ANSWER_OPEN = "[ANSWER]"
 ANSWER_CLOSE = "[/ANSWER]"
@@ -57,6 +65,9 @@ X_TOLERANCE = 2.0
 Y_TOLERANCE = 3.0
 LINE_TOLERANCE = 3.0
 BLOCK_GAP_FACTOR = 1.5
+
+MARKER_RE = re.compile(re.escape(ANSWER_MARKER))
+POINT_RE = re.compile(POINT_TAG, re.IGNORECASE) if POINT_TAG else None
 
 SUMMARY_FIELDS = [
     "file",
@@ -239,7 +250,7 @@ def build_lines(words: list[dict]) -> list[Line]:
 
 
 def extract_pages(pdf) -> list[PageData]:
-    """Extract text, colours and Solution-label counts from every page."""
+    """Extract text, colours and answer-marker counts from every page."""
     pages: list[PageData] = []
     for number, page in enumerate(pdf.pages, start=1):
         colors: Counter = Counter()
@@ -264,12 +275,9 @@ def extract_pages(pdf) -> list[PageData]:
                 text=text,
                 words=len(text.split()),
                 colors=colors,
-                solution_labels=len(re.findall(r"Solution\s*:", text)),
-                pts_tokens=len(
-                    re.findall(
-                        r"\[\s*\d+(?:\.\d+)?\s*Pts?\s*\]",
-                        normalized,
-                    )
+                solution_labels=len(MARKER_RE.findall(text)),
+                pts_tokens=(
+                    len(POINT_RE.findall(normalized)) if POINT_RE else 0
                 ),
             )
         )
@@ -396,19 +404,17 @@ def verify_markdown(
         problems.append(f"{ANSWER_OPEN} count {tags} != expected {answer_count}")
 
     if solution_boxes is not None:
-        boxes = len(re.findall(r"Solution\s*:", markdown))
+        boxes = len(MARKER_RE.findall(markdown))
         if boxes != solution_boxes:
             problems.append(
-                f"Solution: count {boxes} != expected {solution_boxes}"
+                f"answer marker count {boxes} != expected {solution_boxes}"
             )
 
     normalized = re.sub(r"\s+", " ", markdown)
-    written_pts = len(
-        re.findall(r"\[\s*\d+(?:\.\d+)?\s*Pts?\s*\]", normalized)
-    )
+    written_pts = len(POINT_RE.findall(normalized)) if POINT_RE else 0
     if written_pts != pts_tokens:
         problems.append(
-            f"[n Pts] count {written_pts} != expected {pts_tokens}"
+            f"point tag count {written_pts} != expected {pts_tokens}"
         )
     return problems
 
@@ -475,8 +481,64 @@ def pdf_files(folder: Path) -> list[Path]:
             for path in folder.iterdir()
             if path.is_file() and path.suffix.lower() == ".pdf"
         ),
-        key=lambda path: path.name.lower(),
+        key=lambda path: (path.name.lower(), path.name),
     )
+
+
+def configured_exams() -> list[tuple[str, str, Path]]:
+    """Return (exam id, role, PDF path) for every file in course.exams."""
+    exams = COURSE.get("exams")
+    if not isinstance(exams, dict) or not exams:
+        raise RuntimeError(
+            "config.json course.exams must list at least one exam"
+        )
+    entries: list[tuple[str, str, Path]] = []
+    for exam_id, entry in exams.items():
+        if not isinstance(entry, dict):
+            raise RuntimeError(
+                f"config.json course.exams[{exam_id!r}] must be an object"
+            )
+        for role, key in (("question", "question"), ("solution", "solutions")):
+            relative = entry.get(key)
+            if not isinstance(relative, str) or not relative.strip():
+                raise RuntimeError(
+                    f"config.json course.exams[{exam_id!r}].{key} "
+                    "must be a file name"
+                )
+            path = RAW / relative
+            if path.suffix.lower() != ".pdf":
+                raise RuntimeError(f"not a PDF: {relative}")
+            entries.append((exam_id, role, path))
+    return entries
+
+
+def check_course_config() -> list[str]:
+    """Return config problems for the course block and the exam format."""
+    problems: list[str] = []
+    exams = COURSE.get("exams")
+    if not isinstance(exams, dict) or not exams:
+        return ["config.json course.exams must list at least one exam"]
+    exam_ids = list(exams)
+    wanted = CONFIG.get("exam_ids") or exam_ids
+    if list(wanted) != exam_ids:
+        problems.append(
+            "config.json exam_ids must match the keys and order of "
+            "course.exams (or be omitted)"
+        )
+    if FORMAT.get("answer_style") not in ("red", "text"):
+        problems.append(
+            "config.json course.exam_format.answer_style must be "
+            '"red" or "text"'
+        )
+    if not isinstance(ANSWER_MARKER, str) or not ANSWER_MARKER:
+        problems.append(
+            "config.json course.exam_format.answer_marker must be a string"
+        )
+    if POINT_TAG is not None and not isinstance(POINT_TAG, str):
+        problems.append(
+            "config.json course.exam_format.point_tag must be a regex or null"
+        )
+    return problems
 
 
 def load_expected_hashes() -> set[str]:
@@ -516,19 +578,64 @@ def main() -> int:
     print(f"Output: {rel(SLIDES_OUT)}, {rel(EXAMS_OUT)}")
     print()
 
+    config_problems = check_course_config()
+    if not RAW.is_dir():
+        config_problems.append(f"missing raw folder: {rel(RAW)}")
+    if not SLIDES_RAW.is_dir():
+        config_problems.append(f"missing slide folder: {rel(SLIDES_RAW)}")
+    try:
+        exams = configured_exams()
+    except RuntimeError as exc:
+        config_problems.append(str(exc))
+        exams = []
+    if config_problems:
+        print("ERROR: config.json / raw data:")
+        for problem in config_problems:
+            print(f"  - {problem}")
+        return 1
+
     slide_pdfs = pdf_files(SLIDES_RAW)
-    exam_pdfs = pdf_files(EXAMS_RAW)
-    all_pdfs = slide_pdfs + exam_pdfs
+    exam_paths = sorted({path for _, _, path in exams}, key=lambda p: (p.name.lower(), p.name))
+    role: dict[Path, str] = {}
+    for _, exam_role, path in exams:
+        if path in role:
+            print(f"ERROR: {rel(path)} is listed twice in config.json course.exams")
+            return 1
+        role[path] = exam_role
+        if not path.is_file():
+            print(f"ERROR: missing raw file: {rel(path)}")
+            return 1
+    all_pdfs = slide_pdfs + exam_paths
     print(
-        f"Found: {len(slide_pdfs)} slide PDFs, {len(exam_pdfs)} exam PDFs "
+        f"Found: {len(slide_pdfs)} slide PDFs, {len(exam_paths)} exam PDFs "
         f"({len(all_pdfs)} total)"
     )
 
-    skipped: list[Path] = []
-    for folder in (RAW, SLIDES_RAW, EXAMS_RAW):
-        for path in sorted(folder.iterdir(), key=lambda item: item.name.lower()):
-            if path.is_file() and path.suffix.lower() != ".pdf":
-                skipped.append(path)
+    listed = set(all_pdfs)
+    unlisted = sorted(
+        (
+            path
+            for path in RAW.rglob("*")
+            if path.is_file()
+            and path.suffix.lower() == ".pdf"
+            and path not in listed
+        ),
+        key=lambda path: rel(path),
+    )
+    if unlisted:
+        print(f"ERROR: {len(unlisted)} PDF(s) under {rel(RAW)} are not listed in config.json course:")
+        for path in unlisted:
+            print(f"  - {rel(path)}")
+        return 1
+
+    skipped = sorted(
+        (
+            path
+            for path in RAW.rglob("*")
+            if path.is_file() and path.suffix.lower() != ".pdf"
+        ),
+        key=lambda path: rel(path),
+    )
     for path in skipped:
         print(f"Skipped: {rel(path)} (not a PDF)")
     print()
@@ -559,8 +666,9 @@ def main() -> int:
     total = len(all_pdfs)
 
     for index, pdf_path in enumerate(all_pdfs, start=1):
-        is_slide = pdf_path.parent == SLIDES_RAW
-        is_solution = (not is_slide) and ("sol" in pdf_path.stem.lower())
+        file_role = role.get(pdf_path, "slide")
+        is_slide = file_role == "slide"
+        is_solution = file_role == "solution"
         out_dir = SLIDES_OUT if is_slide else EXAMS_OUT
         label = "slide" if is_slide else "page"
 
@@ -576,10 +684,13 @@ def main() -> int:
 
             answer_color = None
             if is_solution:
-                answer_color = print_color_report(pdf_path.name, colors)
-                samples = red_samples(pages)
-                if samples:
-                    print("      red samples: " + "; ".join(samples))
+                if ANSWER_STYLE == "red":
+                    answer_color = print_color_report(pdf_path.name, colors)
+                    samples = red_samples(pages)
+                    if samples:
+                        print("      red samples: " + "; ".join(samples))
+                else:
+                    print(f"      text answer marker: {ANSWER_MARKER!r}")
 
             markdown, answer_count = build_markdown(
                 pdf_path,
@@ -689,7 +800,7 @@ def main() -> int:
         f"  solution boxes:   "
         f"{sum(row['solution_box_count'] for row in rows):,}"
     )
-    print(f"  [n Pts] tokens:   {total_pts_tokens:,}")
+    print(f"  point tags:       {total_pts_tokens:,}")
 
     if problems:
         print()

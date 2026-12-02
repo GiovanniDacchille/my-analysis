@@ -4,18 +4,22 @@
 Run from the repository root with:
 
     uv run python src/02_split_items.py
+    uv run python src/02_split_items.py --self-test
 
 Reads
 -----
-data/derived/exams/*.md   (6 question papers + 6 solution keys)
+config.json "course.exams" (exam id -> question paper and solutions PDF) and
+"course.exam_format" (how a scored part, a question header and an answer are
+written); data/derived/exams/<stem>.md for every listed file.
 
 Writes
 ------
 data/derived/items.csv
 
 One row per part-level item: a part label with a point tag, e.g.
-"(a) [2 Pts]" or "(i) [0.5 Pts]".  Question headers (question totals) and
-the Honor Code are not items.
+"(a) [2 Pts]" or "(i) [0.5 Pts]". Question headers (question totals) and
+the Honor Code are not items. When the course gives no points (point_tag is
+null), every part label is an item worth exam_format.default_points.
 
 The question paper supplies the item text; the solution key supplies the
 answer.  Answers are matched by (question number, part path), not by line
@@ -24,11 +28,13 @@ number, because the two PDFs paginate differently.
 Answer text rules
 -----------------
 1. If the item's block in the solution key contains [ANSWER] ... [/ANSWER]
-   blocks, their contents are the answer (multiple blocks joined by " | ").
-   If none of those blocks contains a letter or digit, the source is
-   "tag_glyph_only" instead of "tag".
-2. Otherwise the text after the first "Solution:" marker, up to the next
-   part label or the end of the block, is the answer ("solution").
+   blocks (written by 01_convert.py when answers are marked in red), their
+   contents are the answer (multiple blocks joined by " | "). If none of those
+   blocks contains a letter or digit, the source is "tag_glyph_only" instead
+   of "tag".
+2. Otherwise the text after the first answer marker (course.exam_format.
+   answer_marker, e.g. "Solution:" or "Answer:"), up to the next part label or
+   the end of the block, is the answer ("solution").
 3. Otherwise there is no answer ("none").
 
 Side-by-side parts
@@ -39,6 +45,10 @@ Both parts are kept.  Because the Markdown conversion lost column
 positions, the lines that follow such a line are copied into both items,
 and both items share the following answer block.  Such rows are marked
 shared_block = yes.
+
+The --self-test flag parses two small made-up exams in formats other than
+Data 100's (a "(3 points)" tag with "Answer:" lines, and no points at all) in
+a temporary folder outside data/, and writes nothing.
 """
 
 from __future__ import annotations
@@ -48,6 +58,7 @@ import json
 import math
 import re
 import sys
+import tempfile
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -57,7 +68,11 @@ EXAMS_DIR = ROOT / "data" / "derived" / "exams"
 OUT_CSV = ROOT / "data" / "derived" / "items.csv"
 
 CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
-EXAM_ORDER = CONFIG["exam_order"]
+COURSE = CONFIG["course"]
+EXAMS = COURSE["exams"]
+FORMAT = COURSE["exam_format"]
+EXAM_ORDER = list(CONFIG.get("exam_order") or EXAMS)
+EXAM_IDS = list(CONFIG.get("exam_ids") or EXAMS)
 
 FIELDS = [
     "item_id",
@@ -72,42 +87,108 @@ FIELDS = [
     "shared_block",
 ]
 
-# A part label with a point tag: "(a) [2 Pts]", "(i) [0.5 Pts]", "[1 pt]".
-# Labels are alphabetic: (a), (i), (A).  A parenthesised number such as "(1)"
-# is an equation number in the PDF, not a part.
-TAG_RE = re.compile(
-    r"\(\s*([A-Za-z]+)\s*\)\s*\[\s*([0-9]+(?:\.[0-9]+)?)\s*"
-    r"(?:Pts?|points?)\s*\]",
-    re.IGNORECASE,
-)
-# Any parenthesised part label, with or without a point tag.
-LABEL_RE = re.compile(r"\(\s*([A-Za-z]+)\s*\)")
-# A line holding nothing but an equation number, e.g. "(1)".
 EQNUM_RE = re.compile(r"^\(\s*\d+\s*\)$")
-# A question header: "1 Welcome ... [10 points]", "13 Congratulations [0 Pts]".
-HEADER_RE = re.compile(
-    r"^\s*(\d{1,2})\s+(.*?)\s*\[\s*([0-9]+(?:\.[0-9]+)?)\s*"
-    r"(?:Pts?|points?)\s*\]\s*$",
-    re.IGNORECASE,
-)
 PAGE_RE = re.compile(r"^## page (\d+)$")
 PAGE_HEADER_RE = re.compile(r"^Data .*Page \d+ of \d+ SID:?$")
 HONOR_RE = re.compile(r"^Honor Code\b", re.IGNORECASE)
-STATED_RE = re.compile(
-    r"consists of\s+([0-9]+(?:\.[0-9]+)?)\s+points", re.IGNORECASE
-)
-HONOR_POINTS_RE = re.compile(
-    r"Honor Code\s*\[\s*([0-9]+(?:\.[0-9]+)?)\s*(?:Pts?|points?)\s*\]",
-    re.IGNORECASE,
-)
 ANSWER_RE = re.compile(r"\[ANSWER\](.*?)\[/ANSWER\]", re.DOTALL)
-SOLUTION_RE = re.compile(r"Solution\s*:", re.IGNORECASE)
 # A line in an answer block that starts a new part label.
 LABEL_LINE_RE = re.compile(r"^\s*\([A-Za-z]+\)")
 
 ROMAN_RE = re.compile(r"^[ivx]+$")
 UPPER_RE = re.compile(r"^[A-Z]+$")
 LOWER_RE = re.compile(r"^[a-z]$")
+
+
+@dataclass(frozen=True)
+class ExamFormat:
+    """Compiled regexes and settings for one course's exam format."""
+
+    part_label: re.Pattern[str]
+    point_tag: re.Pattern[str] | None
+    scored_part: re.Pattern[str] | None
+    header: re.Pattern[str]
+    honor_points: re.Pattern[str] | None
+    stated_total: re.Pattern[str] | None
+    answer_marker: re.Pattern[str]
+    default_points: float
+    answer_style: str
+
+
+def build_format(settings: dict) -> ExamFormat:
+    """Compile a course.exam_format block (also used by the self-test)."""
+    required = (
+        "part_label",
+        "point_tag",
+        "default_points",
+        "answer_style",
+        "answer_marker",
+        "stated_total",
+    )
+    missing = [key for key in required if key not in settings]
+    if missing:
+        raise RuntimeError(
+            "config.json course.exam_format: missing " + ", ".join(missing)
+        )
+    part_label = settings["part_label"]
+    point_tag = settings["point_tag"]
+    default_points = settings["default_points"]
+    answer_style = settings["answer_style"]
+    answer_marker = settings["answer_marker"]
+    stated_total = settings["stated_total"]
+    if not isinstance(part_label, str) or not part_label:
+        raise RuntimeError("course.exam_format.part_label must be a regex")
+    if point_tag is not None and not isinstance(point_tag, str):
+        raise RuntimeError("course.exam_format.point_tag must be a regex or null")
+    if not isinstance(default_points, (int, float)) or default_points <= 0:
+        raise RuntimeError(
+            "course.exam_format.default_points must be a positive number"
+        )
+    if answer_style not in ("red", "text"):
+        raise RuntimeError(
+            'course.exam_format.answer_style must be "red" or "text"'
+        )
+    if not isinstance(answer_marker, str) or not answer_marker:
+        raise RuntimeError("course.exam_format.answer_marker must be a string")
+    if stated_total is not None and not isinstance(stated_total, str):
+        raise RuntimeError("course.exam_format.stated_total must be a regex or null")
+
+    try:
+        label_re = re.compile(part_label)
+        scored_re = (
+            re.compile(f"{part_label}\\s*{point_tag}", re.IGNORECASE)
+            if point_tag
+            else None
+        )
+        if point_tag:
+            header_re = re.compile(
+                r"^\s*(\d{1,2})\s+(.*?)\s*" + point_tag + r"\s*$",
+                re.IGNORECASE,
+            )
+            honor_re = re.compile(
+                r"Honor Code\s*" + point_tag, re.IGNORECASE
+            )
+        else:
+            header_re = re.compile(r"^\s*(\d{1,2})\s+(.+?)\s*$")
+            honor_re = None
+        stated_re = re.compile(stated_total, re.IGNORECASE) if stated_total else None
+    except re.error as exc:
+        raise RuntimeError(f"config.json course.exam_format: bad regex: {exc}") from exc
+
+    return ExamFormat(
+        part_label=label_re,
+        point_tag=re.compile(point_tag, re.IGNORECASE) if point_tag else None,
+        scored_part=scored_re,
+        header=header_re,
+        honor_points=honor_re,
+        stated_total=stated_re,
+        answer_marker=re.compile(re.escape(answer_marker), re.IGNORECASE),
+        default_points=float(default_points),
+        answer_style=answer_style,
+    )
+
+
+FMT = build_format(FORMAT)
 
 
 @dataclass
@@ -200,14 +281,16 @@ def push_label(
     return stack + [(kind, label)]
 
 
-def parse_markdown(path: Path) -> tuple[list[Node], list[tuple[int, float, str]]]:
+def parse_markdown(
+    path: Path, fmt: ExamFormat
+) -> tuple[list[Node], list[tuple[int, float | None, str]]]:
     """Parse one question paper or solution key.
 
     Returns the structural nodes in document order and the question headers
-    as (question number, points, title).
+    as (question number, points or None, title).
     """
     nodes: list[Node] = []
-    headers: list[tuple[int, float, str]] = []
+    headers: list[tuple[int, float | None, str]] = []
     groups: dict[int, list[Node]] = {}
     group_counter = 0
 
@@ -218,6 +301,7 @@ def parse_markdown(path: Path) -> tuple[list[Node], list[tuple[int, float, str]]
     stem: list[str] = []
     current: Node | None = None
     previous_unscored = False
+    no_points = fmt.point_tag is None
 
     for raw in path.read_text(encoding="utf-8").splitlines():
         page_match = PAGE_RE.match(raw)
@@ -235,11 +319,17 @@ def parse_markdown(path: Path) -> tuple[list[Node], list[tuple[int, float, str]]
         if EQNUM_RE.match(raw.strip()):
             continue
 
-        header = HEADER_RE.match(raw)
+        header = fmt.header.match(raw)
         if header and not raw.lstrip().startswith("("):
             question = int(header.group(1))
             title = raw.strip()
-            headers.append((question, float(header.group(3)), title))
+            headers.append(
+                (
+                    question,
+                    None if no_points else float(header.group("points")),
+                    title,
+                )
+            )
             stack = []
             stem = []
             current = None
@@ -254,9 +344,13 @@ def parse_markdown(path: Path) -> tuple[list[Node], list[tuple[int, float, str]]
         # A label is structural if it starts the line, or if it carries a
         # point tag (side-by-side parts can start mid-line).
         structs = []
-        for match in LABEL_RE.finditer(raw):
+        for match in fmt.part_label.finditer(raw):
             at_start = raw[: match.start()].strip() == ""
-            has_tag = TAG_RE.match(raw, match.start()) is not None
+            has_tag = (
+                fmt.scored_part.match(raw, match.start()) is not None
+                if fmt.scored_part
+                else False
+            )
             if at_start or has_tag:
                 structs.append(match)
 
@@ -275,8 +369,13 @@ def parse_markdown(path: Path) -> tuple[list[Node], list[tuple[int, float, str]]
 
         scored_on_line: list[Node] = []
         for index, match in enumerate(structs):
-            label = match.group(1)
-            tag = TAG_RE.match(raw, match.start())
+            label = match.group("label")
+            tag = (
+                fmt.scored_part.match(raw, match.start())
+                if fmt.scored_part
+                else None
+            )
+            scored = tag is not None or no_points
             end = (
                 structs[index + 1].start()
                 if index + 1 < len(structs)
@@ -285,28 +384,31 @@ def parse_markdown(path: Path) -> tuple[list[Node], list[tuple[int, float, str]]
             own = raw[(tag.end() if tag else match.end()) : end].strip()
             stack = push_label(stack, label, previous_unscored)
 
+            if tag is not None:
+                newgroup = index == 0 or not any(
+                    fmt.scored_part.match(raw, earlier.start())
+                    for earlier in structs[:index]
+                )
+            else:
+                newgroup = no_points and scored
+
             node = Node(
                 q=question,
                 path=[item[1] for item in stack],
-                points=float(tag.group(2)) if tag else None,
+                points=(
+                    float(tag.group("points"))
+                    if tag is not None
+                    else (fmt.default_points if scored else None)
+                ),
                 page=page,
                 own=own,
                 stem=list(stem),
                 title=title,
-                newgroup=(
-                    tag is not None
-                    and (
-                        index == 0
-                        or not any(
-                            TAG_RE.match(raw, earlier.start())
-                            for earlier in structs[:index]
-                        )
-                    )
-                ),
+                newgroup=newgroup,
             )
             nodes.append(node)
             current = node
-            previous_unscored = tag is None
+            previous_unscored = not scored
             if tag is not None:
                 scored_on_line.append(node)
 
@@ -391,7 +493,9 @@ def answer_block(nodes: list[Node], index: int) -> list[str]:
     return [norm(line) for line in lines if norm(line)]
 
 
-def extract_answer(nodes: list[Node], index: int) -> tuple[str, str]:
+def extract_answer(
+    nodes: list[Node], index: int, fmt: ExamFormat
+) -> tuple[str, str]:
     """Return (answer_text, answer_source) for one solution-key item."""
     lines = answer_block(nodes, index)
     block = "\n".join(lines)
@@ -405,7 +509,7 @@ def extract_answer(nodes: list[Node], index: int) -> tuple[str, str]:
         return joined, "tag"
 
     for line_index, line in enumerate(lines):
-        marker = SOLUTION_RE.search(line)
+        marker = fmt.answer_marker.search(line)
         if not marker:
             continue
         pieces = [line[marker.end() :].strip()]
@@ -414,8 +518,8 @@ def extract_answer(nodes: list[Node], index: int) -> tuple[str, str]:
                 break
             pieces.append(later)
         text = norm(" ".join(pieces))
-        while SOLUTION_RE.match(text):
-            text = text[SOLUTION_RE.match(text).end() :].strip()
+        while fmt.answer_marker.match(text):
+            text = text[fmt.answer_marker.match(text).end() :].strip()
         if text:
             return text, "solution"
         return "", "none"
@@ -423,39 +527,298 @@ def extract_answer(nodes: list[Node], index: int) -> tuple[str, str]:
     return "", "none"
 
 
-def exam_code(path: Path) -> str:
-    """Return the short exam code from a file name (sp24, fa23, ...)."""
-    match = re.search(r"(sp|fa)(\d{2})", path.name, re.IGNORECASE)
-    if not match:
-        raise RuntimeError(f"cannot read exam code from {path.name}")
-    return (match.group(1) + match.group(2)).lower()
+def exam_paths(code: str) -> tuple[Path, Path]:
+    """Return the question paper and solution key Markdown for one exam."""
+    entry = EXAMS[code]
+    return (
+        EXAMS_DIR / (Path(entry["question"]).stem + ".md"),
+        EXAMS_DIR / (Path(entry["solutions"]).stem + ".md"),
+    )
 
 
-def find_pairs() -> dict[str, dict[str, Path]]:
-    """Pair each question paper with its solution key."""
-    pairs: dict[str, dict[str, Path]] = {}
-    for path in sorted(EXAMS_DIR.glob("*.md"), key=lambda item: item.name.lower()):
-        code = exam_code(path)
-        is_solution = "sol" in path.stem.lower()
-        slot = "solution" if is_solution else "question"
-        if code in pairs and slot in pairs[code]:
-            raise RuntimeError(f"duplicate {slot} file for {code}")
-        pairs.setdefault(code, {})[slot] = path
-
-    problems = []
+def check_inputs() -> list[str]:
+    """Return problems with course.exams and the converted exam files."""
+    problems: list[str] = []
+    if list(EXAM_IDS) != list(EXAMS):
+        problems.append(
+            "config.json exam_ids must match the keys and order of "
+            "course.exams (or be omitted)"
+        )
+    if len(set(EXAM_ORDER)) != len(EXAM_ORDER):
+        problems.append("config.json exam_order must not repeat an exam id")
+    if sorted(EXAM_ORDER) != sorted(EXAMS):
+        problems.append(
+            "config.json exam_order must name exactly the course.exams ids "
+            "(or be omitted)"
+        )
+    expected: dict[Path, str] = {}
     for code in EXAM_ORDER:
-        if code not in pairs:
-            problems.append(f"missing exam {code}")
+        if code not in EXAMS:
             continue
-        for slot in ("question", "solution"):
-            if slot not in pairs[code]:
-                problems.append(f"missing {slot} file for {code}")
-    extras = sorted(set(pairs) - set(EXAM_ORDER))
+        entry = EXAMS[code]
+        for slot, key in (("question", "question"), ("solution", "solutions")):
+            relative = entry.get(key)
+            if not isinstance(relative, str) or not relative:
+                problems.append(
+                    f"config.json course.exams[{code!r}].{key} "
+                    "must be a file name"
+                )
+                continue
+            path = EXAMS_DIR / (Path(relative).stem + ".md")
+            if path in expected:
+                problems.append(
+                    f"two exam files convert to the same Markdown: {path.name}"
+                )
+            expected[path] = f"{code} {slot}"
+            if not path.is_file():
+                problems.append(
+                    f"missing converted exam file: "
+                    f"{path.relative_to(ROOT).as_posix()}"
+                )
+    extras = sorted(
+        path.name for path in EXAMS_DIR.glob("*.md") if path not in expected
+    )
     if extras:
-        problems.append(f"unexpected exams: {', '.join(extras)}")
-    if problems:
-        raise RuntimeError("; ".join(problems))
-    return pairs
+        problems.append(
+            "converted exam files not listed in config.json course.exams: "
+            + ", ".join(extras)
+        )
+    return problems
+
+
+@dataclass
+class ExamSplit:
+    """What one exam contributes, so main and the self-test share the parser."""
+
+    rows: list[dict]
+    problems: list[str]
+    headers: int
+    unscored: int
+    shared: int
+    sources: Counter
+
+
+def split_exam(
+    code: str,
+    question_path: Path,
+    solution_path: Path,
+    fmt: ExamFormat,
+) -> ExamSplit:
+    """Split one question paper + solution key into part-level item rows."""
+    question_nodes, headers = parse_markdown(question_path, fmt)
+    solution_nodes, _ = parse_markdown(solution_path, fmt)
+    problems: list[str] = []
+
+    q_items = item_indices(question_nodes)
+    s_items = item_indices(solution_nodes)
+    q_keys = [
+        (
+            question_nodes[index].q,
+            tuple(question_nodes[index].path),
+            question_nodes[index].points,
+        )
+        for index in q_items
+    ]
+    s_keys = [
+        (
+            solution_nodes[index].q,
+            tuple(solution_nodes[index].path),
+            solution_nodes[index].points,
+        )
+        for index in s_items
+    ]
+    if q_keys != s_keys:
+        problems.append(
+            f"{code}: question and solution keys do not match "
+            f"({len(q_keys)} vs {len(s_keys)} items)"
+        )
+        for left, right in zip(q_keys, s_keys):
+            if left != right:
+                problems.append(f"  first difference: {left} vs {right}")
+                break
+
+    by_key: dict[tuple[int, tuple[str, ...]], Node] = {}
+    for node in question_nodes:
+        by_key.setdefault((node.q, tuple(node.path)), node)
+
+    exam_rows: list[dict] = []
+    shared = 0
+    for position, (q_index, s_index) in enumerate(zip(q_items, s_items)):
+        question_node = question_nodes[q_index]
+        solution_node = solution_nodes[s_index]
+        answer_text, answer_source = extract_answer(solution_nodes, s_index, fmt)
+        shared_flag = "yes" if solution_node.group is not None else "no"
+        if shared_flag == "yes":
+            shared += 1
+        exam_rows.append(
+            {
+                "item_id": (
+                    f"{code}_q{question_node.q}_"
+                    + "_".join(question_node.path)
+                ),
+                "exam": code,
+                "question": question_node.q,
+                "part": "_".join(question_node.path),
+                "points": fmt_points(question_node.points),
+                "question_text": build_question_text(
+                    question_nodes, q_index, by_key
+                ),
+                "answer_text": answer_text,
+                "answer_source": answer_source,
+                "page": question_node.page,
+                "shared_block": shared_flag,
+            }
+        )
+
+    # Every question's parts must add up to its header, when it has points.
+    for question_number, header_points, _ in headers:
+        if header_points is None:
+            continue
+        part_sum = sum(
+            float(row["points"])
+            for row in exam_rows
+            if row["question"] == question_number
+        )
+        if abs(part_sum - header_points) > 1e-9:
+            problems.append(
+                f"{code} Q{question_number}: parts sum to {part_sum:g} "
+                f"but the header says {header_points:g}"
+            )
+
+    return ExamSplit(
+        rows=exam_rows,
+        problems=problems,
+        headers=len(headers),
+        unscored=sum(1 for node in question_nodes if node.points is None),
+        shared=shared,
+        sources=Counter(row["answer_source"] for row in exam_rows),
+    )
+
+
+def self_test() -> int:
+    """Parse two small made-up exams in formats other than Data 100's.
+
+    Writes only inside a temporary folder outside data/, then deletes it.
+    """
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    print("SELF-TEST: exam formats other than Data 100's")
+
+    fmt_a = build_format(
+        {
+            "part_label": r"\(\s*(?P<label>[A-Za-z]+)\s*\)",
+            "point_tag": r"\(\s*(?P<points>[0-9]+(?:\.[0-9]+)?)\s*points?\s*\)",
+            "default_points": 1,
+            "answer_style": "text",
+            "answer_marker": "Answer:",
+            "stated_total": None,
+        }
+    )
+    fmt_b = build_format(
+        {
+            "part_label": r"\(\s*(?P<label>[A-Za-z]+)\s*\)",
+            "point_tag": None,
+            "default_points": 1,
+            "answer_style": "text",
+            "answer_marker": "Answer:",
+            "stated_total": None,
+        }
+    )
+
+    question_a = """1 Short answers (4 points)
+
+(a) (3 points) What is 6 times 7?
+
+(b) (1 point) Which operation does (a) use?
+"""
+    solution_a = """1 Short answers (4 points)
+
+(a) (3 points) Answer: 42
+
+(b) (1 point) Answer: multiplication
+"""
+    question_b = """1 Definitions
+
+(a) Define a list.
+
+(b) Give one example of a list.
+"""
+    solution_b = """1 Definitions
+
+(a) Answer: an ordered collection of values.
+
+(b) Answer: [1, 2, 3].
+"""
+
+    expected = [
+        (
+            'case A: "(3 points)" tags + "Answer:" lines',
+            "midterm",
+            question_a,
+            solution_a,
+            fmt_a,
+            ["3", "1"],
+            ["42", "multiplication"],
+        ),
+        (
+            "case B: no point tags, default 1 point",
+            "quiz",
+            question_b,
+            solution_b,
+            fmt_b,
+            ["1", "1"],
+            ["an ordered collection of values.", "[1, 2, 3]."],
+        ),
+    ]
+
+    failures: list[str] = []
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        for name, code, question_text, solution_text, fmt, points, answers in expected:
+            question_path = folder / f"{code}.md"
+            solution_path = folder / f"{code}_solutions.md"
+            question_path.write_text(
+                f"# {code}\n\n## page 1\n\n{question_text}",
+                encoding="utf-8",
+                newline="\n",
+            )
+            solution_path.write_text(
+                f"# {code}_solutions\n\n## page 1\n\n{solution_text}",
+                encoding="utf-8",
+                newline="\n",
+            )
+            split = split_exam(code, question_path, solution_path, fmt)
+            got_points = [row["points"] for row in split.rows]
+            got_answers = [row["answer_text"] for row in split.rows]
+            got_sources = [row["answer_source"] for row in split.rows]
+            case_failures: list[str] = []
+            if split.problems:
+                case_failures.extend(split.problems)
+            if got_points != points:
+                case_failures.append(f"points {got_points} != {points}")
+            if got_answers != answers:
+                case_failures.append(f"answers {got_answers} != {answers}")
+            if any(source != "solution" for source in got_sources):
+                case_failures.append(f"answer sources {got_sources} != solution")
+            if len(split.rows) != len(points):
+                case_failures.append(
+                    f"{len(split.rows)} items != {len(points)}"
+                )
+            total = sum(float(value) for value in got_points)
+            status = "OK" if not case_failures else "FAIL"
+            print(
+                f"  {name}: {len(split.rows)} items, {total:g} points, "
+                f"answers {sum(1 for a in got_answers if a)}/{len(got_answers)} "
+                f"-> {status}"
+            )
+            for message in case_failures:
+                print(f"    - {message}")
+                failures.append(f"{name}: {message}")
+
+    if failures:
+        print(f"SELF-TEST FAIL ({len(failures)} problem(s))")
+        return 1
+    print("SELF-TEST PASS")
+    return 0
 
 
 def main() -> int:
@@ -466,8 +829,13 @@ def main() -> int:
     print(f"Output: {OUT_CSV.relative_to(ROOT).as_posix()}")
     print()
 
-    pairs = find_pairs()
-    print(f"Found {len(pairs)} exams, each with a question paper and a solution key")
+    input_problems = check_inputs()
+    if input_problems:
+        print(f"ERROR: {len(input_problems)} config/input problem(s):")
+        for problem in input_problems:
+            print(f"  - {problem}")
+        return 1
+    print(f"Found {len(EXAMS)} exams, each with a question paper and a solution key")
 
     rows: list[dict] = []
     problems: list[str] = []
@@ -478,92 +846,14 @@ def main() -> int:
     total_shared = 0
 
     for code in EXAM_ORDER:
-        question_path = pairs[code]["question"]
-        solution_path = pairs[code]["solution"]
-        question_nodes, headers = parse_markdown(question_path)
-        solution_nodes, _ = parse_markdown(solution_path)
-        total_headers += len(headers)
-
-        q_items = item_indices(question_nodes)
-        s_items = item_indices(solution_nodes)
-        q_keys = [
-            (
-                question_nodes[index].q,
-                tuple(question_nodes[index].path),
-                question_nodes[index].points,
-            )
-            for index in q_items
-        ]
-        s_keys = [
-            (
-                solution_nodes[index].q,
-                tuple(solution_nodes[index].path),
-                solution_nodes[index].points,
-            )
-            for index in s_items
-        ]
-        if q_keys != s_keys:
-            problems.append(
-                f"{code}: question and solution keys do not match "
-                f"({len(q_keys)} vs {len(s_keys)} items)"
-            )
-            for left, right in zip(q_keys, s_keys):
-                if left != right:
-                    problems.append(f"  first difference: {left} vs {right}")
-                    break
-
-        by_key: dict[tuple[int, tuple[str, ...]], Node] = {}
-        for node in question_nodes:
-            by_key.setdefault((node.q, tuple(node.path)), node)
-
-        exam_rows: list[dict] = []
-        for position, (q_index, s_index) in enumerate(zip(q_items, s_items)):
-            question_node = question_nodes[q_index]
-            solution_node = solution_nodes[s_index]
-            answer_text, answer_source = extract_answer(solution_nodes, s_index)
-            shared = "yes" if solution_node.group is not None else "no"
-            if shared == "yes":
-                total_shared += 1
-            exam_rows.append(
-                {
-                    "item_id": (
-                        f"{code}_q{question_node.q}_"
-                        + "_".join(question_node.path)
-                    ),
-                    "exam": code,
-                    "question": question_node.q,
-                    "part": "_".join(question_node.path),
-                    "points": fmt_points(question_node.points),
-                    "question_text": build_question_text(
-                        question_nodes, q_index, by_key
-                    ),
-                    "answer_text": answer_text,
-                    "answer_source": answer_source,
-                    "page": question_node.page,
-                    "shared_block": shared,
-                }
-            )
-
-        total_unscored += sum(
-            1 for node in question_nodes if node.points is None
-        )
-        source_counts[code] = Counter(
-            row["answer_source"] for row in exam_rows
-        )
-        rows.extend(exam_rows)
-
-        # Every question's parts must add up to its header.
-        for question_number, header_points, _ in headers:
-            part_sum = sum(
-                float(row["points"])
-                for row in exam_rows
-                if row["question"] == question_number
-            )
-            if abs(part_sum - header_points) > 1e-9:
-                problems.append(
-                    f"{code} Q{question_number}: parts sum to {part_sum:g} "
-                    f"but the header says {header_points:g}"
-                )
+        question_path, solution_path = exam_paths(code)
+        split = split_exam(code, question_path, solution_path, FMT)
+        rows.extend(split.rows)
+        problems.extend(split.problems)
+        total_headers += split.headers
+        total_unscored += split.unscored
+        total_shared += split.shared
+        source_counts[code] = split.sources
 
     # Make item ids unique.  fa23 Q6 repeats (c) in the source paper.
     seen: Counter = Counter()
@@ -591,22 +881,34 @@ def main() -> int:
         exam_rows = [row for row in rows if row["exam"] == code]
         count = len(exam_rows)
         points = sum(float(row["points"]) for row in exam_rows)
-        question_text = pairs[code]["question"].read_text(encoding="utf-8")
-        stated_match = STATED_RE.search(question_text)
-        honor_match = HONOR_POINTS_RE.search(question_text)
-        stated = float(stated_match.group(1)) if stated_match else float("nan")
-        honor = float(honor_match.group(1)) if honor_match else 0.0
+        question_path, _ = exam_paths(code)
+        question_text = question_path.read_text(encoding="utf-8")
+        stated_match = (
+            FMT.stated_total.search(question_text) if FMT.stated_total else None
+        )
+        honor_match = (
+            FMT.honor_points.search(question_text) if FMT.honor_points else None
+        )
+        stated = (
+            float(stated_match.group(1))
+            if stated_match
+            else (float("nan") if FMT.stated_total else None)
+        )
+        honor = float(honor_match.group("points")) if honor_match else 0.0
 
         total_items += count
         total_points += points
         total_honor += honor
-        total_stated += stated
+        if stated is not None:
+            total_stated += stated
 
         ok = True
         if count == 0:
             problems.append(f"{code}: no items parsed")
             ok = False
-        if math.isnan(stated):
+        if stated is None:
+            pass
+        elif math.isnan(stated):
             problems.append(f"{code}: stated total not found")
             ok = False
         elif abs(points + honor - stated) > 1e-9:
@@ -616,8 +918,9 @@ def main() -> int:
             )
             ok = False
 
+        stated_text = "n/a" if stated is None else f"{stated:g}"
         print(
-            f"{code:<6} {count:>5} {points:>7g} {honor:>5g} {stated:>6g} "
+            f"{code:<6} {count:>5} {points:>7g} {honor:>5g} {stated_text:>6} "
             f"{points + honor:>9g}  {'OK' if ok else 'FAIL'}"
         )
 
@@ -674,4 +977,6 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    if "--self-test" in sys.argv[1:]:
+        raise SystemExit(self_test())
     raise SystemExit(main())

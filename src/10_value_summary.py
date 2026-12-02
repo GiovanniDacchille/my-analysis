@@ -65,7 +65,7 @@ def pct(a, b):
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     cfg = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
-    exams = cfg["exam_ids"]
+    exams = cfg.get("exam_ids") or list(cfg["course"]["exams"])
 
     # labels
     h, rows = first_fields(ROOT / "data/derived/labels.csv", 4)

@@ -14,6 +14,7 @@
 ## Derived files (`data/derived/`)
 
 - `slides/*.md`, `exams/*.md`: one Markdown file per PDF, made by `src/01_convert.py`. Markers: `## slide N` / `## page N` = PDF page N; `[ANSWER] ... [/ANSWER]` = text printed in red in the solution keys (the correct option or value).
+- `lectures.csv`: the lecture table, made by `src/01b_lectures.py`. Columns `lecture_id` (`L01`, `L02`, … in the slide files' sorted order) and `slide_file` (the file name under `data/derived/slides/`). This is the only definition of a lecture id: the card writer is given the id and the file name by its caller, and `src/03a_merge_cards.py` checks the card files against this table.
 - `items.csv`: 303 part-level exam items, made by `src/02_split_items.py`. One row per part label with a point tag, e.g. `(b) [2 Pts]`.
 - `dev_items.csv`: 30 items (seed 42) used to draft the codebook.
 - `hand_labels_exam.csv`: 120 other items (seed 43) for my hand labels.
@@ -33,6 +34,7 @@
 
 - Points are written as `[n Pts]` next to each part; they add up to each exam's stated total.
 - Multiple-choice and True/False answers are marked in red in the solutions; open answers follow "Solution:".
+- These are Data 100's settings, not the scripts': `config.json` → `course.exam_format` holds the point tag, the part label, the answer marking and, for courses without points, the 1-point default (see `RUN.md`, "Using it on another course").
 
 ## Known problems
 

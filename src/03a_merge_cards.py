@@ -15,9 +15,13 @@ data/derived/cards/*.csv
     card_id and the field count.
 logs/card_counts.csv
     The card writer's row count per file, keyed by file stem.
+data/derived/lectures.csv
+    The lecture table written by src/01b_lectures.py: lecture_id, slide_file,
+    one row per lecture in the slide files' sorted order.  Every lecture needs
+    a first-pass card file, and every card file's lecture must be listed here.
 data/derived/slides/*.md
-    One Markdown file per lecture.  A cited slide N must exist as a
-    "## slide N" heading in the matching lecture file.
+    One Markdown file per lecture, named by lectures.csv.  A cited slide N must
+    exist as a "## slide N" heading in the matching lecture file.
 
 Writes
 ------
@@ -41,6 +45,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CARDS_DIR = ROOT / "data" / "derived" / "cards"
 SLIDES_DIR = ROOT / "data" / "derived" / "slides"
+LECTURES_CSV = ROOT / "data" / "derived" / "lectures.csv"
 COUNTS_CSV = ROOT / "logs" / "card_counts.csv"
 CARDS_OUT = ROOT / "data" / "derived" / "cards.csv"
 VALIDATION_OUT = ROOT / "results" / "card_validation.csv"
@@ -121,20 +126,55 @@ def read_card_counts(path: Path) -> dict[str, int]:
     return counts
 
 
-def map_slide_files(directory: Path) -> dict[str, Path]:
-    """Map lecture (LNN) to its Markdown slide file, using 'Lec NN' in the name."""
-    mapping: dict[str, Path] = {}
-    for path in sorted(directory.glob("*.md")):
-        match = re.search(r"Lec\s+(\d{2})", path.name, re.IGNORECASE)
-        if match is None:
-            continue
-        lecture = "L" + match.group(1)
-        if lecture in mapping:
+def read_lectures(path: Path) -> dict[str, str]:
+    """Read lectures.csv and return lecture id -> slide file name."""
+    if not path.is_file():
+        raise ValueError(
+            "missing data/derived/lectures.csv; run src/01b_lectures.py first"
+        )
+    mapping: dict[str, str] = {}
+    with path.open(newline="", encoding="utf-8-sig") as handle:
+        reader = csv.DictReader(handle)
+        if reader.fieldnames != ["lecture_id", "slide_file"]:
             raise ValueError(
-                f"more than one slide file for {lecture}: "
-                f"{mapping[lecture].name}, {path.name}"
+                "header must be exactly lecture_id,slide_file (found "
+                f"{reader.fieldnames})"
             )
-        mapping[lecture] = path
+        for line_no, row in enumerate(reader, start=2):
+            lecture = (row.get("lecture_id") or "").strip()
+            name = (row.get("slide_file") or "").strip()
+            if re.fullmatch(r"L\d{2}", lecture) is None:
+                raise ValueError(
+                    f"line {line_no}: lecture_id {lecture!r} is not LNN"
+                )
+            if not name:
+                raise ValueError(f"line {line_no}: empty slide_file")
+            if Path(name).name != name:
+                raise ValueError(
+                    f"line {line_no}: slide_file {name!r} must be a file name"
+                )
+            if lecture in mapping:
+                raise ValueError(f"line {line_no}: duplicate lecture {lecture}")
+            mapping[lecture] = name
+    if not mapping:
+        raise ValueError("no lectures listed")
+    expected = [f"L{number:02d}" for number in range(1, len(mapping) + 1)]
+    if sorted(mapping) != expected:
+        raise ValueError(
+            "lecture ids must run L01..L%02d without gaps (found %s)"
+            % (len(mapping), ", ".join(sorted(mapping)))
+        )
+    listed = set(mapping.values())
+    missing = sorted(listed - {p.name for p in SLIDES_DIR.glob("*.md")})
+    if missing:
+        raise ValueError("slide file(s) not found: " + ", ".join(missing))
+    unlisted = sorted(
+        p.name for p in SLIDES_DIR.glob("*.md") if p.name not in listed
+    )
+    if unlisted:
+        raise ValueError(
+            "slide file(s) not listed in lectures.csv: " + ", ".join(unlisted)
+        )
     return mapping
 
 
@@ -206,9 +246,10 @@ def main() -> int:
         counts = {}
 
     try:
-        slide_files = map_slide_files(SLIDES_DIR)
+        lectures = read_lectures(LECTURES_CSV)
+        slide_files = {lecture: SLIDES_DIR / name for lecture, name in lectures.items()}
     except (OSError, ValueError) as exc:
-        errors.append(f"data/derived/slides: {exc}")
+        errors.append(f"data/derived/lectures.csv: {exc}")
         slide_files = {}
 
     records: list[dict[str, str]] = []
@@ -263,7 +304,9 @@ def main() -> int:
         slide_path = slide_files.get(lecture)
         existing_slides = slide_numbers(slide_path) if slide_path else set()
         if slide_path is None:
-            errors.append(f"{path.name}: no slide file found for lecture {lecture}")
+            errors.append(
+                f"{path.name}: lecture {lecture} is not in data/derived/lectures.csv"
+            )
 
         warning_counts = {field: 0 for field in WARNING_FIELDS}
         file_numbers: list[int] = []
@@ -396,6 +439,16 @@ def main() -> int:
             errors.append(
                 f"{lecture}: card numbers are not 1..{len(ordered)} "
                 f"without gaps ({'; '.join(details)})"
+            )
+
+    first_pass = {
+        str(row["lecture"]) for row in per_file if row["pass"] == "first"
+    }
+    for lecture in sorted(slide_files):
+        if lecture not in first_pass:
+            errors.append(
+                f"{lecture}: no first-pass card file {lecture}.csv for a "
+                "lecture in lectures.csv"
             )
 
     for lecture, first_number in sorted(second_pass_min.items()):

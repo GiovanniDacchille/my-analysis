@@ -57,9 +57,16 @@ def every_input_has_output(in_dir, pattern, out_dir):
 
 
 def cards_done():
-    lectures = sorted((D / "slides").glob("*.md"))
-    cards = sorted((D / "cards").glob("L*.csv"))
-    return bool(lectures) and len(cards) >= len(lectures), f"{len(cards)} card files for {len(lectures)} lectures"
+    lectures = D / "lectures.csv"
+    if not lectures.is_file():
+        return False, "data/derived/lectures.csv missing (run src/01b_lectures.py)"
+    with open(lectures, newline="", encoding="utf-8-sig") as f:
+        ids = [row.get("lecture_id", "") for row in csv.DictReader(f)]
+    missing = [i for i in ids if not (D / "cards" / f"{i}.csv").is_file()]
+    return bool(ids) and not missing, (
+        f"{len(ids) - len(missing)} of {len(ids)} lecture card files"
+        + (f"; missing e.g. {', '.join(missing[:3])}" if missing else "")
+    )
 
 
 def hand_filled(path, cols):
@@ -98,6 +105,7 @@ FROM_RAW = [
      "todo": "Put the slide and exam PDFs in data/raw/<course>/ and their SHA-256 list in sources_hashes.csv "
              "(data/README.md says where they come from)."},
     script("01_convert"),
+    script("01b_lectures"),
     script("02_split_items"),
     {"kind": "sample", "name": "02b_sample", "cmd": [PY, "src/02b_sample.py"],
      "outputs": ["data/derived/dev_items.csv", "data/derived/hand_labels_exam.csv"]},
@@ -108,8 +116,9 @@ FROM_RAW = [
      "todo": "Label every row of data/derived/hand_labels_exam.csv yourself with codebook.md, no AI; "
              "also check_items_me.csv for the codebook check (plan.md, Tests)."},
     {"kind": "agent", "name": "card writer (stage A)", "done": cards_done,
-     "todo": "In OpenCode, for each lecture in data/derived/slides/: start a card-writer run, one lecture per "
-             "session (plan.md, row A). Check each file before the next."},
+     "todo": "In OpenCode, for each row of data/derived/lectures.csv: start a card-writer run with the "
+             "lecture id and the slide file name, one lecture per session (plan.md, row A). "
+             "Check each file before the next."},
     script("03a_merge_cards"),
     {"kind": "sample", "name": "03b_sample_cards", "cmd": [PY, "src/03b_sample_cards.py"],
      "outputs": ["data/derived/hand_labels_cards.csv"]},

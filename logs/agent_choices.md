@@ -682,3 +682,22 @@ Source: results/examiner_tests.md (src/03k_compare_examiner_tests.py); E3 from t
 - Reproducibility depends on the pinned versions as well as on the seeds: same code, different pdfplumber, different text.
 - Compaction: after two compactions the session held only a summary of the plan. Keeping the approved plan in a file and making the agent re-read it before continuing is what made the switch safe ("persist state").
 - Still course-specific: how 02 reads an exam (the `[2 Pts]` tags, red answers) and how the card writer reads lecture file names ("Lec 02"). That is step 2.
+
+
+## V2 step 2: the input contract — 12/02/2026, DeepSeek V4.1 Flash 1017 (Plan, then Build)
+
+### What I decided
+1. Raw files are never renamed, so the exam ids are labels in config.json's `course.exams` (exam id → question PDF, solutions PDF), not read from file names; plan.md's input contract updated before the build.
+2. The exam format is a setting (`course.exam_format`): part-label and point-tag patterns, a default of 1 point when a course gives none, answers as red text or after a text marker, an optional stated-total check. Data 100's format is one setting of these, not a special case. Missing keys are an error, not a silent default.
+3. Lecture ids come from `data/derived/lectures.csv` (new script 01b: L01, L02, … by sorted slide file name). The card writer (v2) takes the lecture id from the caller and no longer reads "Lec 02" from file names; its examples were made neutral, because agents and skills must hold nothing course-specific.
+4. `exam_ids` and `exam_order` are optional (default: the order of `course.exams`); Data 100 keeps both, because its item order differs from that default.
+
+### Results
+- 15 files (13 changed, 2 new: 01b_lectures.py, lectures.csv).
+- V2-A PASS: run_all.py --from-raw 31/31; SHA-256 snapshot of every file in data/, results/, runs/: 345 before, 346 after, 0 changed, 1 added (lectures.csv, 25 rows L01–L25, matching the 25 card files).
+- 02 self-test on two formats unlike Data 100's: "(3 points)" tags with "Answer:" lines, and no points at all: both PASS.
+- mistakes #38: the first full run changed one count in conversion_summary.csv (a case-insensitive marker count); found by the snapshot, fixed, rerun byte-identical.
+
+### What it means
+- A new course now needs config.json's course block and its PDFs; no script, agent or skill changes.
+- The byte-identity test keeps paying off: it caught a one-character behaviour change (case sensitivity) that no eye would have seen.
