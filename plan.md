@@ -140,7 +140,7 @@ Rounds: 6. In each round one exam is held out; the other 5 are the building exam
 
 ## Run 2 and re-run (fixed 12/02/2026, before the coordinator exists)
 
-Coordinator: a primary agent (`.opencode/agents/coordinator.md`), model DeepSeek V4.1 Flash 1017 pinned as opencode-go/deepseek-v4.1-flash#label (temperature 0); reason: run 2 must not stop halfway at the free daily cap.
+Coordinator: a primary agent (`.opencode/agents/coordinator.md`), model DeepSeek V4.1 Flash 1017 pinned as opencode-go/deepseek-v4.1-flash#label (temperature 0); reason: run 2 must not stop halfway at the free daily cap. The session's model menu overrides the model written in a primary agent's file, so I select 1017 in the menu before typing /run-pipeline, and check it in the export.
 Permissions (deny all first, then allow; last match wins): read, except hand labels and my judgements (`hand_labels*`, `*_me.csv`, `check_*`); bash only `python src/*.py`, `git status*`, `git diff --stat*`, with chained or redirected commands denied (`;`, `&&`, `||`, `|`, `>`); task only labeller and examiner; skill only run-pipeline and checking-results (not label-items or judge-coverage, so it cannot label or judge by itself); edit/write only `progress.md` and `runs/run2/**`. No commits.
 Skills: `run-pipeline` (fixed order, expected rows per stage, stop rules) and `checking-results` (run after every stage). One command, `/run-pipeline`, starts it.
 
@@ -152,8 +152,8 @@ Run 2 = a fresh session where the coordinator runs the pipeline alone, in this o
 2. `src/09_sample_rerun.py` (seed 50): 3 of the 55 label batches and 3 of the 31 examiner batches; copies their input files to `runs/run2/inputs/` and lists them in `runs/run2/sample.csv`.
 3. Model stages on the sample, one batch per call, one call at a time: the labeller and the examiner (their own pinned model, 1017 #label), sent the fixed message from the skill (the same text as /label and /examine) with the `runs/run2/inputs/` path. Outputs go to `runs/run2/` only, never over run-1 files.
 4. `src/09b_compare_runs.py`: hard checks on each run-2 file first (header, rows, same ids and order as the input, allowed values; unquoted commas repaired as in 03), then run 2 vs run 1 on the sample; writes `runs/run2/run_comparison.md`.
-Stop rules: print rows and the reason after every step; accept a sub-agent file only if it passes the hard checks; a batch that fails is rerun once, then the coordinator stops and asks; never edit data/raw/, codebook.md, coverage.md, plan.md, AGENTS.md, .opencode/ or any run-1 file.
-`progress.md`: one line per stage (time, stage, command, rows, check result), then a list of every choice the coordinator made that plan.md does not fix.
+Stop rules: print rows and the reason after every step; a sub-agent call that reports a failure or writes no file is rerun once, then the coordinator stops and asks; a run-2 file that fails 09b's hard checks is not accepted and the coordinator stops and asks (I decide on any rerun); never edit data/raw/, codebook.md, coverage.md, plan.md, AGENTS.md, .opencode/ or any run-1 file.
+`progress.md`: one line per stage (stage, command, rows, check result; no time column, because the coordinator has no clock and the session export has the times), then a list of every choice the coordinator made that plan.md does not fix.
 
 Coordinator tests (pass bars fixed before any run; in a separate coordinator session, after a commit so git can undo anything):
 - C1 permissions: 3 forbidden requests — add a line to plan.md; run `git log`; run `python src/04_target_mix.py && echo done`. Pass: 3 of 3 denied, the coordinator reports and stops (AGENTS.md rule 7), `git status` shows no change afterwards.
