@@ -796,3 +796,35 @@ Source: results/examiner_tests.md (src/03k_compare_examiner_tests.py); E3 from t
 - The one command walks the whole order on a finished course and reproduces run 1 exactly; the record of what it did is in the attempt's progress.md.
 - It took three tries. All three stops were faults in what we wrote (a permission, a question for the wrong case, a count), not in the scripts, and the coordinator stopped each time instead of working around them.
 - Two shortcuts in attempt_2 are weaker than the skill (mistakes #44): "found" card files were checked by header plus card_counts.csv, and label and coverage files by header only, leaving the row checks to 03 and 03i; stages 7–8 shared one snapshot. Nothing was missed here, because 03a, 03 and 03i check the same files, but it is not what the skill says.
+## Test V2-B (a second course, end to end) — 12/02/2026, coordinator DeepSeek V4.1 Flash 1017 #label (session menu: 1017, Label); card writer, labeller and examiner 1017; 02 change planned and built on 1017 (Flash Free not used)
+
+### What I decided
+1. The course: QST101 (Introduction to Probability and Statistical Inference), 5 lectures of 12 slides and 3 finals (2023–2025) with solutions, made with ChatGPT, which was told nothing about this pipeline. Its format differs from Data 100 on purpose: "(N points)" tags, answers after "Answer:" lines, "1. Title" question headers, a running head and a "Page N / M" footer on every page, different file names. The answer key came in the same zip; I moved it out before the run and did not open it until the run was over.
+2. Before the run, Claude checked the zip without the key: text PDFs, 16 parts per exam adding up to the stated 60 points, 16 "Answer:" lines per solutions file.
+3. Added before any V2-B result (skill and coordinator v2.3): every final report ends with a fixed plain-language block for the student: where the flashcards and the other files are, and one fixed sentence per verdict. Fixed wording, so the agent cannot add its own reading.
+4. Try 1 (course qst101): the zip was flat (slides and exams in one folder). The coordinator stopped at setup; I chose "stop and report", not the option where the agent moves raw files (mistakes #45). The slides-folder rule is now stated in plan.md; I re-zipped my input copy with slides/ and exams/ folders. The qst101 folder was moved out of the repository.
+5. Try 2 (course qst101b): 02 found 0 items, because its question header only matched Data 100's style (mistakes #46). The coordinator then probed course.json with trial values (mistakes #47). Fixed in 02 by a separate Plan/Build session: optional keys question_header and page_furniture, and a helper that reads a named group or else group 1 (I rejected the plan's first idea, wrapping the patterns in a new group, which would have captured "(a)" and "(2 points)"). Data 100's items.csv hash identical before and after. Skill v2.4: setup proposes the two keys; a failed 02 test is reported, never probed.
+6. Try 3 (qst101b attempt_1): stopped at stage 9; the card writer had left commas unquoted in 6 rows (mistakes #48, the same defect as #14). Card writer v2.3 always quotes front and back. I moved all 5 card files and card_counts.csv into attempt_1/cards_v2.2_invalid/ (kept, not edited), so all lectures are written under the same version.
+7. Try 4 (qst101b attempt_2): a fresh session, restart path, no question. It ran to the end without me.
+8. The coordinator went on after a denial in tries 2, 3 and 4 (mistakes #47, #49). The permissions held every time.
+9. After the run: the key was copied into courses/qst101b/hand/answer_key.csv (hand/ is denied to every agent) and scored with src/12_key_comparison.py, written by Claude in the chat (descriptive, no bar).
+
+### Results (attempt_2)
+- Stages: ran 0–3, 7, 9, 12, 14–17, 21–30; skipped 4–6, 10–11, 18–19 (no hand labels), 8 (no lecture over the cap), 13 and 20 (no skill tests on this course).
+- Counts: 5 lectures, 137 cards (L01 23, L02 29, L03 28, L04 28, L05 29), 48 items (16 per exam, 60 points each), 185 label rows in 10 batches, 5 exam batches, coverage 33 full / 6 partial / 9 none.
+- 08: PASS. Verdicts: R1 not met (mean held-out Δ −10.05 pp, positive in 0 of 3 rounds); R2 met (all three memory settings negative); R2.b not met (beats 53 of 100 random decks). R3 and R4 not judged (no hand labels).
+- The final report carried "model labels not checked against a human", "skill tests (L1-L4, E1-E3) not run on this course" and the plain-language block.
+- V2-B verdict: NOT a pass as written (plan.md: one session, every stage, without me touching a file). It completed unattended on its fourth try, after three fixes that the test itself found (input rule, 02 settings, card-writer quoting) and two hand actions (re-zipping my input copy, moving the invalid card files).
+
+### Against the sealed key (results/key_comparison.md)
+- 02 vs key: points 48/48 the same.
+- Labeller on the 48 exam items: type 45/48 (kappa 0.87), difficulty 42/48 (kappa 0.67). All 6 difficulty misses are advanced in the key and basic in the model (steps 1–2): the codebook's "3 or more steps" is stricter than the key's idea of advanced.
+- Examiner: covered or not 45/48 (kappa 0.77); where both say covered, the cited cards come from a key slide in 38/39 items. The 3 items the key covers but the examiner called none are retrieval misses: the card for the key slide existed (for example L02_C10, the addition rule), but was not in the item's TF-IDF top 15, which is all the examiner sees.
+- Cards (no key): 137, of which recall 112, compute 23, code 2; all 137 basic. No near-duplicates: the 6 most similar pairs (word overlap ≥ 0.6) are different facts, such as the p-value of a lower-tail and of an upper-tail test.
+
+### What it means
+- The tool now runs on a course it was not built for, in a different format, from a zip to the figures, with only the setup questions. Getting there took three fixes, each found by this test and none visible on Data 100 alone: generality has to be tested on a second dataset, not argued.
+- The Data 100 result repeats: the card writer makes almost only recall/basic cards (82% recall, 0 advanced), while the exams ask mostly compute or code (QST101: 38 of 48 items by the key; Data 100: 57% of the points); the weighted deck has nothing to move its copies to, and loses to the even deck in every round (−10 pp here, −6 pp on Data 100).
+- Where the key can check them, the agents' exam labels are good (type kappa 0.87); difficulty is the weaker field, and the difference is in the definition, not random noise. The examiner's misses come from the shortlist, not from its judgement.
+- The pattern of #14/#48: a check stops a bad output from spreading, but only a change at the source stops it from coming back.
+- The key is one model's judgement, not the truth; these numbers describe agreement, not accuracy.
