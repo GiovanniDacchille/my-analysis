@@ -3,7 +3,7 @@ name: run-pipeline-full
 description: Run the whole study for one course in one session - a new course from a zip of PDFs, or an existing course - through setup questions, then the fixed order of run_all.py --from-raw with the card writer, labeller and examiner one lecture or batch per call, a snapshot check after every stage, restartable attempt folders under courses/<course>/runs/full/, and a progress file in the current attempt
 ---
 
-# Run pipeline, full mode (v2.1, 12/02/2026)
+# Run pipeline, full mode (v2.2, 12/02/2026)
 
 You run the whole study once, for one course, from the PDFs to the figures. `plan.md`
 "Version 2" is the design; this skill is the order of work and the checks. If the two
@@ -59,14 +59,26 @@ refusal.
 ### B. Existing course: `/run-pipeline full <course name>`
 
 Do not run `00_new_course` and do not run the survey. Read
-`courses/<course>/course.json`, show it in plain words (section 2.3), ask me to confirm
-it, and go on. If I correct it, write it and run the `02_split_items` test in section 2.4
-before the run.
+`courses/<course>/course.json` and show it in plain words, with the fields of section 2.3.
+Ask with the question tool: **“Is this course.json right?”** Options: “Yes, it is right
+(nothing is written)”; “Correct the slides folder”; “Correct the exam list”; “Correct the
+part labels or points”; “Correct the answer style”; “Correct something else”.
+
+- **Yes:** write nothing. `course.json` stays byte-identical; do not add
+  `card_rule_version` or any other key, and do not run the `02_split_items` test. Go on
+  to section 2.5.
+- **A correction:** ask for the value, change only that field, show the file again, and
+  write it only after I say yes. Then run the `02_split_items` test in section 2.4. The
+  `card_rule_version` line in section 2.3 is for new courses only: an existing course's
+  cards were written under the rules of their own time.
 
 ### Restart shortcut
 
 If `courses/<course>/runs/full/` exists, setup is already done: **skip all of section 2**,
 re-read `course.json` and `runs/full/current_attempt.txt`, and go straight to step 0.
+To know which hand-label case applies, run `00_check_hand.py --course <course> --summary`
+(no question): every file complete → `hand labels: found`; otherwise use the hand-label
+choice written in the previous attempt's `progress.md`, and if there is none, stop and ask.
 Do not run `00_new_course`, the survey, or the setup questions again. If a zip was named
 for a course folder that already exists, do not run `00_new_course`; if this is not a
 restart, stop and ask me to use `/run-pipeline full <course name>`.
@@ -129,7 +141,7 @@ Read the converted files under `derived/slides/` and `derived/exams/`, plus `der
 - **Ignored PDFs:** any PDF that is neither a slide nor an exam question/solution (a
   syllabus, a formula sheet); propose it here, or say “none”.
 
-Ask with the question tool: **“Is this course.json right?”** Options: “Yes, write it”;
+For a new course, ask with the question tool: **“Is this course.json right?”** Options: “Yes, write it”;
 “Correct the slides folder”; “Correct the exam list”; “Correct the part labels or
 points”; “Correct the answer style”; “Correct something else”. If I choose a correction,
 ask for the value, update the proposal, and show it again. Write `course.json` only after
@@ -302,11 +314,11 @@ Read these from the course files, never from this skill:
 | 22 | `03i_validate_coverage` | `uv run python src/03i_validate_coverage.py --course <course>` | `I` rows in `coverage.csv`; 0 hard problems; `E` coverage files |
 | 23 | `07_agreement` (second) | `uv run python src/07_agreement.py --course <course> --if-available` | ran: 12 rows; or `SKIP` |
 | 24 | `07b_coverage_agreement` | `uv run python src/07b_coverage_agreement.py --course <course> --if-available` | ran: `S.coverage` rows; or `SKIP` |
-| 25 | `04_target_mix` | `uv run python src/04_target_mix.py --course <course>` | `N × 12` rows (6 cells + 4 types per round) |
+| 25 | `04_target_mix` | `uv run python src/04_target_mix.py --course <course>` | `N × 12` rows (8 cells + 4 types per round) |
 | 26 | `05_decks` | `uv run python src/05_decks.py --course <course>` | `N` deck files; `C` rows each; `6 + P` columns; every deck totals `copies_per_card_unweighted × C` |
 | 27 | `06_score` | `uv run python src/06_score.py --course <course>` | `scores.csv` rows = the product 06 prints; `decisions.md` written |
 | 28 | `08_recompute` | `uv run python src/08_recompute.py --course <course>` | prints `08 RESULT: PASS` |
-| 29 | `10_value_summary` | `uv run python src/10_value_summary.py --course <course>` | `type_mix.csv` rows = `(4 + 2) × (1 + N)`; `value_summary.md` written |
+| 29 | `10_value_summary` | `uv run python src/10_value_summary.py --course <course>` | `type_mix.csv` rows = `K × (1 + N)`: one row per type and difficulty value that occurs in `derived/labels.csv` (`K` is at most 4 + 2; a type no card or item carries has no row), for each scope (all, then each exam); read `type_mix.csv` and check every scope has the same `K` rows; `value_summary.md` written |
 | 30 | `11_figures` | `uv run python src/11_figures.py --course <course>` | 4 PNG files: `fig1`…`fig4` |
 
 ### What "found" means
