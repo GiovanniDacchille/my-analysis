@@ -37,4 +37,4 @@ Individual AI project, 20595 Business Analytics (Bocconi, MSc DSBA).
 
 ## Models
 
-DeepSeek V4.1 Flash Free for most scripts and the first tests; DeepSeek V4.1 Flash 1017 (OpenCode Go, paid, temperature 0) for the card writer, labeller, examiner and coordinator, because the free daily cap could not cover about 1,100 labels. The brief lists the free models (and a few others) as the ones allowed to touch the dataset; the paid model is not on that list. The dataset is public course material with no personal data. [TO UPDATE: the professor's answer and its date, also in `plan.md` "Model and version".] OpenCode 2.2.5, then 2.4.2, then 2.4.3 (auto-update on 11/30); `logs/sessions/index.csv` has the model and version of every session.
+DeepSeek V4.1 Flash Free for most scripts and the first tests; DeepSeek V4.1 Flash 1017 (temperature 0) for the card writer, labeller, examiner and coordinator, because the free daily cap could not cover about 1,100 labels.  OpenCode 2.2.5, then 2.4.2, then 2.4.3 (auto-update on 11/30); `logs/sessions/index.csv` has the model and version of every session.

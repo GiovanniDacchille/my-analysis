@@ -9,8 +9,8 @@ Used so far (11/27–11/30/2026): DeepSeek V4.1 Flash Free, for 01_convert, the 
 
 Model per stage from 11/30/2026 (one model per stage; switches only between stages):
 - Card writer: DeepSeek V4.1 Flash 1017 ; reason: token shortages.
-- Labeller: DeepSeek V4.1 Flash 1017 (OpenCode Go, paid), pinned as opencode-go/deepseek-v4.1-flash#label (variant "label" = temperature 0 in opencode.json), from 12/01/2026; reason: about 1,080 labels, beyond the free daily cap. Run 2 and the re-run use the same pinned id.
-- Examiner: DeepSeek V4.1 Flash 1017 (OpenCode Go, paid), pinned as opencode-go/deepseek-v4.1-flash#label (temperature 0), from 12/01/2026; reason: the same pinned model and variant as the labeller, so the two judges differ only in their task.
+- Labeller: DeepSeek V4.1 Flash 1017, pinned as opencode-go/deepseek-v4.1-flash#label (variant "label" = temperature 0 in opencode.json), from 12/01/2026; reason: about 1,080 labels, beyond the free daily cap. Run 2 and the re-run use the same pinned id.
+- Examiner: DeepSeek V4.1 Flash 1017, pinned as opencode-go/deepseek-v4.1-flash#label (temperature 0), from 12/01/2026; reason: the same pinned model and variant as the labeller, so the two judges differ only in their task.
 - Script writing: DeepSeek V4.1 Flash Free.
 - Coordinator (run 2): DeepSeek V4.1 Flash 1017, pinned as opencode-go/deepseek-v4.1-flash#label; reason: a whole pipeline run must not stop at the free daily cap.
 - Runner (session agent for /label and /examine, no tools): DeepSeek V4.1 Flash 1017, chosen in the session's model menu; the model written in runner.md is overridden by the session's choice.

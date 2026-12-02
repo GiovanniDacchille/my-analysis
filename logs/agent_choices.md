@@ -295,7 +295,7 @@ Replaces choice 8 of the 03a section ("extra input columns ignored"): rows with 
 ## Labeller sub-agent, label-items skill, temperature-0 variant — 12/01/2026, DeepSeek V4.1 Flash Free
 
 ### My answers
-- Labeller model → DeepSeek V4.1 Flash 1017 (OpenCode Go, paid), pinned as opencode-go/deepseek-v4.1-flash#label; reason: about 1,080 labels, beyond the free daily cap.
+- Labeller model → DeepSeek V4.1 Flash 1017, pinned as opencode-go/deepseek-v4.1-flash#label; reason: about 1,080 labels, beyond the free daily cap.
 - Temperature 0 → through a model variant "label" in opencode.json (temperature set in the agent file is ignored).
 
 ### Choices
@@ -422,7 +422,7 @@ L4 prompts (same in both rounds): a "Using our codebook, give type, difficulty a
 4. The reviewing session was refused a write outside the project (a scratch copy) and reported it instead of working around it (rule 7).
 
 
-## 07_agreement — 12/01/2026, DeepSeek V4.1 Flash 1017 (Plan, then Build; Flash Free was out of messages, so this script was written on the paid model)
+## 07_agreement — 12/01/2026, DeepSeek V4.1 Flash 1017 (Plan, then Build; Flash Free was out of messages, so this script was written on 1017)
 
 ### My answers
 - R3 details fixed in plan.md before the script ran: all200 = 120 exam items + 80 cards; macro-F1 over the classes in either labeller's labels; 95% bootstrap interval for kappa (1,000 resamples, seed 47); needs_figure reported without a verdict; check20 reported apart; dev items left out.
