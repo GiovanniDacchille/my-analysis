@@ -642,3 +642,22 @@ Source: results/examiner_tests.md (src/03k_compare_examiner_tests.py); E3 from t
 - Type and difficulty labels repeat well in a fresh session; the step count does not, but it only matters when it crosses 3 (advanced), which happened for 1 card in the reruns, and that card is one of the only two advanced cards.
 - Coverage is the least repeatable judgement: 9 of 30 items changed level at temperature 0 in a fresh session, against 10/10 in test E1 (same session conditions). Together with R4 NOT PASS (20/30 against my judgements), coverage is the noisiest input to Δ. The headline sign is unlikely to depend on it (Δ < 0 in all 6 rounds, all 3 memory settings, all 5 extra runs, and all 100 random decks also lose to unweighted on the 6-round mean), but its size does.
 - This matches Kohler et al. (2026): rerunning the same agent on the same task moves a share of its outputs.
+
+## Added after the results: value summary, figures, run_all.py, RUN.md, README — 12/02/2026, written by Claude (chat), reviewed by me
+
+### What I decided
+1. These were added after R1–R4 were known, so they test nothing and change no verdict. 10 and 11 only summarise and draw what results/ and the logs already hold.
+2. Written by Claude in the chat, not by an OpenCode agent (plan.md says scripts are written on Flash Free); the same deviation as 08, logged here.
+3. `run_all.py` has two modes: analysis (03 → 11, no model) and `--from-raw` (01 → 11), which runs every script step and stops at each agent or hand step until its files exist. Sampling scripts run only if their output is missing, so a rerun cannot overwrite a hand-labelled sample (02b writes `hand_labels_exam.csv` itself).
+4. Generalizability: the scripts check this course's counts on purpose (55 batches, 779 cards, 303 items …). I did not change tested scripts; `RUN.md` lists every constant a new course must set.
+
+### Results
+- `run_all.py` analysis mode: 10/10 steps, about 3 s; outputs unchanged.
+- `run_all.py --from-raw`, tested by Claude on a copy of the repository with the PDFs: 30/30 steps, every file in data/derived/ and results/ byte-identical to the commit (01 → 11), except `decisions.md` line endings on Linux (06 writes Windows line endings on Windows). With one labeller output removed it stopped at step 13 and named the batch.
+- `results/value_summary.md`: exam points are recall 43%, compute 31.5%, code 25.5% (model labels, reliable on exam items: kappa 0.92). Cards: the model says 91% recall and 2 advanced; my labels on the 80 random cards say 59% recall, 32.5% compute, 9% code and 20% advanced. Check 3: 28 ok, 2 outside, 0 wrong. Card writer: 26 production sessions, 70 min of session time, 111 min from first to last.
+- Figures 1–4 in results/.
+
+### What it means
+- The deck is usable (28/30 cards correct against the slide) and fast to make; how long hand-writing would take was not measured.
+- The headline measures weighting by the model's card labels (mistakes #36). The card labels are the weak link, not the exam labels.
+- The slides reach 34–45% of each exam's points; that ceiling, not the weighting, bounds what any slide-made deck can do.
