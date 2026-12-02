@@ -572,3 +572,15 @@ Source: results/examiner_tests.md (src/03k_compare_examiner_tests.py); E3 from t
 - Even in-sample (on the very exams the mix was built from) weighting loses, so the loss comes from how copies are spread over cards, not from the mix changing between years.
 - The weighting runs on labels: only 2 of 779 cards are labelled advanced (cards80 difficulty kappa 0.00), so the difficulty half of the mix has almost nothing to land on. Type-only weighting (d) loses less (−3.69).
 - Everything is a simulated expected score, not real students.
+
+## 08 independent recompute — 12/02/2026, written by Claude (chat), not by an OpenCode agent
+
+### What I decided
+1. 08 shares no code with 04, 05 or 06. It was written in the Claude chat, tested on made-up data there, and read by me before the run.
+2. It checks the deck rule (each weighted cell = cards in the cell + its quota of the 779 extra copies, from pooled building-exam point shares, card-less cells passed on in proportion, largest remainder; every card ≥ 1 copy; copies inside a cell differ by at most 1), recomputes E and Δ (base rates, held-out), R1 and R2.b, and compares with 06's printed values (tolerance 0.001 pp).
+
+### Results
+- PASS. All 30 cell totals (6 rounds × 5 cells) match. Δ per round matches 06 within 0.0005 pp (rounding of the printed values). Mean −6.063 pp, 0/6 positive, R1 NOT MET; weighted beats 68/100 placebos, R2.b NOT MET — same as 06.
+
+### What it means
+- The headline does not depend on the agent's code. It still depends on the agent's labels and coverage, which R3 (passed) and R4 (not passed) measure.

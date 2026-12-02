@@ -83,6 +83,7 @@ R3 details (fixed 12/01/2026, before script 07 runs): computed on the 200 hand-l
 | 07 | `src/07_agreement.py` | Kappa, F1 and the R3 verdict, model labels vs my hand labels | `results/agreement.csv`, `results/agreement_details.md` |
 | 07b | `src/07b_coverage_agreement.py` | R4: coverage agreement between the examiner's merged coverage and my 30 blind judgements — exact level agreement x/30, unweighted Cohen's kappa with a 95% bootstrap interval (1,000 resamples, seed 49) and the 3x3 confusion matrix, then the R4 verdict; `card_ids` Jaccard overlap where both levels are full or partial, and every disagreement with `needs`, `covered` and evidence, reported and not graded | `results/coverage_agreement.csv`, `results/coverage_agreement.md` |
 | 08 | `src/08_recompute.py` | Headline Δ recomputed without the agent's code | `results/headline_check.csv` |
+| 09 | `src/09_sample_rerun.py` + coordinator (run 2) | Draw the 3 label batches and 3 examiner batches for run 2 (seed 50); the coordinator then runs the pipeline alone, then `src/09b_compare_runs.py` compares run 2 with run 1 | `runs/run2/`, `progress.md`, `results/run_comparison.md` |
 
 Note (row A): the card writer writes one file per lecture, `data/derived/cards/LNN.csv`; a later script concatenates them into `data/derived/cards.csv`.
 
@@ -135,6 +136,20 @@ Rounds: 6. In each round one exam is held out; the other 5 are the building exam
 - Extra runs, all reported next to the headline and none of them replacing it: (a) partial counted as none (R4 not passed); (b) items with needs_figure = yes removed; (c) r = 0.6 for every card, because the card difficulty labels are not reliable (cards80 difficulty kappa 0.00); (d) weighted by type only; (e) decks without the 1-copy floor (the 05 rule as first written).
 - In-sample vs held-out (added 12/02/2026 before any score, to match the pipeline diagram): each round's decks are also scored on its 5 building exams; the gap between in-sample Δ and held-out Δ shows how much of the gain is fitted to the exams used to build the mix.
 - Ceiling per exam: the score with every card remembered (p = 1): the points of items whose coverage is not none, partial items at covered / needs. It shows how much of each exam no deck can reach.
+
+## Run 2 and re-run (fixed 12/02/2026, before the coordinator exists)
+
+Coordinator: a primary agent (`.opencode/agents/coordinator.md`). It may read files, run `python src/<script>.py`, `git status` and `git diff --stat`, call the labeller and the examiner (nothing else), and write only `progress.md` and files under `runs/run2/`. Everything else is denied.
+Skills: `run-pipeline` (fixed order, expected rows per stage, stop rules) and `checking-results` (run after every stage). One command, `/run-pipeline`, starts it.
+
+Run 2 = a fresh session where the coordinator runs the pipeline alone:
+1. Scripts on the run-1 data, in this order: 03, 03i, 07, 07b, 04, 05, 06, 08. They have no randomness, or fixed seeds, so every output must come out byte-identical to run 1 (`git diff --stat` empty).
+2. Model stages on a sample: 3 label batches and 3 examiner batches drawn with seed 50 (`src/09_sample_rerun.py`), with the same pinned model (1017 #label). The coordinator sends the fixed message from the skill (the same text as /label and /examine). Outputs go to `runs/run2/` only, never over run-1 files.
+3. Stop rules: print rows and the reason after every step; accept a sub-agent file only with the expected rows and columns; never edit data/raw/, codebook.md, plan.md, AGENTS.md or any run-1 file; if a check fails twice, stop and ask.
+4. `progress.md`: one line per stage (time, stage, command, rows, check result), plus a list of every choice the coordinator made that plan.md does not fix.
+
+Run 2 passes if: (i) the run-1 outputs are unchanged after step 1, (ii) 08 says PASS, (iii) no stop rule was broken (checked by me in the session export).
+Re-run comparison (descriptive, no bar): run 2's labels and coverage vs run 1 on the sampled batches (agreement per field: type, difficulty, coverage level), plus run 1's 21 relabelled batches, old vs new version. Differences are explained, not tuned away. If time is left: the same sample with Flash Free (the other model).
 
 ## Interpretation Plan
 
