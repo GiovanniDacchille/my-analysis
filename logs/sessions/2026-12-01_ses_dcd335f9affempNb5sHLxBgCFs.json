@@ -1,0 +1,2034 @@
+{
+ "info": {
+  "id": "ses_dcd335f9affempNb5sHLxBgCFs",
+  "parent_id": null,
+  "title": "Examiner shortlist and coverage sampling",
+  "agent": "build",
+  "version": "2.4.3",
+  "directory": "C:/Users/ogguo/my-analysis",
+  "cost": 0.0,
+  "tokens_input": 113839,
+  "tokens_output": 14760,
+  "tokens_reasoning": 7314,
+  "tokens_cache_read": 621824,
+  "model": {
+   "id": "deepseek-v4.1-flash",
+   "providerID": "opencode-go"
+  },
+  "time_created": "2026-12-01T18:10:01Z",
+  "time_updated": "2026-12-01T19:47:32Z"
+ },
+ "messages": [
+  {
+   "metadata": {
+    "displayText": "Plan mode. Read AGENTS.md, plan.md (rows 03g, 03h, C and the \"Examiner\" section), data/README.md, and the headers of data/derived/items.csv and data/derived/cards.csv. Do not change anything until I approve.\n\n1. src/03g_shortlist.py (standard library only, no model calls):\n   - Item text = question_text + answer_text from items.csv (303 rows); card text = front + back from cards.csv (779 rows). Read with utf-8-sig.\n   - Lowercase, split into words of letters, digits and underscore, keep words of 2+ characters, drop a short fixed stopword list written in the script.\n   - TF-IDF with idf computed over the 779 cards; cosine similarity between each item and each card. Keep the top 15 cards per item; ties broken by card_id.\n   - Write data/derived/shortlist.csv (item_id, rank, card_id, score; 303 x 15 rows) and data/derived/exam_batches/ebatch_NNN.csv: 10 items per batch in items.csv order (31 files, the last one with 3 items), one row per item and candidate card: item_id, question, answer, rank, card_id, front, back. UTF-8, no BOM, LF.\n   - Print row counts after every step, the score distribution of the rank-1 card, and the items whose rank-1 score is below 0.05.\n2. src/03h_sample_coverage.py: draw 30 item_ids from items.csv with random.Random(48), sorted afterwards. Write data/derived/hand_coverage_items.csv (item_id, question, answer, coverage, card_ids, comment; the last three empty) and data/derived/hand_coverage_cards.csv (item_id, rank, card_id, front, back for those 30 items, from shortlist.csv).\nList your choices and wait. After approval, run both and show me the printed output. Do not edit logs/, mistakes.md or plan.md; do not commit.",
+    "comments": [],
+    "attachments": [],
+    "agent": "plan",
+    "model": {
+     "modelID": "deepseek-v4.1-flash",
+     "providerID": "opencode-go"
+    }
+   },
+   "time": {
+    "created": 1796148601548
+   },
+   "text": "Plan mode. Read AGENTS.md, plan.md (rows 03g, 03h, C and the \"Examiner\" section), data/README.md, and the headers of data/derived/items.csv and data/derived/cards.csv. Do not change anything until I approve.\n\n1. src/03g_shortlist.py (standard library only, no model calls):\n   - Item text = question_text + answer_text from items.csv (303 rows); card text = front + back from cards.csv (779 rows). Read with utf-8-sig.\n   - Lowercase, split into words of letters, digits and underscore, keep words of 2+ characters, drop a short fixed stopword list written in the script.\n   - TF-IDF with idf computed over the 779 cards; cosine similarity between each item and each card. Keep the top 15 cards per item; ties broken by card_id.\n   - Write data/derived/shortlist.csv (item_id, rank, card_id, score; 303 x 15 rows) and data/derived/exam_batches/ebatch_NNN.csv: 10 items per batch in items.csv order (31 files, the last one with 3 items), one row per item and candidate card: item_id, question, answer, rank, card_id, front, back. UTF-8, no BOM, LF.\n   - Print row counts after every step, the score distribution of the rank-1 card, and the items whose rank-1 score is below 0.05.\n2. src/03h_sample_coverage.py: draw 30 item_ids from items.csv with random.Random(48), sorted afterwards. Write data/derived/hand_coverage_items.csv (item_id, question, answer, coverage, card_ids, comment; the last three empty) and data/derived/hand_coverage_cards.csv (item_id, rank, card_id, front, back for those 30 items, from shortlist.csv).\nList your choices and wait. After approval, run both and show me the printed output. Do not edit logs/, mistakes.md or plan.md; do not commit.",
+   "files": [],
+   "agents": [],
+   "id": "msg_232cca063001uPCXcoFcDkAJ03",
+   "type": "user"
+  },
+  {
+   "time": {
+    "created": 1796148601570,
+    "firstToken": 1796148603294,
+    "streamed": 1796148603963,
+    "completed": 1796148604120
+   },
+   "agent": "plan",
+   "model": {
+    "id": "deepseek-v4.1-flash",
+    "providerID": "opencode-go",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "text",
+     "text": "I'll start by reading the required files."
+    },
+    {
+     "type": "tool",
+     "id": "call_7282b86ab76e45929c03ce2a",
+     "name": "read",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "path": "C:\\Users\\ogguo\\my-analysis\\AGENTS.md"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Read file C:\\Users\\ogguo\\my-analysis\\AGENTS.md, lines 1-39\n1: # Standing Instructions\n2: \n3: ## Purpose\n4: This repository is a reproducible analysis project. An agent (or human) works\n5: here to answer the question in `plan.md`. These instructions apply to every\n6: session, and every agent must follow them.\n7: \n8: ## Layout\n9: ```\n10: my-analysis/\n11: ├── AGENTS.md        standing instructions for the agent\n12: ├── plan.md          the question, the theory, and the test to run\n13: ├── codebook.md      the only allowed labels and how to apply them\n14: ├── data/README.md   what every data file is, its markers, known problems, ontology\n15: ├── data/raw/        the dataset exactly as given; NEVER edited\n16: ├── data/derived/    everything the code makes from the raw data\n17: ├── src/             the code, numbered in the order it runs\n18: ├── results/         every table and figure, each made by one script\n19: ├── logs/            session exports and the list of agent choices\n20: ├── mistakes.md      where the agent went wrong, and how it was found out\n21: └── .opencode/       agents (card-writer, labeller, runner), skills, commands (/label)\n22: ```\n23: \n24: Read `data/README.md` before working with any data file. Sub-agents follow their own file in `.opencode/agents/` instead, and read only what it allows. Use labels only as defined in `codebook.md`.\n25: \n26: ## Rules\n27: \n28: 1. Never modify anything in data/raw/.\n29: 2. After every filter, merge or drop, print the number of rows and the reason.\n30: 3. Every number in a write-up comes from a file in results/; name the script that made it.\n31: 4. Follow plan.md. Ask before changing anything in it, and list every analysis choice you make.\n32: 5. Fix random seeds, and log the prompt, output and model name of every model call.\n33: 6. No causal claims unless the design supports them. Say \"I am not sure\" when you are not.\n34: 7. If a tool or permission denies an action, report it and stop; never work around it\n35:    (another tool, another agent, a copy).\n36: 8. Never write into data/derived/label_batches/ or data/derived/label_tests/ (inputs).\n37: 9. Never edit logs/ or mistakes.md unless I ask; propose the text instead.\n38: 10. Never start a sub-agent run (card-writer, labeller) or edit its output on your own;\n39:     only the runs I type. Labeller runs go through /label in a runner session."
+       }
+      ],
+      "metadata": {
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": 1796148603347,
+      "ran": 1796148603948,
+      "completed": 1796148603981
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call_e65ed236f90f4ff0b1e178a0",
+     "name": "read",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "path": "C:\\Users\\ogguo\\my-analysis\\plan.md"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Read file C:\\Users\\ogguo\\my-analysis\\plan.md, lines 1-126\n1: # Plan\n2: \n3: ## Model and version\n4: \n5: OpenCode 2.4.2.\n6: \n7: Used so far (11/27–11/30/2026): DeepSeek V4.1 Flash Free, for 01_convert, the data report, 02/02b/02c scripts, codebook v0–v1, the model labels on the 20 check items, and the card-writer tests on L02.\n8: \n9: Model per stage from 11/30/2026 (one model per stage; switches only between stages):\n10: - Card writer: DeepSeek V4.1 Flash 1017 ; reason: token shortages.\n11: - Labeller: DeepSeek V4.1 Flash 1017 (OpenCode Go, paid), pinned as opencode-go/deepseek-v4.1-flash#label (variant \"label\" = temperature 0 in opencode.json), from 12/01/2026; reason: about 1,080 labels, beyond the free daily cap. Run 2 and the re-run use the same pinned id.\n12: - examiner: to be decided at the start of each stage.\n13: - Script writing: DeepSeek V4.1 Flash Free.\n14: - Runner (session agent for /label, no tools): DeepSeek V4.1 Flash 1017, chosen in the session's model menu; the model written in runner.md is overridden by the session's choice.\n15: \n16: Re-run: fresh session, same model as run 1 for each stage.\n17: \n18: ## Question\n19: \n20: Q1: Main question (the comparison): does the deck weighted by the past exams' mix score higher on an unseen exam than the unweighted deck? \n21: \n22: Q2: Automation question (the reliability): can the agents do the hard part, labelling cards and exam items, as well as i do by hand?\n23: \n24: ## Theory / Hypothesis\n25: \n26: > H1 : The mix of question types repeats across exams, so studying more of the common types pays off.\n27: \n28: > H2: \"The labeller agrees with my hand labels at kappa ≥ 0.6.\"\n29: \n30: > Why it might not: the mix changes between years. The data report shows newer exams are split into smaller parts, and some topics aren't in the slides at all.\n31: \n32: ## Data\n33: \n34: - Source: 25 slide decks (Fall 2025) and 6 finals with solutions.\n35: - Location: check data/README.md\n36: - Description: Unit = part-level exam item, 303 in total (source: results/data_report.md).\n37: \n38: ## Tests\n39: \n40: T1) Rotation: 6 rounds. Each round, one exam is held out and the other 5 build the target mix. (Q1)\n41: T2) Two decks with the same total number of copies: one unweighted (2 copies per card) and one weighted by the target mix. With headline: Δ = E(weighted) − E(baseline) on the held-out exam, in percentage points. (H1)\n42: T2.b)Placebo: 100 random-mix decks with fixed seeds. (control on T2)\n43: T3)Hand labels: 200 items, picked at random with a fixed seed, labelled by me before seeing any model label. 120 exam items + 80 cards. Plus 30 items (dev_items.csv) to draft the codebook and 20 others (check_items.csv) to test it before freezing v1, so I don't tune the codebook on the items I'll use to test it. (Q2)\n44: > what result would confirm or refute the hypothesis.\n45: T1) -> Refuted if mean held-out Δ ≤ 0 or Δ > 0 in fewer than 4 of 6 rounds.\n46: T2) -> The unweighted dec obtains the same results or even superior ones to the weighted one.  \n47: T2.b) -> Refuted if the weighted deck beats fewer than 95 of the 100 random decks.\n48: T3) -> Refuted if kappa < 0.4 against my hand labels.\n49: \n50: Note on Memory rule: p = 1 − (1 − r)^m, r = 0.6 basic / 0.3 advanced; sensitivity at 0.8/0.5 and 0.4/0.2.\n51: \n52: ## Decision rule\n53: R1(T1 + T2) Supported if the mean held-out Δ > 0 pp and Δ > 0 in at least 4 of 6 rounds\n54: R2.b(T2.b) The weighted deck's mean Δ is above the 95th percentile of the 100 random decks, meaning it beats ≥ 95 of 100\n55: R2(T2) Δ has the same sign in at least 2 of the 3 memory settings (0.6/0.3, 0.8/0.5, 0.4/0.2)\n56: R3(T3) Pass: Cohen's kappa ≥ 0.6 and F1 ≥ 0.7, for type and difficulty separately. Partial: kappa 0.4–0.6, or kappa ≥ 0.6 with F1 < 0.7 (this second case added 12/01/2026 after the 07 run, to close a gap in the rule; it changes no verdict, because F1 ≥ 0.7 for both fields); in either case model labels are used but Δ is also recomputed with my labels. Fail: kappa < 0.4, so my own labels replace the model's for exam items\n57: R3 details (fixed 12/01/2026, before script 07 runs): computed on the 200 hand-labelled items (120 exam items + 80 cards), with exam items and cards also reported on their own; F1 = macro-F1 over the classes that appear in either my labels or the model's; 95% bootstrap interval for kappa (1,000 resamples, seed 47); needs_figure reported (agreement and kappa) but not part of R3, because so few items are yes that kappa is unstable; the 20 check items reported as a separate set; the 30 dev items left out (their labels are printed in the codebook).\n58: \n59: ## Pipeline\n60: \n61: | Step | Script / agent | Purpose | Outputs |\n62: |---|---|---|---|\n63: | 01 | `src/01_convert.py` (done) | PDF → Markdown, red answers tagged | `data/derived/`, `results/conversion_summary.csv` |\n64: | 02 | `src/02_split_items.py` | Cut each exam into part-level items, with points, question text and answer text (handles side-by-side items and answers on the next page) | `data/derived/items.csv` (303 rows expected) |\n65: | 02c | `src/02c_sample_check.py` | Draw 20 items (seed 44) from the 153 in neither sample — the codebook check set: I label these 20 blind with codebook v0, the model labels the same 20, we compare the disagreements, fix the codebook and freeze v1. | `data/derived/check_items.csv` |\n66: | A | Card writer (agent) | Cards from one lecture at a time, each with its slide number | `data/derived/cards/LNN.csv` (one file per lecture) |\n67: | 03a | `src/03a_merge_cards.py` | Concatenate the per-lecture card files into one table, tag pass and rule version, run hard checks and count wording warnings | `data/derived/cards.csv`, `results/card_validation.csv` |\n68: | 03b | `src/03b_sample_cards.py` | Draw 80 cards (seed 45) at random from the 779 in `cards.csv` — the card half of the 200-item hand-label set in T3 | `data/derived/hand_labels_cards.csv` |\n69: | 03c | `src/03c_make_batches.py` | Concatenate the 779 cards and 303 exam items into one table (`id`, `kind`, `question`, `answer`), sort by id, shuffle with seed 46 so every batch mixes both kinds, cut into batches of 20 | `data/derived/label_batches/batch_NNN.csv` (55 files, 1082 rows) |\n70: | 03d | `src/03d_make_label_tests.py` | Build the inputs for the labeller tests L1-L3: two byte copies of `batch_001.csv`, the same batch reversed, the 30 dev items in batch format with ids `t2_01`…`t2_30`, and their labels from `codebook.md` section 4 as the key | `data/derived/label_tests/` (5 files) |\n71: | 03e | `src/03e_compare_label_tests.py` | Compare the L1, L2 and L3 label outputs by id, count agreements per field, and check them against the pass bars in \"Labeller tests\" | `results/label_tests.md` |\n72: | B | Labeller (agent + label-items skill v2.1, called with /label from a runner session) | Type, the step count, difficulty and needs_figure for every card and exam item, one batch at a time, with the words that justify the label; `difficulty` is advanced exactly when `steps` >= 3 | `data/derived/labels/batch_NNN.csv` (one file per batch, columns `id,type,difficulty,steps,needs_figure,evidence`) |\n73: | 03 | `src/03_validate.py` | Hard checks (55 files, header, 6 fields per raw row, same ids and order as the input, allowed values, difficulty matches steps, 1082 rows = 779 cards + 303 items); soft checks on evidence (at most 2 spans, 25 words, word for word); merge | `results/validation_report.csv`, `data/derived/labels.csv` (with `batch` and `evidence_ok`) |\n74: | 03g | `src/03g_shortlist.py` | For each exam item, rank all 779 cards by TF-IDF cosine similarity between the item (question + answer) and the card (front + back); keep the top 15; cut the 303 items into examiner batches of 10 | `data/derived/shortlist.csv`, `data/derived/exam_batches/ebatch_NNN.csv` |\n75: | 03h | `src/03h_sample_coverage.py` | Draw 30 exam items (seed 48) for my blind coverage judgements, with their 15 shortlisted cards | `data/derived/hand_coverage_items.csv`, `data/derived/hand_coverage_cards.csv` |\n76: | C | Examiner (agent + judge-coverage skill, called with /examine from a runner session) | For each exam item, from its 15 shortlisted cards: coverage (full / partial / none), up to 3 card ids, evidence quoted from the cards | `data/derived/coverage/ebatch_NNN.csv` (one file per batch) |\n77: | 03i | `src/03i_validate_coverage.py` | Check the examiner files (all 303 items, allowed levels, card ids inside the item's shortlist, evidence word for word from the cards) and merge | `results/coverage_validation.csv`, `data/derived/coverage.csv` |\n78: | 04 | `src/04_target_mix.py` | Type × difficulty mix from the 5 building exams, per round | `results/target_mix.csv` |\n79: | 05 | `src/05_decks.py` | Unweighted deck, weighted deck, 100 random-mix decks (fixed seeds) | `results/decks/` |\n80: | 06 | `src/06_score.py` | Expected score on the held-out exam, Δ, placebo percentile, 3 memory settings | `results/scores.csv` |\n81: | 07 | `src/07_agreement.py` | Kappa, F1 and the R3 verdict, model labels vs my hand labels | `results/agreement.csv`, `results/agreement_details.md` |\n82: | 08 | `src/08_recompute.py` | Headline Δ recomputed without the agent's code | `results/headline_check.csv` |\n83: \n84: Note (row A): the card writer writes one file per lecture, `data/derived/cards/LNN.csv`; a later script concatenates them into `data/derived/cards.csv`.\n85: \n86: Note (row B): the labeller writes one file per batch, `data/derived/labels/batch_NNN.csv`; script 03 checks them and merges them into `data/derived/labels.csv`.\n87: \n88: Note (row B, added 12/01/2026): `steps` is a check column, not a codebook label; it is the one column beyond the codebook's five (§6), added so every `difficulty` label can be recomputed.\n89: \n90: Note (row B, added 12/01/2026): every labeller run is one batch, started by typing `/label <batch path>` in a session whose agent is `runner` (no tools), so no other agent can start, change or repeat a run. Script 03 repairs a row with an unquoted comma in `evidence` at read time (the extra fields are joined back with \",\"); the label files are never edited.\n91: \n92: Labeller tests (before row B; pass bars fixed 12/01/2026, before any test run). Inputs in `data/derived/label_tests/`, outputs in `data/derived/labels_test/`, comparison in `results/label_tests.md`.\n93: - L1 Same input twice: batch_001 labelled in two fresh sessions. Pass: at least 19 of 20 rows agree, for each of type, difficulty, needs_figure.\n94: - L2 Codebook items: the 30 dev items with their ids replaced (t2_01…t2_30), so the labeller can't look them up in codebook section 4. Pass: at least 27 of 30 match section 4, for each field. This is a floor, not the accuracy measure (that is T3).\n95: - L3 Reversed order: batch_001 with rows reversed. Pass: at least 19 of 20 rows agree with L1 run 1, for each field.\n96: - L4 Triggers: 3 requests that should load the label-items skill and 2 that shouldn't, each in a fresh Plan-mode session. Pass: 3 of 3 load it, 0 of 2 load it.\n97: - If any test fails: stop, log it in mistakes.md, change the skill (not the codebook, which is frozen), save it as a new version, and rerun all four tests.\n98: \n99: Examiner (row C; fixed 12/01/2026, before any examiner run).\n100: - Coverage rules live in `coverage.md` (full / partial / none, with examples), written before my hand judgements.\n101: - The examiner only sees the 15 shortlisted cards of each item. If the right card is not in the shortlist, the item counts as not covered; this limit is reported.\n102: - Examiner tests (pass bars fixed before any run): E1 same batch twice, at least 9 of 10 items with the same coverage level; E2 the same batch in reversed order, at least 9 of 10 the same as E1 run 1; E3 triggers, 3 of 3 requests that should load the judge-coverage skill do, 0 of 2 that should not. If one fails: log it, change the skill, rerun all three.\n103: - R4 (verification check 8): coverage agreement with my 30 blind judgements. Pass: at least 21 of 30 items with the same level and kappa >= 0.5. Otherwise coverage is still used, but Δ is also recomputed with \"partial\" counted as \"none\".\n104: \n105: Design principle: course-specific settings live in one config file; the full pipeline runs from one command.\n106: \n107: ## Interpretation Plan\n108: \n109: - R1 and R2.b both met → the exam mix helps, inside this memory model. Report Δ with its spread over the 6 rounds.\n110: - R1 met but R2.b not → the weighted deck is better, but no better than a random reshuffle. The gain comes from moving copies around, not from the exam mix.\n111: - Mean Δ ≈ 0 or < 0 → weighting does not help here. Check whether the exam mix changes a lot between years (data report: newer exams are split into smaller parts).\n112: - R2 fails → the answer depends on how fast students are assumed to learn; report it as such.\n113: - R3 pass → the labelling step can be automated. Partial → usable, but the headline is also shown with my labels. Fail → the agent cannot replace a human for this step.\n114: - In every case: this is a simulated expected score, not real students. No claim about how people actually learn.\n115: \n116: ## Scope choices (fixed before the first run)\n117: \n118: - Unit = part-level exam item (303). Question headers and the Honor Code are not items.\n119: - Items that need a figure or table: kept; results reported with and without them.\n120: - Exam topics not in the Fall 2025 slides (k-medians, bagging, the climate guest lecture): no deck can cover them; reported separately as a ceiling.\n121: - Raw files are never renamed or edited.\n122: - Card budget: the card writer chooses the number of cards per lecture (between 5 and 30) and logs its reason; the numbers from run 1 are frozen for all later runs.\n123: - Two modes: rotation (build from 5 exams, test on the 6th) is only for measuring; the final deck for actual use is built from all 6 exams.\n124: - Optional, if time allows: agent learners (closed book, citing card IDs) as a usability check; and one sealed, unseen exam (e.g. Spring 2026 final), used once at the end after all choices are frozen.\n125: \n126: - Change (11/30/2026, after card writing, before any labels or scores): lectures where the 30-card cap left more than 20 substantive slides without a card get a second pass on those slides only (up to 30 extra cards). This applies to L25 (PCA, 134 slides, 27 slides uncarded). Reason: equal caps underrepresent very long lectures."
+       }
+      ],
+      "metadata": {
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": 1796148603521,
+      "ran": 1796148603951,
+      "completed": 1796148603970
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call_c9bcb8d3cc4e45ba8b7df84d",
+     "name": "read",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "path": "C:\\Users\\ogguo\\my-analysis\\data\\README.md"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Read file C:\\Users\\ogguo\\my-analysis\\data\\README.md, lines 1-61\n1: # Data\n2: \n3: ## Source\n4: \n5: - UC Berkeley Data 100 (Fall 2025). Slides from https://ds100.org/fa25/, past exams from https://ds100.org/fa25/resources/. Downloaded by hand on 11/16/2026.\n6: - Files kept exactly as downloaded, with their original names, in `data/raw/data100/`. Never edited or renamed.\n7: \n8: ## Raw files (`data/raw/data100/`)\n9: \n10: - `slides/`: 25 lecture PDFs, Fall 2025 (Lec 01 to Lec 25).\n11: - `exams/`: 6 finals with their solutions (Sp23, Fa23, Sp24, Fa24, Sp25, Fa25), 12 PDFs.\n12: - `sources_hashes.csv`: SHA-256 fingerprint of each of the 37 PDFs. Made with PowerShell `Get-FileHash`. In this file the en dash in the names of Lec 07 and Lec 08 shows as \"?\" (PowerShell encoding); the hashes themselves are correct.\n13: \n14: ## Derived files (`data/derived/`)\n15: \n16: - `slides/*.md`, `exams/*.md`: one Markdown file per PDF, made by `src/01_convert.py`. Markers: `## slide N` / `## page N` = PDF page N; `[ANSWER] ... [/ANSWER]` = text printed in red in the solution keys (the correct option or value).\n17: - `items.csv`: 303 part-level exam items, made by `src/02_split_items.py`. One row per part label with a point tag, e.g. `(b) [2 Pts]`.\n18: - `dev_items.csv`: 30 items (seed 42) used to draft the codebook.\n19: - `hand_labels_exam.csv`: 120 other items (seed 43) for my hand labels.\n20: - `check_items.csv`: 20 items (seed 44), made by `src/02c_sample_check.py`, drawn from the 153 items in neither of the two samples above. Codebook check set: I label these 20 blind with codebook v0, the model labels the same 20, we compare the disagreements, fix the codebook and freeze v1.\n21: - `hand_labels_cards.csv`: 80 cards (seed 45), made by `src/03b_sample_cards.py`, drawn flat from all 779 in `cards.csv` (no per-lecture quota, so L07 gets 0). The card half of the 200-item hand-label set: I fill in `type`, `difficulty` and `needs_figure` blind with codebook v1, the model labels the same 80, and `src/07_agreement.py` compares the two.\n22: - `label_batches/batch_001.csv` … `batch_055.csv`: the 779 cards and 303 exam items as one table with columns `id`, `kind` (card / exam_item), `question`, `answer` (card: front → question, back → answer; item: `question_text` → question, `answer_text` → answer), made by `src/03c_make_batches.py`. Sorted by id, then shuffled with seed 46 and cut into 55 batches of 20 rows (last has 2), so each batch mixes cards and exam items. The 4 fa24 items with no answer text are kept with an empty answer.\n23: - `label_tests/`: the inputs for the labeller tests L1-L3, made by `src/03d_make_label_tests.py`. `t1_run1.csv` and `t1_run2.csv` are byte copies of `batch_001.csv` (the same input for two runs), `t3_reversed.csv` is the same 20 rows in reverse order, `t2_dev.csv` is the 30 `dev_items.csv` rows in batch format with `kind=exam_item` and ids `t2_01`…`t2_30`, and `t2_key.csv` (`id`, `item_id`, `type`, `difficulty`, `needs_figure`) holds their labels from `codebook.md` section 4. The labeller may not read `t2_key.csv`.\n24: - `labels_test/`: one labeller output per test input, same file name, columns `id`, `type`, `difficulty`, `needs_figure`, `evidence`. Compared by `src/03e_compare_label_tests.py` into `results/label_tests.md`.\n25: \n26: ## Format of the exams\n27: \n28: - Points are written as `[n Pts]` next to each part; they add up to each exam's stated total.\n29: - Multiple-choice and True/False answers are marked in red in the solutions; open answers follow \"Solution:\".\n30: \n31: ## Known problems\n32: \n33: - Tables, plots, screenshots and code output are images: lost as text.\n34: - Math is partly garbled (subscripts on the next line, `(cid:N)` codes for symbols such as Σ and √).\n35: - Side-by-side sub-questions are merged on one line (8 fa24 items share an answer block).\n36: - 4 fa24 items have no answer text (combined solution box).\n37: - Slides are from Fall 2025, exams from 2023 to 2025: some exam topics are not in the slides (k-medians, bagging, a climate guest lecture).\n38: \n39: ## Ontology (what the agents work with)\n40: \n41: Questions the agents must answer: which cards does each lecture give; what type and difficulty is each card and exam item; which cards cover each exam item.\n42: \n43: Things\n44: - Lecture: one slide deck (25).\n45: - Slide: one page of a lecture.\n46: - Exam: one final (6), with question paper and solution key.\n47: - Item: one scored part of an exam question (303).\n48: - Card: one flashcard (front = question, back = answer), written from one lecture.\n49: - Label: type (recall / compute / code / other-unclear), difficulty (basic / advanced), needs_figure (yes / no), as defined in `codebook.md`.\n50: \n51: Links\n52: - Each item belongs to one exam and one question, and has points.\n53: - Each card comes from one lecture and cites at least one slide number.\n54: - Each item and each card has one label.\n55: - Coverage links an exam item to cards: full, partial or none.\n56: \n57: Rules\n58: - Raw files are never changed.\n59: - Points of an exam's items add up to its stated total (minus the Honor Code point).\n60: - Labels come only from `codebook.md`; anything else is an error.\n61: - Every number in a write-up comes from a file in `results/`."
+       }
+      ],
+      "metadata": {
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": 1796148603731,
+      "ran": 1796148603953,
+      "completed": 1796148603975
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "81449790f8696728bc21ad99c1264acfcfa5b3c4",
+    "end": "81449790f8696728bc21ad99c1264acfcfa5b3c4",
+    "files": []
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 5098,
+    "output": 139,
+    "reasoning": 0,
+    "cache": {
+     "read": 2816,
+     "write": 0
+    }
+   },
+   "id": "msg_232cca2dd001OPrJoXGchYBrGt",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796148604133,
+    "firstToken": 1796148606615,
+    "streamed": 1796148607855,
+    "completed": 1796148608023
+   },
+   "agent": "plan",
+   "model": {
+    "id": "deepseek-v4.1-flash",
+    "providerID": "opencode-go",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "Now read headers of items.csv and cards.csv. Let me use shell or read first lines.\n\nAlso check existing src/ scripts to match style (e.g., 03c_make_batches.py, 03b_sample_cards.py).\n\nLet me read headers and a couple of existing scripts.",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796148606617,
+      "completed": 1796148607848
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call_5e1c8f03319a4688a84e943b",
+     "name": "read",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "path": "C:\\Users\\ogguo\\my-analysis\\data\\derived\\items.csv",
+       "limit": 4
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Read file C:\\Users\\ogguo\\my-analysis\\data\\derived\\items.csv, lines 1-4\n1: item_id,exam,question,part,points,question_text,answer_text,answer_source,page,shared_block\n2: sp24_q1_a,sp24,1,a,2,\"1 #tbt [18 Pts] Angela loves celebrating Throwback Thursday, a weekly tradition of posting old pictures on social media. She records all of her previous social media posts in a DataFrame called pics. The first 5 rows of pics and its column descriptions are given below: • post_id: Unique number for each post, assigned in chronological order (type = numpy.int64). • date: The date the picture was posted. Assume only one picture can be posted per day (type = pandas.Timestamp). • likes: Number of likes the picture received so far (type = numpy.int64). • day_of_week: 1 for Monday, 2 for Tuesday, etc. (type = numpy.int64). pics.head() (a) For this part only: If 30% of the rows in pics have missing values in the date column, what is the BEST option for dealing with these missing entries? ⃝ A. Drop all rows with missing values. ⃝ B. Impute with the mode of the date column. ⃝ C. Interpolate values using information from the rest of the DataFrame. ⃝ D. Leave the DataFrame as is.\",⃝ C. Interpolate values using information from the rest of the DataFrame.,tag,3,no\n3: sp24_q1_b,sp24,1,b,1,\"1 #tbt [18 Pts] Angela loves celebrating Throwback Thursday, a weekly tradition of posting old pictures on social media. She records all of her previous social media posts in a DataFrame called pics. The first 5 rows of pics and its column descriptions are given below: • post_id: Unique number for each post, assigned in chronological order (type = numpy.int64). • date: The date the picture was posted. Assume only one picture can be posted per day (type = pandas.Timestamp). • likes: Number of likes the picture received so far (type = numpy.int64). • day_of_week: 1 for Monday, 2 for Tuesday, etc. (type = numpy.int64). pics.head() (b) In one sentence or less: What is the granularity of pics?\",Each row represents one post/picture.,solution,3,no\n4: sp24_q1_c,sp24,1,c,2,\"1 #tbt [18 Pts] Angela loves celebrating Throwback Thursday, a weekly tradition of posting old pictures on social media. She records all of her previous social media posts in a DataFrame called pics. The first 5 rows of pics and its column descriptions are given below: • post_id: Unique number for each post, assigned in chronological order (type = numpy.int64). • date: The date the picture was posted. Assume only one picture can be posted per day (type = pandas.Timestamp). • likes: Number of likes the picture received so far (type = numpy.int64). • day_of_week: 1 for Monday, 2 for Tuesday, etc. (type = numpy.int64). pics.head() (c) Angela generates the following KDE curves using a Gaussian kernel. Which KDE curve has the smallest bandwidth parameter? A. B. C. D. ⃝ A ⃝ C ⃝ B ⃝ D Angela has a second DataFrame called comments which contains all the comments left on her pictures and the users who wrote them. The first 5 rows can be seen below: comments.head()\",⃝ D,tag,4,no\n[Output truncated. Continue reading with offset: 5]"
+       }
+      ],
+      "metadata": {
+       "truncated": true
+      }
+     },
+     "time": {
+      "created": 1796148607231,
+      "ran": 1796148607851,
+      "completed": 1796148607877
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call_a5d239f50811409ab3a3df24",
+     "name": "read",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "path": "C:\\Users\\ogguo\\my-analysis\\data\\derived\\cards.csv",
+       "limit": 4
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Read file C:\\Users\\ogguo\\my-analysis\\data\\derived\\cards.csv, lines 1-4\n1: card_id,lecture,slides,front,back,pass,rule_version\n2: L01_C01,L01,12,What does slide 12 define a tax audit as?,The IRS suspects your taxes are incorrect. The slide notes audits are burdensome to both the IRS and taxpayers.,first,v2\n3: L01_C02,L01,13,What was the initial research question of the IRS audit case study?,What are audit rates of Black and non-Black taxpayers? The slide frames it as X% of Black taxpayers' returns audited versus Y% of non-Black taxpayers' returns.,first,v2\n4: L01_C03,L01,14,Why was obtaining the audit data itself a lesson in collaboration?,\"The data on who was audited came from the IRS, obtained through a partnership between researchers and the IRS. The slide notes such collaboration, whether across agencies or industry teams, is often messy.\",first,v2\n[Output truncated. Continue reading with offset: 5]"
+       }
+      ],
+      "metadata": {
+       "truncated": true
+      }
+     },
+     "time": {
+      "created": 1796148607540,
+      "ran": 1796148607854,
+      "completed": 1796148607876
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "81449790f8696728bc21ad99c1264acfcfa5b3c4",
+    "end": "81449790f8696728bc21ad99c1264acfcfa5b3c4",
+    "files": []
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 6731,
+    "output": 131,
+    "reasoning": 60,
+    "cache": {
+     "read": 7808,
+     "write": 0
+    }
+   },
+   "id": "msg_232ccace1001S6Eu1Id9VceVJQ",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796148608038,
+    "firstToken": 1796148609130,
+    "streamed": 1796148610878,
+    "completed": 1796148610999
+   },
+   "agent": "plan",
+   "model": {
+    "id": "deepseek-v4.1-flash",
+    "providerID": "opencode-go",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "Now let me look at existing scripts for style and conventions (03b_sample_cards.py, 03c_make_batches.py, 02c_sample_check.py). And check what directories exist (data/derived/exam_batches, shortlist.csv perhaps already exist).\n\nNote: items.csv header has `question` and `question_text`; cards.csv has `front`, `back`. Item text = question_text + answer_text.\n\nLet me check the existing scripts and if outputs already exist.",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796148609130,
+      "completed": 1796148610869
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call_b749e82f9ef540c29757a0e0",
+     "name": "read",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "path": "C:\\Users\\ogguo\\my-analysis\\src\\03c_make_batches.py"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Read file C:\\Users\\ogguo\\my-analysis\\src\\03c_make_batches.py, lines 1-234\n1: #!/usr/bin/env python\n2: \"\"\"Build the labelling batches from cards.csv and items.csv.\n3: \n4: Run from the repository root with:\n5: \n6:     uv run python src/03c_make_batches.py\n7: \n8: Reads\n9: -----\n10: data/derived/cards.csv\n11:     Columns card_id, lecture, slides, front, back, pass, rule_version.\n12:     question = front, answer = back.\n13: data/derived/items.csv\n14:     Columns item_id, exam, question, part, points, question_text, answer_text,\n15:     answer_source, page, shared_block.\n16:     question = question_text, answer = answer_text.\n17: \n18: Writes\n19: ------\n20: data/derived/label_batches/batch_001.csv ... batch_055.csv\n21:     One table with columns id, kind, question, answer; kind is \"card\" or\n22:     \"exam_item\".  20 rows per batch, last batch short.\n23: \n24: The two inputs are concatenated (no rows dropped), sorted by id, then shuffled\n25: with random.Random(46) so every batch mixes cards and exam items.  The seed is\n26: fixed, so the batches are reproducible.\n27: \n28: This script never reads any file whose name contains \"hand_labels\", \"check_\"\n29: or \"_me\": it opens the two input paths above and its own output files, and\n30: every open goes through _assert_allowed().  There is no directory scan of\n31: data/derived/.\n32: \n33: Hard checks run before anything is written; a failure prints and exits 1.\n34: \"\"\"\n35: \n36: from __future__ import annotations\n37: \n38: import csv\n39: import random\n40: import re\n41: import sys\n42: from collections import Counter\n43: from pathlib import Path\n44: \n45: ROOT = Path(__file__).resolve().parents[1]\n46: CARDS_CSV = ROOT / \"data\" / \"derived\" / \"cards.csv\"\n47: ITEMS_CSV = ROOT / \"data\" / \"derived\" / \"items.csv\"\n48: BATCH_DIR = ROOT / \"data\" / \"derived\" / \"label_batches\"\n49: \n50: SHUFFLE_SEED = 46\n51: BATCH_SIZE = 20\n52: EXPECTED_CARDS = 779\n53: EXPECTED_ITEMS = 303\n54: \n55: FIELDS = [\"id\", \"kind\", \"question\", \"answer\"]\n56: FORBIDDEN_NAME_PARTS = (\"hand_labels\", \"check_\", \"_me\")\n57: STALE_BATCH = re.compile(r\"batch_\\d{3}\\.csv\")\n58: \n59: \n60: def display_path(path: Path) -> str:\n61:     \"\"\"Show a repo-relative path when possible, else the absolute path.\"\"\"\n62:     try:\n63:         return path.relative_to(ROOT).as_posix()\n64:     except ValueError:\n65:         return str(path)\n66: \n67: \n68: def _assert_allowed(path: Path) -> None:\n69:     \"\"\"Refuse to touch any file whose name is on the never-read list.\"\"\"\n70:     name = path.name.lower()\n71:     for part in FORBIDDEN_NAME_PARTS:\n72:         if part in name:\n73:             raise RuntimeError(\n74:                 f\"refusing to open {path.name!r}: name contains {part!r}\"\n75:             )\n76: \n77: \n78: def read_rows(path: Path, id_field: str, q_field: str, a_field: str) -> list[dict]:\n79:     \"\"\"Read one input table and return id/kind-ready rows.\"\"\"\n80:     _assert_allowed(path)\n81:     if not path.is_file():\n82:         raise RuntimeError(f\"missing input: {display_path(path)}\")\n83:     with path.open(\"r\", encoding=\"utf-8-sig\", newline=\"\") as handle:\n84:         reader = csv.DictReader(handle)\n85:         rows = list(reader)\n86:         fields = set(reader.fieldnames or [])\n87:     missing = {id_field, q_field, a_field} - fields\n88:     if missing:\n89:         raise RuntimeError(\n90:             f\"{path.name}: missing column(s): {', '.join(sorted(missing))}\"\n91:         )\n92:     return rows\n93: \n94: \n95: def write_csv(path: Path, rows: list[dict]) -> None:\n96:     \"\"\"Write a batch CSV with a UTF-8 BOM and Unix newlines.\"\"\"\n97:     _assert_allowed(path)\n98:     with path.open(\"w\", encoding=\"utf-8-sig\", newline=\"\") as handle:\n99:         writer = csv.DictWriter(\n100:             handle, fieldnames=FIELDS, lineterminator=\"\\n\"\n101:         )\n102:         writer.writeheader()\n103:         writer.writerows(rows)\n104: \n105: \n106: def main() -> int:\n107:     sys.stdout.reconfigure(encoding=\"utf-8\", errors=\"replace\")\n108: \n109:     problems: list[str] = []\n110: \n111:     try:\n112:         card_rows = read_rows(CARDS_CSV, \"card_id\", \"front\", \"back\")\n113:     except (OSError, RuntimeError) as exc:\n114:         print(f\"ERROR: {exc}\", file=sys.stderr)\n115:         return 1\n116:     try:\n117:         item_rows = read_rows(ITEMS_CSV, \"item_id\", \"question_text\", \"answer_text\")\n118:     except (OSError, RuntimeError) as exc:\n119:         print(f\"ERROR: {exc}\", file=sys.stderr)\n120:         return 1\n121: \n122:     if len(card_rows) != EXPECTED_CARDS:\n123:         problems.append(\n124:             f\"cards.csv: {len(card_rows)} rows, expected {EXPECTED_CARDS}\"\n125:         )\n126:     if len(item_rows) != EXPECTED_ITEMS:\n127:         problems.append(\n128:             f\"items.csv: {len(item_rows)} rows, expected {EXPECTED_ITEMS}\"\n129:         )\n130: \n131:     table: list[dict[str, str]] = []\n132:     empty_answers: list[str] = []\n133:     for kind, rows, id_field, q_field, a_field in (\n134:         (\"card\", card_rows, \"card_id\", \"front\", \"back\"),\n135:         (\"exam_item\", item_rows, \"item_id\", \"question_text\", \"answer_text\"),\n136:     ):\n137:         for row in rows:\n138:             row_id = (row.get(id_field) or \"\").strip()\n139:             question = row.get(q_field) or \"\"\n140:             answer = row.get(a_field) or \"\"\n141:             if not row_id:\n142:                 problems.append(f\"{kind}: a row has an empty {id_field}\")\n143:                 continue\n144:             if not question.strip():\n145:                 problems.append(f\"{kind} {row_id}: empty question\")\n146:             if not answer.strip():\n147:                 empty_answers.append(row_id)\n148:             table.append(\n149:                 {\n150:                     \"id\": row_id,\n151:                     \"kind\": kind,\n152:                     \"question\": question,\n153:                     \"answer\": answer,\n154:                 }\n155:             )\n156: \n157:     ids = [row[\"id\"] for row in table]\n158:     duplicates = [row_id for row_id, n in Counter(ids).items() if n > 1]\n159:     if duplicates:\n160:         problems.append(\n161:             f\"duplicate id(s) across both inputs: {', '.join(sorted(duplicates)[:5])}\"\n162:         )\n163: \n164:     expected_total = EXPECTED_CARDS + EXPECTED_ITEMS\n165:     if len(table) != expected_total:\n166:         problems.append(f\"table has {len(table)} rows, expected {expected_total}\")\n167: \n168:     # Sort by id, then shuffle so the batches mix the two kinds.\n169:     table.sort(key=lambda row: row[\"id\"])\n170:     random.Random(SHUFFLE_SEED).shuffle(table)\n171: \n172:     batches = [\n173:         table[start : start + BATCH_SIZE]\n174:         for start in range(0, len(table), BATCH_SIZE)\n175:     ]\n176:     expected_batches = -(-expected_total // BATCH_SIZE)\n177:     if len(batches) != expected_batches:\n178:         problems.append(\n179:             f\"{len(batches)} batches, expected {expected_batches}\"\n180:         )\n181:     if any(len(batch) > BATCH_SIZE for batch in batches):\n182:         problems.append(f\"a batch has more than {BATCH_SIZE} rows\")\n183:     if sorted(row[\"id\"] for batch in batches for row in batch) != sorted(ids):\n184:         problems.append(\"batches do not hold exactly the input rows\")\n185: \n186:     kind_counts = Counter(row[\"kind\"] for row in table)\n187:     mixed_batches = sum(\n188:         1 for batch in batches if len({row[\"kind\"] for row in batch}) == 2\n189:     )\n190: \n191:     print(\"Label batches\")\n192:     print(f\"  cards.csv:   {len(card_rows):>4} rows -> {kind_counts['card']:>4} cards\")\n193:     print(f\"  items.csv:   {len(item_rows):>4} rows -> {kind_counts['exam_item']:>4} exam items\")\n194:     print(f\"  dropped:     {len(card_rows) + len(item_rows) - len(table):>4} rows \"\n195:           \"(concatenation only)\")\n196:     print(f\"  table:       {len(table):>4} rows, sorted by id then shuffled \"\n197:           f\"(seed {SHUFFLE_SEED})\")\n198:     print(f\"  batches:     {len(batches):>4} files of {BATCH_SIZE} \"\n199:           f\"(last has {len(batches[-1]) if batches else 0})\")\n200:     print(f\"  mixed:       {mixed_batches:>4} batches contain both kinds\")\n201:     print(f\"  empty answers: {len(empty_answers)} \"\n202:           f\"({', '.join(empty_answers) if empty_answers else 'none'}), kept\")\n203:     print()\n204: \n205:     if problems:\n206:         print(f\"ERROR: {len(problems)} problem(s); no file written\", file=sys.stderr)\n207:         for problem in problems:\n208:             print(f\"  - {problem}\", file=sys.stderr)\n209:         return 1\n210: \n211:     BATCH_DIR.mkdir(parents=True, exist_ok=True)\n212:     stale = sorted(\n213:         path for path in BATCH_DIR.glob(\"batch_*.csv\")\n214:         if STALE_BATCH.fullmatch(path.name)\n215:     )\n216:     for path in stale:\n217:         _assert_allowed(path)\n218:         path.unlink()\n219:     if stale:\n220:         print(f\"Removed {len(stale)} stale batch file(s) from \"\n221:               f\"{display_path(BATCH_DIR)}\")\n222: \n223:     for number, batch in enumerate(batches, start=1):\n224:         write_csv(BATCH_DIR / f\"batch_{number:03d}.csv\", batch)\n225: \n226:     print(\n227:         f\"Wrote {len(batches)} files to {display_path(BATCH_DIR)}/ \"\n228:         f\"({len(table)} rows total)\"\n229:     )\n230:     return 0\n231: \n232: \n233: if __name__ == \"__main__\":\n234:     raise SystemExit(main())"
+       }
+      ],
+      "metadata": {
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": 1796148610093,
+      "ran": 1796148610871,
+      "completed": 1796148610885
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call_76c55650900943008c44b132",
+     "name": "read",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "path": "C:\\Users\\ogguo\\my-analysis\\src\\02c_sample_check.py"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Read file C:\\Users\\ogguo\\my-analysis\\src\\02c_sample_check.py, lines 1-192\n1: #!/usr/bin/env python\n2: \"\"\"Draw the 20-item codebook check set from the items used by neither sample.\n3: \n4: Run from the repository root with:\n5: \n6:     uv run python src/02c_sample_check.py\n7: \n8: Reads\n9: -----\n10: data/derived/items.csv\n11: data/derived/dev_items.csv\n12: data/derived/hand_labels_exam.csv\n13: \n14: Writes\n15: ------\n16: data/derived/check_items.csv   20 items, seed 44\n17: \n18: Purpose: codebook check set.  I label these 20 blind with codebook v0, the\n19: model labels the same 20, we compare the disagreements, fix the codebook and\n20: freeze v1.\n21: \n22: The pool is the 153 items in items.csv that are in neither dev_items.csv\n23: (30 items, seed 42) nor hand_labels_exam.csv (120 items, seed 43).  Sampling\n24: uses random.Random(44).sample on the sorted item_id list, so it is\n25: reproducible across runs and Python versions.  Output rows keep items.csv\n26: order; the last three columns (type, difficulty, needs_figure) are empty\n27: strings for the hand labels.\n28: \"\"\"\n29: \n30: from __future__ import annotations\n31: \n32: import csv\n33: import random\n34: import sys\n35: from collections import Counter\n36: from pathlib import Path\n37: \n38: ROOT = Path(__file__).resolve().parents[1]\n39: ITEMS_CSV = ROOT / \"data\" / \"derived\" / \"items.csv\"\n40: DEV_CSV = ROOT / \"data\" / \"derived\" / \"dev_items.csv\"\n41: HAND_CSV = ROOT / \"data\" / \"derived\" / \"hand_labels_exam.csv\"\n42: CHECK_CSV = ROOT / \"data\" / \"derived\" / \"check_items.csv\"\n43: \n44: CHECK_SEED = 44\n45: CHECK_SIZE = 20\n46: EXPECTED_TOTAL = 303\n47: EXPECTED_DEV = 30\n48: EXPECTED_HAND = 120\n49: EXPECTED_REMAINING = 153\n50: \n51: CHECK_FIELDS = [\n52:     \"item_id\",\n53:     \"points\",\n54:     \"question_text\",\n55:     \"answer_text\",\n56:     \"type\",\n57:     \"difficulty\",\n58:     \"needs_figure\",\n59: ]\n60: \n61: \n62: def read_items() -> tuple[list[dict], list[str]]:\n63:     \"\"\"Read items.csv and return its rows and field names.\"\"\"\n64:     if not ITEMS_CSV.is_file():\n65:         raise RuntimeError(f\"missing input: {ITEMS_CSV}\")\n66:     with ITEMS_CSV.open(\"r\", encoding=\"utf-8-sig\", newline=\"\") as handle:\n67:         reader = csv.DictReader(handle)\n68:         rows = list(reader)\n69:         fields = list(reader.fieldnames or [])\n70:     if len(rows) != EXPECTED_TOTAL:\n71:         raise RuntimeError(\n72:             f\"{ITEMS_CSV.name}: {len(rows)} rows, expected {EXPECTED_TOTAL}\"\n73:         )\n74:     ids = [row[\"item_id\"] for row in rows]\n75:     if len(set(ids)) != len(ids):\n76:         raise RuntimeError(f\"{ITEMS_CSV.name}: duplicate item_id values\")\n77:     return rows, fields\n78: \n79: \n80: def read_id_set(path: Path) -> set[str]:\n81:     \"\"\"Return the item_id values of a derived CSV.\"\"\"\n82:     if not path.is_file():\n83:         raise RuntimeError(f\"missing input: {path}\")\n84:     with path.open(\"r\", encoding=\"utf-8-sig\", newline=\"\") as handle:\n85:         return {row[\"item_id\"] for row in csv.DictReader(handle)}\n86: \n87: \n88: def write_csv(path: Path, fields: list[str], rows: list[dict]) -> None:\n89:     \"\"\"Write a CSV with a UTF-8 BOM and Unix newlines.\"\"\"\n90:     with path.open(\"w\", encoding=\"utf-8-sig\", newline=\"\") as handle:\n91:         writer = csv.DictWriter(\n92:             handle, fieldnames=fields, lineterminator=\"\\n\"\n93:         )\n94:         writer.writeheader()\n95:         writer.writerows(rows)\n96: \n97: \n98: def main() -> int:\n99:     sys.stdout.reconfigure(encoding=\"utf-8\", errors=\"replace\")\n100: \n101:     rows, _fields = read_items()\n102:     item_ids = {row[\"item_id\"] for row in rows}\n103:     dev_ids = read_id_set(DEV_CSV)\n104:     hand_ids = read_id_set(HAND_CSV)\n105: \n106:     # Input integrity: the two earlier samples are disjoint and drawn from\n107:     # items.csv.  Both are asserted before any filtering.\n108:     assert len(dev_ids) == EXPECTED_DEV, f\"dev_ids: {len(dev_ids)}\"\n109:     assert len(hand_ids) == EXPECTED_HAND, f\"hand_ids: {len(hand_ids)}\"\n110:     assert dev_ids.isdisjoint(hand_ids), \"dev_items and hand_labels overlap\"\n111:     assert dev_ids <= item_ids, \"dev_items has ids not in items.csv\"\n112:     assert hand_ids <= item_ids, \"hand_labels has ids not in items.csv\"\n113: \n114:     excluded = dev_ids | hand_ids\n115:     remaining = [row for row in rows if row[\"item_id\"] not in excluded]\n116: \n117:     print(\"Codebook check sample\")\n118:     print(f\"  items.csv:              {len(rows):>3} rows\")\n119:     print(f\"  dev_items.csv:          {len(dev_ids):>3} rows (seed 42)\")\n120:     print(f\"  hand_labels_exam.csv:   {len(hand_ids):>3} rows (seed 43)\")\n121:     print(f\"  dropped, in dev:        {len(dev_ids):>3} rows\")\n122:     print(f\"  dropped, in hand:       {len(hand_ids):>3} rows\")\n123:     print(\n124:         f\"  remaining:              {len(remaining):>3} rows \"\n125:         f\"(expected {EXPECTED_REMAINING})\"\n126:     )\n127:     print()\n128: \n129:     assert len(remaining) == EXPECTED_REMAINING, (\n130:         f\"remaining pool: {len(remaining)} rows, expected {EXPECTED_REMAINING}\"\n131:     )\n132: \n133:     check_ids = set(\n134:         random.Random(CHECK_SEED).sample(\n135:             sorted(row[\"item_id\"] for row in remaining), CHECK_SIZE\n136:         )\n137:     )\n138:     check_rows = [row for row in remaining if row[\"item_id\"] in check_ids]\n139: \n140:     # The check file needs three empty columns.\n141:     out_rows = [\n142:         {\n143:             \"item_id\": row[\"item_id\"],\n144:             \"points\": row[\"points\"],\n145:             \"question_text\": row[\"question_text\"],\n146:             \"answer_text\": row[\"answer_text\"],\n147:             \"type\": \"\",\n148:             \"difficulty\": \"\",\n149:             \"needs_figure\": \"\",\n150:         }\n151:         for row in check_rows\n152:     ]\n153: \n154:     # Integrity checks before writing anything.\n155:     assert len(check_rows) == CHECK_SIZE, f\"check sample: {len(check_rows)} rows\"\n156:     assert len(check_ids) == CHECK_SIZE, \"duplicate item_id in check sample\"\n157:     assert check_ids.isdisjoint(dev_ids), \"check sample overlaps dev_items\"\n158:     assert check_ids.isdisjoint(hand_ids), \"check sample overlaps hand_labels\"\n159: \n160:     remaining_counts = Counter(row[\"exam\"] for row in remaining)\n161:     check_counts = Counter(row[\"exam\"] for row in check_rows)\n162:     exam_order = list(dict.fromkeys(row[\"exam\"] for row in rows))\n163: \n164:     print(f\"{'exam':<6} {'pool':>5} {'check':>6}\")\n165:     print(\"-\" * 18)\n166:     for exam in exam_order:\n167:         print(\n168:             f\"{exam:<6} {remaining_counts[exam]:>5} {check_counts[exam]:>6}\"\n169:         )\n170:     print(\"-\" * 18)\n171:     print(\n172:         f\"{'total':<6} {len(remaining):>5} {len(check_rows):>6}\"\n173:     )\n174:     print()\n175: \n176:     check_points = sum(float(row[\"points\"]) for row in out_rows)\n177:     print(f\"  check points: {check_points:g}\")\n178:     print(f\"  check rows:   {len(out_rows)}\")\n179:     print()\n180: \n181:     for item_id in sorted(check_ids):\n182:         print(f\"  {item_id}\")\n183:     print()\n184: \n185:     write_csv(CHECK_CSV, CHECK_FIELDS, out_rows)\n186: \n187:     print(f\"Wrote {CHECK_CSV.relative_to(ROOT).as_posix()} ({len(out_rows)} rows)\")\n188:     return 0\n189: \n190: \n191: if __name__ == \"__main__\":\n192:     raise SystemExit(main())"
+       }
+      ],
+      "metadata": {
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": 1796148610358,
+      "ran": 1796148610873,
+      "completed": 1796148610886
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call_c81f922ffee34693afe60114",
+     "name": "read",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "path": "C:\\Users\\ogguo\\my-analysis\\src\\03b_sample_cards.py"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Read file C:\\Users\\ogguo\\my-analysis\\src\\03b_sample_cards.py, lines 1-166\n1: #!/usr/bin/env python\n2: \"\"\"Draw the 80-card hand-labelling sample from cards.csv.\n3: \n4: Run from the repository root with:\n5: \n6:     uv run python src/03b_sample_cards.py\n7: \n8: Reads\n9: -----\n10: data/derived/cards.csv\n11: \n12: Writes\n13: ------\n14: data/derived/hand_labels_cards.csv   80 cards, seed 45\n15: \n16: Purpose: the card half of the 200-item hand-label set (T3).  I label these 80\n17: blind with codebook v1, the model labels the same 80, and src/07_agreement.py\n18: compares the two.\n19: \n20: Sampling is a flat draw with random.Random(45).sample on the sorted card_id\n21: list, so it is reproducible across runs and Python versions and has no\n22: per-lecture quota (L07 gets 0 of the 80).  Output rows keep cards.csv order;\n23: the last three columns (type, difficulty, needs_figure) are empty strings for\n24: the hand labels.\n25: \"\"\"\n26: \n27: from __future__ import annotations\n28: \n29: import csv\n30: import random\n31: import sys\n32: from collections import Counter\n33: from pathlib import Path\n34: \n35: ROOT = Path(__file__).resolve().parents[1]\n36: CARDS_CSV = ROOT / \"data\" / \"derived\" / \"cards.csv\"\n37: HAND_CARDS_CSV = ROOT / \"data\" / \"derived\" / \"hand_labels_cards.csv\"\n38: \n39: SAMPLE_SEED = 45\n40: SAMPLE_SIZE = 80\n41: EXPECTED_TOTAL = 779\n42: \n43: HAND_FIELDS = [\n44:     \"card_id\",\n45:     \"front\",\n46:     \"back\",\n47:     \"type\",\n48:     \"difficulty\",\n49:     \"needs_figure\",\n50: ]\n51: \n52: \n53: def read_cards() -> list[dict]:\n54:     \"\"\"Read cards.csv, checking the row count and that card_id is unique.\"\"\"\n55:     if not CARDS_CSV.is_file():\n56:         raise RuntimeError(f\"missing input: {CARDS_CSV}\")\n57:     with CARDS_CSV.open(\"r\", encoding=\"utf-8-sig\", newline=\"\") as handle:\n58:         reader = csv.DictReader(handle)\n59:         rows = list(reader)\n60:         fields = set(reader.fieldnames or [])\n61:     missing = {\"card_id\", \"lecture\", \"front\", \"back\"} - fields\n62:     if missing:\n63:         raise RuntimeError(\n64:             f\"{CARDS_CSV.name}: missing column(s): {', '.join(sorted(missing))}\"\n65:         )\n66:     if len(rows) != EXPECTED_TOTAL:\n67:         raise RuntimeError(\n68:             f\"{CARDS_CSV.name}: {len(rows)} rows, expected {EXPECTED_TOTAL}\"\n69:         )\n70:     ids = [row[\"card_id\"] for row in rows]\n71:     if len(set(ids)) != len(ids):\n72:         raise RuntimeError(f\"{CARDS_CSV.name}: duplicate card_id values\")\n73:     return rows\n74: \n75: \n76: def write_csv(path: Path, fields: list[str], rows: list[dict]) -> None:\n77:     \"\"\"Write a CSV with a UTF-8 BOM and Unix newlines.\"\"\"\n78:     with path.open(\"w\", encoding=\"utf-8-sig\", newline=\"\") as handle:\n79:         writer = csv.DictWriter(\n80:             handle, fieldnames=fields, lineterminator=\"\\n\"\n81:         )\n82:         writer.writeheader()\n83:         writer.writerows(rows)\n84: \n85: \n86: def main() -> int:\n87:     sys.stdout.reconfigure(encoding=\"utf-8\", errors=\"replace\")\n88: \n89:     rows = read_cards()\n90:     card_ids = [row[\"card_id\"] for row in rows]\n91: \n92:     sample_ids = set(\n93:         random.Random(SAMPLE_SEED).sample(sorted(card_ids), SAMPLE_SIZE)\n94:     )\n95:     sample_rows = [row for row in rows if row[\"card_id\"] in sample_ids]\n96:     unused = len(rows) - len(sample_rows)\n97: \n98:     out_rows = [\n99:         {\n100:             \"card_id\": row[\"card_id\"],\n101:             \"front\": row[\"front\"],\n102:             \"back\": row[\"back\"],\n103:             \"type\": \"\",\n104:             \"difficulty\": \"\",\n105:             \"needs_figure\": \"\",\n106:         }\n107:         for row in sample_rows\n108:     ]\n109: \n110:     # Integrity checks before writing anything.\n111:     problems = []\n112:     if len(sample_rows) != SAMPLE_SIZE:\n113:         problems.append(f\"sample has {len(sample_rows)} rows, expected {SAMPLE_SIZE}\")\n114:     if len(sample_ids) != SAMPLE_SIZE:\n115:         problems.append(\"duplicate card_id in sample\")\n116:     if not sample_ids <= set(card_ids):\n117:         problems.append(\"sample has ids not in cards.csv\")\n118:     if len({row[\"card_id\"] for row in out_rows}) != len(out_rows):\n119:         problems.append(\"duplicate card_id in output\")\n120:     if any(not row[\"front\"].strip() or not row[\"back\"].strip() for row in sample_rows):\n121:         problems.append(\"empty front or back in sample\")\n122: \n123:     print(\"Card hand-label sample\")\n124:     print(f\"  cards.csv:               {len(rows):>3} rows\")\n125:     print(\n126:         f\"  dropped, not drawn:      {unused:>3} rows \"\n127:         f\"(not selected by seed {SAMPLE_SEED})\"\n128:     )\n129:     print(\n130:         f\"  hand_labels_cards.csv:   {len(sample_rows):>3} rows \"\n131:         f\"(seed {SAMPLE_SEED}, flat draw)\"\n132:     )\n133:     print()\n134: \n135:     pool_counts = Counter(row[\"lecture\"] for row in rows)\n136:     sample_counts = Counter(row[\"lecture\"] for row in sample_rows)\n137:     lectures = sorted(pool_counts, key=lambda name: int(name[1:]))\n138: \n139:     print(f\"{'lecture':<8} {'pool':>5} {'drawn':>6}\")\n140:     print(\"-\" * 21)\n141:     for lecture in lectures:\n142:         print(\n143:             f\"{lecture:<8} {pool_counts[lecture]:>5} \"\n144:             f\"{sample_counts[lecture]:>6}\"\n145:         )\n146:     print(\"-\" * 21)\n147:     print(f\"{'total':<8} {len(rows):>5} {len(sample_rows):>6}\")\n148:     print()\n149: \n150:     if problems:\n151:         print(f\"ERROR: {len(problems)} problem(s); no file written\")\n152:         for problem in problems:\n153:             print(f\"  - {problem}\")\n154:         return 1\n155: \n156:     write_csv(HAND_CARDS_CSV, HAND_FIELDS, out_rows)\n157: \n158:     print(\n159:         f\"Wrote {HAND_CARDS_CSV.relative_to(ROOT).as_posix()} \"\n160:         f\"({len(out_rows)} rows)\"\n161:     )\n162:     return 0\n163: \n164: \n165: if __name__ == \"__main__\":\n166:     raise SystemExit(main())"
+       }
+      ],
+      "metadata": {
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": 1796148610588,
+      "ran": 1796148610874,
+      "completed": 1796148610887
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "81449790f8696728bc21ad99c1264acfcfa5b3c4",
+    "end": "81449790f8696728bc21ad99c1264acfcfa5b3c4",
+    "files": []
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 1330,
+    "output": 146,
+    "reasoning": 102,
+    "cache": {
+     "read": 14464,
+     "write": 0
+    }
+   },
+   "id": "msg_232ccbc23001QIz7aRbZvjjC87",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796148611013,
+    "firstToken": 1796148612762,
+    "streamed": 1796148614546,
+    "completed": 1796148615246
+   },
+   "agent": "plan",
+   "model": {
+    "id": "deepseek-v4.1-flash",
+    "providerID": "opencode-go",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "Now check if there's an existing coverage.md, judge-coverage skill, or existing 03g/03h scripts, plus the src directory listing and data/derived listing.\n\nAlso need to check whether hand_coverage_items.csv / shortlist.csv exist already (don't overwrite unintentionally). This is plan mode, read-only.",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796148612762,
+      "completed": 1796148614541
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call_ba204653ed2e4993ac706f51",
+     "name": "shell",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "command": "Get-ChildItem -Recurse -File -Name src, data/derived -ErrorAction SilentlyContinue | Select-Object -First 120",
+       "workdir": "C:\\Users\\ogguo\\my-analysis"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "01_convert.py\r\n02b_sample.py\r\n02c_sample_check.py\r\n02_split_items.py\r\n03a_merge_cards.py\r\n03b_sample_cards.py\r\n03c_make_batches.py\r\n03d_make_label_tests.py\r\n03e_compare_label_tests.py\r\n03_validate.py\r\n07_agreement.py\r\nmy_analysis\\__init__.py\r\n__pycache__\\03a_merge_cards.cpython-313.pyc\r\n__pycache__\\03c_make_batches.cpython-313.pyc\r\n__pycache__\\03d_make_label_tests.cpython-313.pyc\r\n__pycache__\\03e_compare_label_tests.cpython-313.pyc\r\n__pycache__\\03_validate.cpython-312.pyc\r\n__pycache__\\07_agreement.cpython-312.pyc\r\ncards.csv\r\ncheck_items.csv\r\ncheck_items_me.csv\r\ndev_items.csv\r\nhand_labels_cards.csv\r\nhand_labels_cards_me.csv\r\nhand_labels_exam.csv\r\nitems.csv\r\nlabels.csv\r\ncards\\L01.csv\r\ncards\\L02.csv\r\ncards\\L03.csv\r\ncards\\L04.csv\r\ncards\\L05.csv\r\ncards\\L06.csv\r\ncards\\L07.csv\r\ncards\\L08.csv\r\ncards\\L09.csv\r\ncards\\L10.csv\r\ncards\\L11.csv\r\ncards\\L12.csv\r\ncards\\L13.csv\r\ncards\\L14.csv\r\ncards\\L15.csv\r\ncards\\L16.csv\r\ncards\\L17.csv\r\ncards\\L18.csv\r\ncards\\L19.csv\r\ncards\\L20.csv\r\ncards\\L21.csv\r\ncards\\L22.csv\r\ncards\\L23.csv\r\ncards\\L24.csv\r\ncards\\L25.csv\r\ncards\\L25_extra.csv\r\nexams\\ds100-sp24-final-sol.md\r\nexams\\ds100-sp24-final.md\r\nexams\\fa23-final-solutions.md\r\nexams\\fa23-final.md\r\nexams\\fa24_finals_qs.md\r\nexams\\fa24_finals_sols.md\r\nexams\\fa25_final.md\r\nexams\\fa25_final_sol.md\r\nexams\\sp23_final.md\r\nexams\\sp23_final_sol.md\r\nexams\\sp25_final.md\r\nexams\\sp25_final_sols.md\r\nlabels\\batch_001.csv\r\nlabels\\batch_002.csv\r\nlabels\\batch_003.csv\r\nlabels\\batch_004.csv\r\nlabels\\batch_005.csv\r\nlabels\\batch_006.csv\r\nlabels\\batch_007.csv\r\nlabels\\batch_008.csv\r\nlabels\\batch_009.csv\r\nlabels\\batch_010.csv\r\nlabels\\batch_011.csv\r\nlabels\\batch_012.csv\r\nlabels\\batch_013.csv\r\nlabels\\batch_014.csv\r\nlabels\\batch_015.csv\r\nlabels\\batch_016.csv\r\nlabels\\batch_017.csv\r\nlabels\\batch_018.csv\r\nlabels\\batch_019.csv\r\nlabels\\batch_020.csv\r\nlabels\\batch_021.csv\r\nlabels\\batch_022.csv\r\nlabels\\batch_023.csv\r\nlabels\\batch_024.csv\r\nlabels\\batch_025.csv\r\nlabels\\batch_026.csv\r\nlabels\\batch_027.csv\r\nlabels\\batch_028.csv\r\nlabels\\batch_029.csv\r\nlabels\\batch_030.csv\r\nlabels\\batch_031.csv\r\nlabels\\batch_032.csv\r\nlabels\\batch_033.csv\r\nlabels\\batch_034.csv\r\nlabels\\batch_035.csv\r\nlabels\\batch_036.csv\r\nlabels\\batch_037.csv\r\nlabels\\batch_038.csv\r\nlabels\\batch_039.csv\r\nlabels\\batch_040.csv\r\nlabels\\batch_041.csv\r\nlabels\\batch_042.csv\r\nlabels\\batch_043.csv\r\nlabels\\batch_044.csv\r\nlabels\\batch_045.csv\r\nlabels\\batch_046.csv\r\nlabels\\batch_047.csv\r\nlabels\\batch_048.csv\r\nlabels\\batch_049.csv\r\nlabels\\batch_050.csv\r\nlabels\\batch_051.csv\r\nlabels\\batch_052.csv\r\nlabels\\batch_053.csv\r\nlabels\\batch_054.csv\r\nlabels\\batch_055.csv\r\n"
+       }
+      ],
+      "metadata": {
+       "status": "completed",
+       "truncated": false,
+       "exit": 0
+      }
+     },
+     "time": {
+      "created": 1796148613368,
+      "ran": 1796148614543,
+      "completed": 1796148615142
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call_9d258d98818c4e1c9f5d73a0",
+     "name": "shell",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "command": "Get-ChildItem -Name .opencode; Get-ChildItem -Recurse -Name .opencode/skills | Select-Object -First 40",
+       "workdir": "C:\\Users\\ogguo\\my-analysis"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "agents\r\ncommands\r\nskills\r\nlabel-items\r\nlabel-items\\SKILL.md\r\n"
+       }
+      ],
+      "metadata": {
+       "status": "completed",
+       "truncated": false,
+       "exit": 0
+      }
+     },
+     "time": {
+      "created": 1796148613948,
+      "ran": 1796148614544,
+      "completed": 1796148615135
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "81449790f8696728bc21ad99c1264acfcfa5b3c4",
+    "end": "81449790f8696728bc21ad99c1264acfcfa5b3c4",
+    "files": []
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 7102,
+    "output": 179,
+    "reasoning": 69,
+    "cache": {
+     "read": 15744,
+     "write": 0
+    }
+   },
+   "id": "msg_232ccc7c1001Nu4JQY5zitz0dS",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796148615261,
+    "firstToken": 1796148616650,
+    "streamed": 1796148618891,
+    "completed": 1796148619535
+   },
+   "agent": "plan",
+   "model": {
+    "id": "deepseek-v4.1-flash",
+    "providerID": "opencode-go",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "Note: `.opencode/skills` only has label-items. plan.md mentions judge-coverage skill and coverage.md — they don't exist yet. That's fine; not part of this task, but worth noting as a gap.\n\nCheck whether src/my_analysis package exists (imports shared config?). Let's check src/01_convert.py or 07_agreement.py quickly for conventions, and whether there's a config file. Also check pyproject/uv.\n\nAlso check whether data/derived/exam_batches exists — it doesn't (not in listing). And shortlist.csv, hand_coverage_*.csv don't exist. Good.\n\nLet me check src/my_analysis/__init__.py and pyproject to know run command (uv run python vs python).",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796148616651,
+      "completed": 1796148618886
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call_8fea174b44f141c6bc5997c3",
+     "name": "shell",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "command": "Get-Content src/my_analysis/__init__.py; if (Test-Path pyproject.toml) { Get-Content pyproject.toml }",
+       "workdir": "C:\\Users\\ogguo\\my-analysis"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "def main() -> None:\r\n    print(\"Hello from my-analysis!\")\r\n[project]\r\nname = \"my-analysis\"\r\nversion = \"0.1.0\"\r\ndescription = \"Add your description here\"\r\nreadme = \"README.md\"\r\nrequires-python = \">=3.13\"\r\ndependencies = [\r\n    \"matplotlib>=3.11.2\",\r\n    \"pandas>=3.1.1\",\r\n    \"pdfplumber>=0.11.11\",\r\n    \"statsmodels>=0.15.0\",\r\n]\r\n\r\n[project.scripts]\r\nmy-analysis = \"my_analysis:main\"\r\n\r\n[build-system]\r\nrequires = [\"uv_build>=0.13.7,<0.14.0\"]\r\nbuild-backend = \"uv_build\"\r\n"
+       }
+      ],
+      "metadata": {
+       "status": "completed",
+       "truncated": false,
+       "exit": 0
+      }
+     },
+     "time": {
+      "created": 1796148618065,
+      "ran": 1796148618888,
+      "completed": 1796148619418
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call_41efcc28a5b144c9bf839940",
+     "name": "shell",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "command": "Get-Content src/03_validate.py -TotalCount 60",
+       "workdir": "C:\\Users\\ogguo\\my-analysis"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "#!/usr/bin/env python\r\n\"\"\"Validate the labeller's batch files and merge them into one table.\r\n\r\nRun from the repository root with:\r\n\r\n    uv run python src/03_validate.py\r\n\r\nReads (never modified)\r\n----------------------\r\ndata/derived/label_batches/batch_001.csv ... batch_055.csv\r\n    Columns id, kind, question, answer: the labeller's input, 1082 rows\r\n    (779 card, 303 exam_item).\r\ndata/derived/labels/batch_001.csv ... batch_055.csv\r\n    Columns id, type, difficulty, steps, needs_figure, evidence: one file per\r\n    batch, same ids in the same order.\r\n\r\nWrites\r\n------\r\nresults/validation_report.csv\r\n    One row per check per batch: check, batch, rows_checked, failures, detail.\r\n    Written on every run, pass or fail; a failing row has failures > 0.\r\ndata/derived/labels.csv\r\n    Columns id, kind, type, difficulty, steps, needs_figure, evidence, batch,\r\n    evidence_ok, sorted by id.  Written only when every hard check passes.\r\n\r\nHard checks (any failure: every problem printed, exit 1, no labels.csv)\r\n----------------------------------------------------------------------\r\n- 55 label files, batch_001.csv ... batch_055.csv, one per batch input.\r\n- Header exactly id,type,difficulty,steps,needs_figure,evidence, read raw.\r\n- Field count, counted with csv.reader as in src/03a_merge_cards.py, because\r\n  csv.DictReader hides an extra field under the None key:\r\n    * exactly 6 fields: checked as written;\r\n    * more than 6 fields: repaired at read time, but only when fields 1-5 pass\r\n      every hard value check in this list; evidence is then fields 6..n\r\n      rejoined with \",\" and the row is reported in soft_evidence_rejoined.\r\n      The label files are never edited;\r\n    * fewer than 6 fields, or more than 6 with a failing value in fields 1-5:\r\n      hard failure, and the row is not checked further.\r\n- The same ids, in the same order, as the input batch.\r\n- No duplicate id across batches.\r\n- 1082 rows in total = 779 cards + 303 exam items.\r\n- type, difficulty, needs_figure are the codebook.md section 6 values; steps is\r\n  a whole number >= 0; difficulty is advanced exactly when steps >= 3.\r\n- The batch inputs are readable: header id,kind,question,answer, 4 fields a row\r\n  (guards the checks above, which need the ids, kinds and texts).\r\n\r\nSoft checks (reported in the same report and in labels.csv as evidence_ok;\r\nnever fatal)\r\n---------------------------------------------------------------------------\r\n- evidence is at most 2 spans joined by \" / \".\r\n- at most 25 words across the spans; words are whitespace-separated tokens.\r\n- every span appears in that row's question or in its answer, character for\r\n  character: no whitespace folding, and no span straddling the two cells.\r\n- soft_evidence_rejoined lists every row whose evidence was rejoined from more\r\n  than 6 fields, with its id and field count.\r\n\r\nSpan parsing: the separator is \" / \" (label-items skill v2.1 section 5), the\r\nspans carry no quotes, and nothing is normalised, because the skill asks for the\r\nsame characters and the same spacing.\r\n\r\n"
+       }
+      ],
+      "metadata": {
+       "status": "completed",
+       "truncated": false,
+       "exit": 0
+      }
+     },
+     "time": {
+      "created": 1796148618646,
+      "ran": 1796148618890,
+      "completed": 1796148619414
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "81449790f8696728bc21ad99c1264acfcfa5b3c4",
+    "end": "81449790f8696728bc21ad99c1264acfcfa5b3c4",
+    "files": []
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 1365,
+    "output": 163,
+    "reasoning": 161,
+    "cache": {
+     "read": 22784,
+     "write": 0
+    }
+   },
+   "id": "msg_232ccd8590019AuI1OXZe0BdJA",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796148619554,
+    "firstToken": 1796148621211,
+    "streamed": 1796148625018,
+    "completed": 1796148625731
+   },
+   "agent": "plan",
+   "model": {
+    "id": "deepseek-v4.1-flash",
+    "providerID": "opencode-go",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "Now I have a good picture. Let me also check the items.csv — how many items have empty answer_text (4 fa24), and check the text lengths. Also check whether \"question\" in items.csv is the part label; we use question_text only.\n\nPotential issues to flag:\n- items.csv `question_text` includes the shared stem repeated across parts. Fine.\n- 4 items have empty answer_text.\n- Are there any duplicate item texts? Possibly; doesn't matter.\n\nAlso confirm 303 items in file, 779 cards. Let me quickly verify row counts and empty answers (read-only shell, that's fine in plan mode — reading is allowed).\n\nAlso check codebook.md for anything relevant? Not needed for 03g/03h, but coverage.md referenced by plan for examiner. The examiner section mentions coverage.md — exists? Let me check.\n\nLet me verify counts.",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796148621211,
+      "completed": 1796148625012
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call_0d625421286e48539f06b34b",
+     "name": "shell",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "command": "$items = Import-Csv data/derived/items.csv -Encoding utf8; \"items rows: $($items.Count)\"; \"empty answer_text: $(($items | Where-Object { -not $_.answer_text.Trim() }).Count)\"; $cards = Import-Csv data/derived/cards.csv -Encoding utf8; \"cards rows: $($cards.Count)\"; \"empty front/back: $(($cards | Where-Object { -not $_.front.Trim() -or -not $_.back.Trim() }).Count)\"; Get-ChildItem -Name coverage.md, codebook.md -ErrorAction SilentlyContinue",
+       "workdir": "C:\\Users\\ogguo\\my-analysis"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "items rows: 303\r\nempty answer_text: 4\r\ncards rows: 779\r\nempty front/back: 0\r\ncodebook.md\r\n"
+       },
+       {
+        "type": "text",
+        "text": "Exit code: 1"
+       }
+      ],
+      "metadata": {
+       "status": "completed",
+       "truncated": false,
+       "exit": 1
+      }
+     },
+     "time": {
+      "created": 1796148623178,
+      "ran": 1796148625015,
+      "completed": 1796148625619
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call_1aafa34e3b8f4dc3830489bd",
+     "name": "shell",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "command": "Get-ChildItem -Recurse -Name data/derived/exam_batches, data/derived/coverage -ErrorAction SilentlyContinue; \"---\"; Test-Path data/derived/shortlist.csv; Test-Path data/derived/hand_coverage_items.csv",
+       "workdir": "C:\\Users\\ogguo\\my-analysis"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "---\r\nFalse\r\nFalse\r\n"
+       }
+      ],
+      "metadata": {
+       "status": "completed",
+       "truncated": false,
+       "exit": 0
+      }
+     },
+     "time": {
+      "created": 1796148624474,
+      "ran": 1796148625017,
+      "completed": 1796148625458
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "81449790f8696728bc21ad99c1264acfcfa5b3c4",
+    "end": "81449790f8696728bc21ad99c1264acfcfa5b3c4",
+    "files": []
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 1465,
+    "output": 311,
+    "reasoning": 181,
+    "cache": {
+     "read": 24064,
+     "write": 0
+    }
+   },
+   "id": "msg_232cce91b001iAFIKD3oafrjHX",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796148625748,
+    "firstToken": 1796148626837,
+    "streamed": 1796148676508,
+    "completed": 1796148676615
+   },
+   "agent": "plan",
+   "model": {
+    "id": "deepseek-v4.1-flash",
+    "providerID": "opencode-go",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "Good: 303 items, 779 cards, 4 empty answers, outputs don't exist yet, coverage.md does not exist (only codebook.md). .opencode/skills has only label-items — no judge-coverage skill yet. Worth mentioning.\n\nNow, write the plan. Key choices to list:\n\n1. Text normalisation details:\n   - lowercase, tokens = regex `[a-z0-9_]+` (letters/digits/underscore) — note this drops non-ASCII letters (e.g., accented chars) and math symbols like Σ. Choice: use `re.findall(r\"[a-z0-9_]+\", text.lower())`. But careful: lowercased text may include non-ASCII letters which get dropped — that's consistent with \"letters, digits and underscore\" where I interpret letters as ASCII a-z. Should ask/state as a choice. Alternative: use `[^\\W]+` with unicode. I'll state: ASCII letters only, non-ASCII (accented, Greek, (cid:N) codes) dropped; mention it.\n   - Keep tokens len >= 2.\n   - Stopword list: short fixed list written in script. Propose ~40 words: the, and, of, to, a, in, is, for, on, that, this, with, as, be, are, it, by, or, an, from, at, which, what, you, we, if, not, but, can, all, has, have, was, were, will, your, their, its, do, does, so, than, then, there, these, those, how, when, one, two, use, using, are... Keep \"short\" — maybe 50. I'll propose a list.\n   - TF: raw counts? Plan says TF-IDF; choices: raw term count (sublinear tf none) vs normalized. Propose: tf = raw count / total tokens in doc (L1 norm for tf), idf = ln(N/df) + 1 (N=779) — specify exactly. Cosine then equals normalized dot product.\n   - idf computed over 779 cards only. Terms appearing in items but not in cards → idf undefined; choice: items' terms not in cards are ignored. Need to state.\n   - Also df over 779 cards; idf = log(N/df) standard (natural log) — if df is small, idf larger. Use idf = ln(779/df) (no smoothing) since df>=1 for all card terms.\n\n2. Similarity: cosine = sum over shared terms of (tf_item * idf) * (tf_card * idf) / (||item|| * ||card||). Item vector built with same idf (card idf), item tf normalized by its token count over vocab-present terms? Choice: item vector also L1-normalized over the tokens in the item that exist in the card vocabulary (or over all item tokens). Propose: L1-normalize over item tokens in the shared vocabulary; then cosine unaffected by choice? Actually if we drop OOV terms from item, L1 normalization over remaining tokens changes vector; cosine is invariant to scaling of the item vector, so it doesn't matter whether normalized. But if we keep OOV terms with undefined idf = 0, then including them in the denominator only (L2 norm) changes cosine. Simplest: item vector uses only terms present in the card vocabulary; then cosine = dot / (||item|| ||card||), and the L2 normalization makes the L1 choice irrelevant. Good — state that item tokens absent from all 779 cards are dropped, and cosine is scale-invariant, so raw counts vs relative frequencies give identical ranking. Nice simplification: tf choice (raw vs normalized) doesn't change cosine ranking at all. But it does change nothing about scores either since cosine is invariant. So I can state: tf = raw count; cosine is invariant to any per-document scaling, so this choice cannot affect ranks. Still, scores printed are cosine in [0,1].\n\n3. Ties: sort by (-score, card_id); keep top 15. Rows with all-zero score (item shares no term with any card) → score 0.0; still keep 15 by card_id order. Print counts of such items.\n\n4. Output formats:\n   - shortlist.csv: item_id, rank, card_id, score; 4545 rows; score formatting — how many decimals? Propose 6 decimals (round to 6). State it.\n   - exam_batches/ebatch_NNN.csv: 31 files, 10 items each (last 3); 150 rows per full batch (10 items × 15 cards); columns item_id, question, answer, rank, card_id, front, back. question = question_text, answer = answer_text (verbatim, including empty for the 4 fa24 items). Order: items in items.csv order, within item rank 1..15.\n   - Item batch numbering: 303 items in items.csv order, chunk 10 → batches 1..30 of 10 and batch 31 with 3.\n   - Encoding: utf-8 (no BOM), newline=\"\", lineterminator=\"\\n\". Note contrast with earlier scripts using utf-8-sig; the examiner parses these, usage instruction asks no BOM, so utf-8.\n   - Also: stale ebatch cleanup? 03c removes stale files. Since dir doesn't exist, propose: refuse to run if target files exist? Better: create dir if missing, and delete stale ebatch_NNN.csv before writing (like 03c). Hmm, plan says nothing. Propose: overwrite own outputs (shortlist.csv, ebatch_*.csv) but remove stale matching ebatch_NNN.csv so counts stay consistent; never touch other files in that dir. Also add refusal guards like 03c's _assert_allowed? 03c forbids names with hand_labels/check_/_me to avoid contaminating. For 03g, guard: script only opens its declared inputs and outputs; add a check that no output path name contains \"hand_\" to protect the hand files? Simpler: assert output paths under data/derived.\n\n   Important: 03g must NOT read hand_labels_* / check_items files (blindness), and 03h must not read them either. Add the same _assert_allowed pattern? I'd propose a small guard list: refuse names containing \"hand_labels\", \"check_\", \"_me\" — consistent with 03c. But 03h writes hand_coverage_* — that's a different prefix (\"hand_\" not \"hand_labels\"), fine.\n\n5. Row counts printing after every step: cards read, items read, tokens, vocab size, empty answers, cards with zero norm, items with zero overlap, shortlist rows, batches.\n\n6. Score distribution of rank-1 card: print min, p05, p10, q1, median, q3, p90, max, mean. Define percentile method (linear interpolation, statistics.quantiles? Use sorted list indexing or `statistics.quantiles(..., n=10, method=\"inclusive\")`). Keep stdlib: use statistics module. State method.\n\n7. Items with rank-1 score < 0.05: print count and list item_id + score, and note they still get 15 candidates.\n\n8. 03h: sample 30 item_ids with random.Random(48).sample on sorted item_id list (like 02c/03b), then sort selected ids; output items in sorted item_id order (question says \"sorted afterwards\"). hand_coverage_items.csv columns item_id, question, answer, coverage, card_ids, comment — question/answer = question_text/answer_text; last three empty. hand_coverage_cards.csv: item_id, rank, card_id, front, back for those 30 items from shortlist.csv — order: item_id sorted, rank 1..15 → 450 rows.\n   - Overlap with hand_labels_exam.csv / check_items / dev_items? The blind coverage judgement set: 30 items for my blind coverage judgements; plan doesn't say disjoint from hand-label sets. Choice: do not exclude (plan doesn't ask). But note that random.Random(48) sample of 30 from 303 will likely overlap with the 120 hand-label items (~expect 30*120/303 ≈ 11.9). Flag it and ask whether to exclude. That's a genuine analysis choice to raise. I'll list as a decision point with recommendation: follow plan literally (no exclusion) unless the user prefers disjoint. Hmm — R4 compares coverage agreement with the 30 blind judgements; overlapping with hand-label items doesn't bias coverage, only means more work on same items. I'd recommend no exclusion (plan literal). Ask.\n\n9. Questions to ask (via question tool? Maybe just list and wait as instructed: \"List your choices and wait.\"). Use a concise list plus a few explicit decision points.\n\nAlso: should I use uv run python? All other scripts run via `uv run python src/...`. Since stdlib only, plain python works too, but consistency: `uv run python src/03g_shortlist.py`. Confirm from plan? Not specified. Use uv run.\n\nAdditional technical checks:\n- 4 items with empty answer_text: text = question_text only; report them.\n- Cards' front/back no empties.\n- Item text lengths: question_text can be long (~shared stems). No truncation.\n- Non-ASCII: text contains '•', 'Σ' as (cid:N). tokenizer drops them.\n- Duplicate identical items? Not relevant.\n\nOne more: score rounding — store 6 decimals; if two cards differ only beyond 6 decimals the tie-break by card_id still applied before rounding (rank computed on full precision). State that.\n\nPerformance: 303 × 779 = 236k comparisons, pure Python fine.\n\nAlso print: number of distinct terms, mean tokens per doc, top-15 list size.\n\nAlso print the rank-1 score distribution and low-score items; maybe also print a couple of sanity examples (item_id → top-1 card_id + score) — optional, cheap. I'd include top-3 for 5 deterministic example items? Might be noise. Keep: print the 5 items with highest rank-1 score and the 5 lowest, with their rank-1 card. Small.\n\nAlso, 03h prints: rows drawn, items with no shortlist rows (should be none), coverage of all 30 having 15 ranks, and the list of drawn item_ids.\n\nStopword list: short fixed. Proposal (52 words):\na, about, above, after, again, all, also, an, and, any, are, as, at, be, because, been, before, being, below, between, both, but, by, can, could, did, do, does, doing, down, during, each, few, for, from, further, had, has, have, having, he, her, here, hers, him, his, how, i, if, in, into, is, it, its, itself, just, me, more, most, my, no, nor, not, of, off, on, once, only, or, other, our, out, over, own, same, she, should, so, some, such, than, that, the, their, them, then, there, these, they, this, those, through, to, too, under, until, up, very, was, we, were, what, when, where, which, while, who, whom, why, will, with, would, you, your\n\nThat's the standard NLTK-ish English list (~127 words) — user said \"a short fixed stopword list\". Maybe use a trimmed ~60. I'll propose a trimmed list and note it's written verbatim in the script. Also consider adding course-generic words? No — that would be tuning. Keep generic.\n\nNote: after stopword removal, tokens single letters already dropped by min length 2.\n\nAlso note: \"items.csv order\" for batch assignment — 303 rows in file order, not sorted. The file appears ordered by exam then question. Fine.\n\nPotential issue worth flagging: exam_batches files will be read by the examiner agent; should they include exam/part? Plan's column list doesn't include it. Follow spec exactly. Note that item_id encodes exam and question (e.g., sp24_q1_a).\n\nAlso flag: coverage.md and judge-coverage skill don't exist yet — examiner stage (row C) blocked on those; not needed for 03g/03h but plan says coverage.md written before hand judgements. My 30 blind judgements (03h) need coverage rules first. So order: coverage.md before I fill hand_coverage_items.csv. Worth raising as a dependency (not something I do).\n\nLet me draft the response: reading summary, then choices list, then decision points, then wait.\n\nAlso mention exact fields/row counts expected: shortlist 4545 rows; ebatch files 31 with rows 150×30 + 45 = 4545 total; hand_coverage_items 30 rows; hand_coverage_cards 450 rows.\n\nLet me double check ebatch last batch: 3 items × 15 = 45 rows. Total 303×15 = 4545 = shortlist rows. Good.\n\nScore distribution: rank-1 distinct items 303.\n\nWrite the plan concisely but complete. Also mention no model calls, no new deps, no writes outside data/derived.\n\nI should ask decision points with the question tool? The instruction: \"List your choices and wait.\" A plain list is fine; but question tool could help for the 2-3 actual decisions. I'll present the list in text and use the question tool for the 2 decisions? Mixing may be noisy. I'll do text only, ending with \"waiting for approval\", and clearly mark the two open questions. Actually the question tool is designed for this. But plan mode says discuss in conversation. I'll use plain text — safer, allows full listing.\n\nLet me write it.",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796148626837,
+      "completed": 1796148676505
+     }
+    },
+    {
+     "type": "text",
+     "text": "I read everything. Nothing has been changed. Here is what I found and what I propose.\n\n## What the inputs look like\n\n- `data/derived/items.csv`: 303 rows, header `item_id,exam,question,part,points,question_text,answer_text,answer_source,page,shared_block`. The item text is `question_text + answer_text`; `question`/`part`/`points` are metadata. **4 rows have an empty `answer_text`** (the known fa24 shared-block items), so those items are matched on the question alone. Many items repeat the shared question stem in `question_text`, so stems will dominate item vectors.\n- `data/derived/cards.csv`: 779 rows, header `card_id,lecture,slides,front,back,pass,rule_version`. No empty `front`/`back`. Texts are short (1–2 sentences).\n- Neither `shortlist.csv`, `exam_batches/`, `hand_coverage_items.csv` nor `hand_coverage_cards.csv` exists yet. `coverage.md` and a `judge-coverage` skill do **not** exist yet either (`.opencode/skills/` has only `label-items`) — see the dependency note at the end.\n\n## Choices for `src/03g_shortlist.py`\n\n1. **Run command / style**: `uv run python src/03g_shortlist.py`, matching 03b/03c/02c: `from __future__ import annotations`, `ROOT = Path(__file__).resolve().parents[1]`, docstring listing reads/writes, hard checks before writing, `sys.stdout.reconfigure(encoding=\"utf-8\", errors=\"replace\")`, exit 1 on failure. Standard library only (`csv`, `re`, `math`, `statistics`, `sys`, `pathlib`).\n2. **Reading**: both files with `encoding=\"utf-8-sig\"`, `newline=\"\"`. Verify 303 / 779 rows and unique ids, else stop.\n3. **Tokenising**: lowercase, then `re.findall(r\"[a-z0-9_]+\", text)` — ASCII letters, digits, underscore. Consequence: accented letters, `•`, `Σ`, `(cid:N)` fragments are dropped or split; a token like `cid` survives if it appears in cards too. Then drop tokens shorter than 2 characters, then drop the stopword list.\n4. **Stopwords**: one fixed list written literally in the script (~60 generic English words: articles, pronouns, auxiliaries, prepositions, conjunctions — `the, and, of, to, a, in, is, for, on, that, this, with, as, be, are, it, by, or, an, from, at, which, what, you, we, if, not, but, can, all, has, have, was, were, will, your, their, its, do, does, so, than, then, there, these, those, how, when, one, two, use, using, …`). Nothing course-specific: no words like `dataframe` or `slide`, because that would tune the shortlist by hand.\n5. **TF-IDF**:\n   - idf over the 779 cards only: `idf(t) = ln(779 / df(t))`, `df(t)` = number of cards containing `t`. No smoothing (every counted term has `df ≥ 1`).\n   - tf = raw count in the document.\n   - Because cosine is invariant to per-document scaling, raw counts vs. relative frequencies give **identical ranks and identical cosine scores**; I use raw counts and note this in the docstring.\n   - Item tokens that occur in **no** card are dropped (idf undefined); an item with no shared term at all scores 0.0 against every card.\n   - `cosine = Σ_t tf_i·tf_c·idf² / (‖v_i‖·‖v_c‖)`, i.e. one shared weighting for both sides.\n6. **Top 15**: sort each item's 779 scores by `(-score, card_id)`, keep 15. So ties always fall to the lower `card_id`. Score is rounded to 6 decimals **only when written**; ranking uses full precision.\n7. **Writes**:\n   - `data/derived/shortlist.csv` — `item_id, rank, card_id, score`, 303 × 15 = 4,545 rows, items in `items.csv` order, rank 1–15.\n   - `data/derived/exam_batches/ebatch_NNN.csv` — 31 files, 10 items per batch in `items.csv` order, last one has 3; columns `item_id, question, answer, rank, card_id, front, back`; `question` = `question_text`, `answer` = `answer_text` verbatim (empty for the 4 fa24 items); one row per candidate card, 150 rows per full batch, 45 in the last, 4,545 total. No `exam`/`part`/`points` columns — the header is exactly as you specified.\n   - Encoding `utf-8`, no BOM, `newline=\"\"`, `lineterminator=\"\\n\"`. (Note: 03b/02c write with `utf-8-sig`; these two files use plain utf-8 as you asked, so the examiner reads a BOM-free file.)\n   - The directory is created if missing; before writing I delete only stale `ebatch_\\d{3}\\.csv` in that directory (same pattern as 03c), and I touch nothing else there.\n8. **Privacy guards** (same idea as 03c's `_assert_allowed`): the script opens only its two declared inputs and its own outputs, refuses any path whose name contains `hand_labels`, `check_` or `_me`, and never scans `data/derived/`. So the blind sets cannot leak into the shortlist.\n9. **Printed output** (row counts after every step): cards read → items read → tokens per doc (mean/min/max), vocabulary size, terms in cards only; items with empty answer text; cards with zero norm (expected 0); items with zero overlap; shortlist rows; batch count and rows per batch. Then the rank-1 score distribution (n, min, p05, p10, q1, median, q3, p90, max, mean, sd — computed with `statistics.quantiles(..., n=20/4, method=\"inclusive\")`), the 5 highest and 5 lowest rank-1 items with their top card, and the full list of items whose rank-1 score < 0.05 (count + `item_id` + score) with the note that they still receive 15 candidates.\n\n## Choices for `src/03h_sample_coverage.py`\n\n10. `random.Random(48).sample(sorted(item_ids), 30)` — same idiom as 02c/03b, reproducible; selected ids then sorted, output in that sorted `item_id` order.\n11. `data/derived/hand_coverage_items.csv` — `item_id, question, answer, coverage, card_ids, comment`; `question`/`answer` = `question_text`/`answer_text`; last three empty. 30 rows.\n12. `data/derived/hand_coverage_cards.csv` — `item_id, rank, card_id, front, back` for those 30 items, taken from `shortlist.csv` joined to `cards.csv`; sorted by `item_id`, rank 1–15; 450 rows. Hard checks: every drawn item has exactly 15 shortlist rows, all card ids exist in `cards.csv`, no duplicates.\n13. Same utf-8/no-BOM/LF rule and the same name guards (this script *writes* `hand_coverage_*`, so the guard list must not include the bare prefix `hand_`).\n14. Prints: items read, drawn ids, items kept/dropped with reason, rows per file, and a check that the 30 items were all available in `shortlist.csv`.\n\n## Two open questions before I run anything\n\n- **A. Should the 30 coverage items be disjoint from the 200 hand-label items?** `plan.md` (row 03h) says only \"draw 30 exam items (seed 48)\", so I propose the literal draw from all 303, no exclusions. Expect roughly 12 of the 30 to also appear in `hand_labels_exam.csv` (120/303); that costs you extra manual work on the same items but does not bias R4. Excluding the 140 sampled items would make the pool 163 and would need a plan change — I would not do that without your word.\n- **B. Rounding of `score`**: 6 decimals. Say if you want more (e.g. 9) or scientific notation.\n\n## Dependency note (not for me to fix)\n\n`plan.md` row C says the coverage rules live in `coverage.md`, written **before** the hand judgements, and the examiner uses a `judge-coverage` skill; neither exists yet. 03g/03h do not need them, but I cannot sensibly fill `coverage`/`card_ids`/`evidence` in `hand_coverage_items.csv` until `coverage.md` exists and is frozen. So the order I suggest is: 03g + 03h now, then `coverage.md`, then your 30 blind judgements, then the examiner stage.\n\nWaiting for your approval (and answers to A and B) before creating `src/03g_shortlist.py` and `src/03h_sample_coverage.py` — I will not write, run or commit anything until you say go, and I will not touch `plan.md`, `logs/`, `mistakes.md` or the git index."
+    }
+   ],
+   "snapshot": {
+    "start": "81449790f8696728bc21ad99c1264acfcfa5b3c4",
+    "end": "81449790f8696728bc21ad99c1264acfcfa5b3c4",
+    "files": []
+   },
+   "finish": "stop",
+   "rawFinish": "stop",
+   "cost": 0,
+   "tokens": {
+    "input": 618,
+    "output": 2155,
+    "reasoning": 3022,
+    "cache": {
+     "read": 25472,
+     "write": 0
+    }
+   },
+   "id": "msg_232cd014f001umQP9nfxm6ZXUb",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796148676619
+   },
+   "outcome": "succeeded",
+   "id": "msg_232cdc80b0012yCqAcZsWM21bu",
+   "type": "idle"
+  },
+  {
+   "time": {
+    "created": 1796151599200
+   },
+   "agent": "build",
+   "previous": "plan",
+   "id": "msg_232fa60600013z61RpH5kom0uI",
+   "type": "agent-switched"
+  },
+  {
+   "metadata": {
+    "notice": "instructions",
+    "instructionSources": [
+     "core/agent"
+    ]
+   },
+   "time": {
+    "created": 1796151599250
+   },
+   "text": "You are no longer the Plan agent, so you are NO LONGER in Plan mode. The previous Plan restrictions no longer apply. Any Plan mode instructions from earlier in this conversation are no longer active.",
+   "description": "Instructions updated: core/agent",
+   "id": "msg_232fa6092001LLwKYRGYEd6Tdr",
+   "type": "system"
+  },
+  {
+   "metadata": {
+    "displayText": "Approved as proposed. A: draw from all 303, no exclusions. B: 6 decimals. Write both scripts, run 03g then 03h, and show me the printed output. Do not edit logs/, mistakes.md or plan.md; do not commit.",
+    "comments": [],
+    "attachments": [],
+    "agent": "build",
+    "model": {
+     "modelID": "deepseek-v4.1-flash",
+     "providerID": "opencode-go"
+    }
+   },
+   "time": {
+    "created": 1796151599252
+   },
+   "text": "Approved as proposed. A: draw from all 303, no exclusions. B: 6 decimals. Write both scripts, run 03g then 03h, and show me the printed output. Do not edit logs/, mistakes.md or plan.md; do not commit.",
+   "files": [],
+   "agents": [],
+   "id": "msg_232fa602c001jMeJYWkoWyacTu",
+   "type": "user"
+  },
+  {
+   "time": {
+    "created": 1796151599284,
+    "firstToken": 1796151616591,
+    "streamed": 1796151672043,
+    "completed": 1796151672583
+   },
+   "agent": "build",
+   "model": {
+    "id": "deepseek-v4.1-flash",
+    "providerID": "opencode-go",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "Now implement. Write src/03g_shortlist.py and src/03h_sample_coverage.py, then run both.\n\nLet me design 03g carefully.\n\nKey details:\n- Read cards.csv, items.csv utf-8-sig.\n- tokenize function.\n- Card df and tf.\n- idf = ln(N/df).\n- Item vector: counts of tokens restricted to card vocab.\n- cosine computed via dicts.\n\nEfficient: for each item, only iterate over shared terms. 303*779 fine.\n\nImplementation:\n\n```python\nSTOPWORDS = frozenset(\"\"\"a about above after again all also an and any are as at be because been before being below between both but by can could did do does doing down during each few for from further had has have having he her here hers him his how i if in into is it its itself just me more most my no nor not of off on once only or other our out over own same she should so some such than that the their them then there these they this those through to too under until up very was we were what when where which while who whom why will with would you your\"\"\".split())\n```\n\nCount them: fine, \"short fixed\".\n\nTokenize:\n```python\nTOKEN_RE = re.compile(r\"[a-z0-9_]+\")\ndef tokenize(text): \n    return [t for t in TOKEN_RE.findall(text.lower()) if len(t) >= 2 and t not in STOPWORDS]\n```\n\nCard docs: text = front + \" \" + back.\n\nCompute:\n- card_counts list of Counter\n- df Counter\n- vocab = set(df)\n- idf[t] = math.log(N/df)\n- card_norm[cid] = sqrt(sum((tf*idf)^2))\n\nFor each item: counts restricted to vocab; if empty → all zeros; item_norm; scores via nested loops per card: dot over shared terms using item counter keys (item vocab is subset of card vocab). For each item term t with count ci, for each card containing t: add ci*idf[t]*tf_card[t]*idf[t]. Need postings: term -> list of (card_index, tf).\n\nThen score = dot/(item_norm*card_norm). card_norm > 0 always since each card has ≥1 token in vocab.\n\nRounding: round(score, 6). Note rounded values could produce ties in output; keep rank based on full precision, tie-break card_id.\n\nSorting: use sorted of (score, card_id) with key (-score, card_id). Floats: use heapq.nsmallest(15, ...) or sort all 779. 303*779 = 236k sorts — fine.\n\nScores distribution: statistics.quantiles with method=\"inclusive\".\n\nPrint items with rank-1 < 0.05.\n\nWrite shortlist.csv with utf-8, newline=\"\", lineterminator=\"\\n\".\n\nWrite ebatch files: build item lookup with question_text/answer_text.\n\nStale removal: glob ebatch_[0-9][0-9][0-9].csv regex fullmatch.\n\nGuard _assert_allowed: forbidden name parts (\"hand_labels\", \"check_\", \"_me\"). Careful: our own output filenames: shortlist.csv, ebatch_001.csv — fine. But wait: \"check_\" — our output dir \"exam_batches\" doesn't contain. ok.\n\nAlso ensure writing only under data/derived: add a check that output parent dir equals derived or a subdir.\n\nAlso print batch rows.\n\n03h:\n- Read items.csv (303), shortlist.csv (4545), cards.csv (779).\n- sample 30 ids from sorted item ids with Random(48).sample.\n- items in sorted item_id order.\n- hand_coverage_items.csv: item_id, question, answer, coverage, card_ids, comment.\n- hand_coverage_cards.csv: item_id, rank, card_id, front, back; from shortlist + cards front/back; sorted by item_id then rank.\n- checks: exactly 15 rows per item; all card ids in cards.csv.\n- guards: forbidden parts include \"hand_labels\", \"check_\", \"_me\", \"label_\" maybe. Keep (\"hand_labels\", \"check_\", \"_me\").\n\nNote: 03h reads shortlist.csv (its own input) — fine.\n\nAlso print overlap with hand_labels_exam.csv? That would require reading hand_labels_exam.csv, which the guard forbids and which would break blindness? Reading hand_labels_exam is not forbidden per se but 03h doesn't need it. Skip — I already estimated overlap in plan. Don't read it.\n\nNow write scripts.\n\nFor 03g printing: after every step, counts.\n\nLet me write the code.\n\nStatistical quantiles: statistics.quantiles(data, n=4, method=\"inclusive\") returns [q1,q2,q3]. For p05/p10/p90 use n=100 → 99 values; index [4],[9],[89]. n=100 with 303 values fine. Use n=100 inclusive.\n\nNow write files.\n\nAlso add \"items with empty answer text\" print.\n\nConsider mean/min/max tokens per doc for cards and items.\n\nLet me write 03g.\n\n```python\n#!/usr/bin/env python\n\"\"\"For each exam item, rank the 779 cards by TF-IDF cosine similarity.\n\nRun from the repository root with:\n\n    uv run python src/03g_shortlist.py\n...\n\"\"\"\n```\n\nFull code:\n\n```python\nfrom __future__ import annotations\n\nimport csv\nimport math\nimport re\nimport statistics\nimport sys\nfrom collections import Counter, defaultdict\nfrom pathlib import Path\n\nROOT = Path(__file__).resolve().parents[1]\nDERIVED = ROOT / \"data\" / \"derived\"\nCARDS_CSV = DERIVED / \"cards.csv\"\nITEMS_CSV = DERIVED / \"items.csv\"\nSHORTLIST_CSV = DERIVED / \"shortlist.csv\"\nBATCH_DIR = DERIVED / \"exam_batches\"\n\nEXPECTED_CARDS = 779\nEXPECTED_ITEMS = 303\nTOP_N = 15\nBATCH_SIZE = 10\nLOW_SCORE = 0.05\n\nSHORTLIST_FIELDS = [\"item_id\", \"rank\", \"card_id\", \"score\"]\nBATCH_FIELDS = [\"item_id\", \"question\", \"answer\", \"rank\", \"card_id\", \"front\", \"back\"]\n\nFORBIDDEN_NAME_PARTS = (\"hand_labels\", \"check_\", \"_me\")\nSTALE_BATCH = re.compile(r\"ebatch_\\d{3}\\.csv\")\n\nTOKEN_RE = re.compile(r\"[a-z0-9_]+\")\nSTOPWORDS = frozenset(...)\n```\n\nFunctions: display_path, _assert_under_derived, _assert_allowed, read_table, tokenize, build_vectors, write_csv.\n\nmain flow with prints.\n\nRanking function:\n\n```python\ndef rank_items(items, card_ids, card_counts, card_norms, idf, postings):\n    rows = []\n    rank1 = []\n    for item in items:\n        counts = Counter(t for t in tokenize(item_text(item)) if t in idf)\n        ...\n```\n\nWait: careful — item doc text should be question_text + answer_text. Use \" \" join.\n\nIf not counts: scores all zero → top 15 = first 15 card_ids sorted.\n\nCompute item_norm = sqrt(sum((c*idf[t])**2)).\n\ndot = defaultdict(float)\nfor t, c in counts.items():\n    w = c * idf[t] * idf[t]  # ci * idf * (tf * idf)\n    for idx, tf in postings[t]:\n        dot[idx] += w * tf\n\nscore = dot[idx] / (item_norm * card_norms[idx]) — but iterate only over cards in dot; others 0.0.\n\nThen candidates = [(score, cid) for idx, score...] plus zeros. For top15 need all 779; build list of (-score, cid) for full: scores array init 0.0 length n.\n\nThen order = sorted(range(n), key=lambda i: (-scores[i], card_ids[i])) [:15].\n\nFine, 236k sorts small.\n\nPrint summary stats.\n\nFor zero-overlap items: count where item counts empty or dot empty.\n\nWrite shortlist rows.\n\nBatch: items in file order; chunks of 10.\n\nBatch rows: for each item, for each of its 15 rows: item_id, question, answer, rank, card_id, front, back.\n\nAlso verify total 4545 = 303*15.\n\nNow writing stale removal: after checks, before writing.\n\nLet me write it now.\n\nAlso print score distribution of rank-1 card: collect rank1 scores with item ids.\n\nPrint 5 highest/lowest.\n\nPrint low-score items list.\n\nLet's write the actual file.\n\nFor 6 decimals writing: f\"{score:.6f}\". If score rounds to 0.000000 for tiny positives, fine.\n\nNow 03h.\n\nChecks: shortlist 4545 rows, 303 distinct items, 15 each.\n\nWrite.\n\nLet me now create both files and run.\n\nCareful with the write tool and Windows path.\n\nI'll write 03g now.",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796151616593,
+      "completed": 1796151672032
+     }
+    },
+    {
+     "type": "text",
+     "text": "Approved — writing both scripts now."
+    },
+    {
+     "type": "tool",
+     "id": "call_7a6f8820d6a146b58c2e4a0e",
+     "name": "write",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "path": "C:\\Users\\ogguo\\my-analysis\\src\\03g_shortlist.py",
+       "content": "#!/usr/bin/env python\n\"\"\"Rank the 779 cards against each of the 303 exam items by TF-IDF cosine.\n\nRun from the repository root with:\n\n    uv run python src/03g_shortlist.py\n\nReads\n-----\ndata/derived/cards.csv\n    Columns card_id, lecture, slides, front, back, pass, rule_version.\n    Card text = front + \" \" + back.\ndata/derived/items.csv\n    Columns item_id, exam, question, part, points, question_text, answer_text,\n    answer_source, page, shared_block.\n    Item text = question_text + \" \" + answer_text (empty answer for the 4\n    fa24 items that share one solution box).\n\nWrites\n------\ndata/derived/shortlist.csv\n    item_id, rank, card_id, score; 303 items x 15 cards = 4,545 rows.\ndata/derived/exam_batches/ebatch_001.csv ... ebatch_031.csv\n    item_id, question, answer, rank, card_id, front, back; one row per item\n    and candidate card.  10 items per batch in items.csv order, last batch 3.\n\nMethod\n------\n- Lowercase; tokens are runs of ASCII letters, digits and underscore\n  (re.findall(r\"[a-z0-9_]+\", text)); drop tokens shorter than 2 characters,\n  then drop the fixed stopword list below.\n- idf over the 779 cards only: idf(t) = ln(779 / df(t)), df = number of cards\n  containing t.  No smoothing (every counted term has df >= 1).\n- tf = raw count.  Cosine is invariant to any per-document scaling, so raw\n  counts and relative frequencies give identical ranks and identical scores.\n- A term that occurs in no card has no idf; item tokens outside the card\n  vocabulary are dropped.  An item that shares no term with any card scores\n  0.0 against every card and still gets 15 candidates (lowest card ids first).\n- score = sum_t tf_item * idf^2 * tf_card / (||item|| * ||card||), in [0, 1].\n- Rank by (-score, card_id), keep the top 15.  Ranking uses full precision;\n  only the written score is rounded to 6 decimals.\n\nEncodings: both outputs are UTF-8 without BOM, LF line endings.\n\nThe script opens only the two input paths above and its own output files,\nnever scans data/derived/, and refuses any path whose name contains\n\"hand_labels\", \"check_\" or \"_me\", so the blind hand-label sets cannot leak in.\nHard checks run before anything is written; a failure prints and exits 1.\n\"\"\"\n\nfrom __future__ import annotations\n\nimport csv\nimport math\nimport re\nimport statistics\nimport sys\nfrom collections import Counter\nfrom pathlib import Path\n\nROOT = Path(__file__).resolve().parents[1]\nDERIVED = ROOT / \"data\" / \"derived\"\nCARDS_CSV = DERIVED / \"cards.csv\"\nITEMS_CSV = DERIVED / \"items.csv\"\nSHORTLIST_CSV = DERIVED / \"shortlist.csv\"\nBATCH_DIR = DERIVED / \"exam_batches\"\n\nEXPECTED_CARDS = 779\nEXPECTED_ITEMS = 303\nTOP_N = 15\nBATCH_SIZE = 10\nLOW_SCORE = 0.05\nSCORE_DECIMALS = 6\n\nSHORTLIST_FIELDS = [\"item_id\", \"rank\", \"card_id\", \"score\"]\nBATCH_FIELDS = [\n    \"item_id\",\n    \"question\",\n    \"answer\",\n    \"rank\",\n    \"card_id\",\n    \"front\",\n    \"back\",\n]\n\nFORBIDDEN_NAME_PARTS = (\"hand_labels\", \"check_\", \"_me\")\nSTALE_BATCH = re.compile(r\"ebatch_\\d{3}\\.csv\")\n\nTOKEN_RE = re.compile(r\"[a-z0-9_]+\")\n\n# Short fixed English stopword list.  No course-specific words: adding terms\n# such as \"dataframe\" or \"slide\" would tune the shortlist by hand.\nSTOPWORDS = frozenset(\n    \"\"\"\n    a about above after again all also am an and any are as at be because been\n    before being below between both but by can could did do does doing down\n    during each few for from further had has have having he her here hers him\n    his how i if in into is it its itself just me more most my no nor not of\n    off on once only or other our out over own same she should so some such\n    than that the their them then there these they this those through to too\n    under until up very was we were what when where which while who whom why\n    will with would you your\n    \"\"\".split()\n)\n\n\ndef display_path(path: Path) -> str:\n    \"\"\"Show a repo-relative path when possible, else the absolute path.\"\"\"\n    try:\n        return path.relative_to(ROOT).as_posix()\n    except ValueError:\n        return str(path)\n\n\ndef _guard(path: Path) -> None:\n    \"\"\"Refuse the blind sets, and anything outside data/derived/.\"\"\"\n    name = path.name.lower()\n    for part in FORBIDDEN_NAME_PARTS:\n        if part in name:\n            raise RuntimeError(\n                f\"refusing to open {path.name!r}: name contains {part!r}\"\n            )\n    try:\n        path.resolve().relative_to(DERIVED.resolve())\n    except ValueError as exc:\n        raise RuntimeError(\n            f\"refusing to open {path}: outside {display_path(DERIVED)}/\"\n        ) from exc\n\n\ndef read_table(path: Path, required: set[str]) -> list[dict]:\n    \"\"\"Read one derived CSV with utf-8-sig and check its columns.\"\"\"\n    _guard(path)\n    if not path.is_file():\n        raise RuntimeError(f\"missing input: {display_path(path)}\")\n    with path.open(\"r\", encoding=\"utf-8-sig\", newline=\"\") as handle:\n        reader = csv.DictReader(handle)\n        rows = list(reader)\n        fields = set(reader.fieldnames or [])\n    missing = required - fields\n    if missing:\n        raise RuntimeError(\n            f\"{path.name}: missing column(s): {', '.join(sorted(missing))}\"\n        )\n    return rows\n\n\ndef tokenize(text: str) -> list[str]:\n    \"\"\"Lowercase, keep [a-z0-9_]+ runs of 2+ characters, drop stopwords.\"\"\"\n    return [\n        token\n        for token in TOKEN_RE.findall(text.lower())\n        if len(token) >= 2 and token not in STOPWORDS\n    ]\n\n\ndef write_csv(path: Path, fields: list[str], rows: list[dict]) -> None:\n    \"\"\"Write a CSV as UTF-8 without BOM with Unix newlines.\"\"\"\n    _guard(path)\n    with path.open(\"w\", encoding=\"utf-8\", newline=\"\") as handle:\n        writer = csv.DictWriter(handle, fieldnames=fields, lineterminator=\"\\n\")\n        writer.writeheader()\n        writer.writerows(rows)\n\n\ndef describe(values: list[float]) -> str:\n    \"\"\"One-line min / percentiles / max / mean / sd of a score list.\"\"\"\n    ordered = sorted(values)\n    hundreds = statistics.quantiles(ordered, n=100, method=\"inclusive\")\n    quarters = statistics.quantiles(ordered, n=4, method=\"inclusive\")\n    return (\n        f\"n={len(ordered)}  min={ordered[0]:.4f}  p05={hundreds[4]:.4f}  \"\n        f\"p10={hundreds[9]:.4f}  q1={quarters[0]:.4f}  \"\n        f\"median={quarters[1]:.4f}  q3={quarters[2]:.4f}  \"\n        f\"p90={hundreds[89]:.4f}  max={ordered[-1]:.4f}  \"\n        f\"mean={statistics.fmean(ordered):.4f}  \"\n        f\"sd={statistics.stdev(ordered):.4f}\"\n    )\n\n\ndef main() -> int:\n    sys.stdout.reconfigure(encoding=\"utf-8\", errors=\"replace\")\n    problems: list[str] = []\n\n    try:\n        card_rows = read_table(CARDS_CSV, {\"card_id\", \"front\", \"back\"})\n        item_rows = read_table(\n            ITEMS_CSV, {\"item_id\", \"question_text\", \"answer_text\"}\n        )\n    except (OSError, RuntimeError) as exc:\n        print(f\"ERROR: {exc}\", file=sys.stderr)\n        return 1\n\n    # --- Step 1: input counts -------------------------------------------\n    print(\"TF-IDF shortlist\")\n    print(f\"  cards.csv:   {len(card_rows):>4} rows read (expected {EXPECTED_CARDS})\")\n    print(f\"  items.csv:   {len(item_rows):>4} rows read (expected {EXPECTED_ITEMS})\")\n\n    if len(card_rows) != EXPECTED_CARDS:\n        problems.append(f\"cards.csv: {len(card_rows)} rows, expected {EXPECTED_CARDS}\")\n    if len(item_rows) != EXPECTED_ITEMS:\n        problems.append(f\"items.csv: {len(item_rows)} rows, expected {EXPECTED_ITEMS}\")\n\n    card_ids = [(row.get(\"card_id\") or \"\").strip() for row in card_rows]\n    item_ids = [(row.get(\"item_id\") or \"\").strip() for row in item_rows]\n    if not all(card_ids):\n        problems.append(\"cards.csv: an empty card_id\")\n    if not all(item_ids):\n        problems.append(\"items.csv: an empty item_id\")\n    if len(set(card_ids)) != len(card_ids):\n        problems.append(\"cards.csv: duplicate card_id\")\n    if len(set(item_ids)) != len(item_ids):\n        problems.append(\"items.csv: duplicate item_id\")\n\n    if problems:\n        print(f\"ERROR: {len(problems)} problem(s); nothing computed\", file=sys.stderr)\n        for problem in problems:\n            print(f\"  - {problem}\", file=sys.stderr)\n        return 1\n\n    card_texts = [\n        f\"{row.get('front') or ''} {row.get('back') or ''}\" for row in card_rows\n    ]\n    item_texts = [\n        f\"{row.get('question_text') or ''} {row.get('answer_text') or ''}\"\n        for row in item_rows\n    ]\n    empty_answers = [\n        item_ids[i]\n        for i, row in enumerate(item_rows)\n        if not (row.get(\"answer_text\") or \"\").strip()\n    ]\n\n    # --- Step 2: vectors -------------------------------------------------\n    card_counts = [Counter(tokenize(text)) for text in card_texts]\n    doc_freq: Counter[str] = Counter()\n    for counts in card_counts:\n        doc_freq.update(counts.keys())\n    vocabulary = set(doc_freq)\n    n_cards = len(card_rows)\n    idf = {term: math.log(n_cards / df) for term, df in doc_freq.items()}\n\n    # term -> [(card index, tf)] for the dot products.\n    postings: dict[str, list[tuple[int, int]]] = {term: [] for term in vocabulary}\n    for index, counts in enumerate(card_counts):\n        for term, tf in counts.items():\n            postings[term].append((index, tf))\n\n    card_norms = [\n        math.sqrt(sum((tf * idf[term]) ** 2 for term, tf in counts.items()))\n        for counts in card_counts\n    ]\n    card_lengths = [sum(counts.values()) for counts in card_counts]\n\n    item_counts = [Counter(tokenize(text)) for text in item_texts]\n    item_lengths = [sum(counts.values()) for counts in item_counts]\n\n    print()\n    print(f\"  cards:       {len(card_lengths):>4} documents tokenised; \"\n          f\"tokens per card min={min(card_lengths)} \"\n          f\"mean={statistics.fmean(card_lengths):.1f} max={max(card_lengths)}\")\n    print(f\"  items:       {len(item_lengths):>4} documents tokenised; \"\n          f\"tokens per item min={min(item_lengths)} \"\n          f\"mean={statistics.fmean(item_lengths):.1f} max={max(item_lengths)}\")\n    print(f\"  vocabulary:  {len(vocabulary):>4} terms in the 779 cards \"\n          f\"(idf = ln({n_cards}/df))\")\n    print(f\"  stopwords:   {len(STOPWORDS):>4} fixed terms dropped before counting\")\n    print(f\"  empty answers: {len(empty_answers)} item(s), matched on the question \"\n          f\"only: {', '.join(empty_answers) if empty_answers else 'none'}\")\n\n    if any(norm <= 0 for norm in card_norms):\n        problems.append(\"a card has an empty vector\")\n\n    # --- Step 3: cosine and top 15 --------------------------------------\n    scores_by_item: list[list[float]] = []\n    order_by_item: list[list[int]] = []\n    zero_overlap: list[str] = []\n    item_vocab_dropped: list[int] = []\n\n    for counts in item_counts:\n        kept = {term: tf for term, tf in counts.items() if term in vocabulary}\n        item_vocab_dropped.append(sum(counts.values()) - sum(kept.values()))\n        scores = [0.0] * n_cards\n        if kept:\n            norm = math.sqrt(sum((tf * idf[term]) ** 2 for term, tf in kept.items()))\n            for term, tf in kept.items():\n                weight = tf * idf[term] ** 2\n                for index, card_tf in postings[term]:\n                    scores[index] += weight * card_tf\n            if norm > 0:\n                scores = [\n                    dot / (norm * card_norms[index]) if dot else 0.0\n                    for index, dot in enumerate(scores)\n                ]\n        if not any(scores):\n            zero_overlap.append(item_ids[len(scores_by_item)])\n        order = sorted(range(n_cards), key=lambda i: (-scores[i], card_ids[i]))\n        scores_by_item.append(scores)\n        order_by_item.append(order[:TOP_N])\n\n    print(f\"  items whose tokens are all outside the card vocabulary: \"\n          f\"{sum(1 for n in item_vocab_dropped if n and n == item_lengths[item_vocab_dropped.index(n)])} \"\n          \"item(s)\") if False else None\n    print(f\"  items with no shared term with any card: {len(zero_overlap)} \"\n          f\"(still given 15 candidates: {', '.join(zero_overlap) if zero_overlap else 'none'})\")\n\n    # --- Step 4: outputs -------------------------------------------------\n    shortlist_rows: list[dict] = []\n    rank1_scores: list[float] = []\n    for item_index, (item_id, order) in enumerate(zip(item_ids, order_by_item)):\n        scores = scores_by_item[item_index]\n        for rank, card_index in enumerate(order, start=1):\n            score = scores[card_index]\n            shortlist_rows.append(\n                {\n                    \"item_id\": item_id,\n                    \"rank\": rank,\n                    \"card_id\": card_ids[card_index],\n                    \"score\": f\"{score:.{SCORE_DECIMALS}f}\",\n                }\n            )\n        rank1_scores.append(scores[order[0]])\n\n    expected_shortlist = EXPECTED_ITEMS * TOP_N\n    if len(shortlist_rows) != expected_shortlist:\n        problems.append(\n            f\"shortlist has {len(shortlist_rows)} rows, expected {expected_shortlist}\"\n        )\n\n    batches = [\n        list(range(start, min(start + BATCH_SIZE, len(item_rows))))\n        for start in range(0, len(item_rows), BATCH_SIZE)\n    ]\n    card_by_id = {\n        row[\"card_id\"]: row for row in card_rows if (row.get(\"card_id\") or \"\").strip()\n    }\n    batch_rows_per_file: list[int] = []\n    for batch in batches:\n        rows_in_file = 0\n        for item_index in batch:\n            for rank, card_index in enumerate(order_by_item[item_index], start=1):\n                card = card_by_id[card_ids[card_index]]\n                rows_in_file += 1\n        batch_rows_per_file.append(rows_in_file)\n\n    print()\n    print(f\"  shortlist:   {len(shortlist_rows):>4} rows \"\n          f\"({EXPECTED_ITEMS} items x {TOP_N} cards)\")\n    print(f\"  batches:     {len(batches):>4} files of {BATCH_SIZE} items \"\n          f\"(last has {len(batches[-1]) if batches else 0}); \"\n          f\"{sum(batch_rows_per_file)} batch rows\")\n\n    print()\n    print(\"  rank-1 score distribution (the best card of each item):\")\n    print(f\"    {describe(rank1_scores)}\")\n\n    best = sorted(zip(rank1_scores, item_ids), reverse=True)[:5]\n    worst = sorted(zip(rank1_scores, item_ids))[:5]\n    print(\"  5 highest rank-1 items:\")\n    for score, item_id in best:\n        print(f\"    {item_id:<14} {score:.4f}\")\n    print(\"  5 lowest rank-1 items:\")\n    for score, item_id in worst:\n        print(f\"    {item_id:<14} {score:.4f}\")\n\n    low = sorted(\n        (score, item_id)\n        for score, item_id in zip(rank1_scores, item_ids)\n        if score < LOW_SCORE\n    )\n    print()\n    print(f\"  items with rank-1 score < {LOW_SCORE}: {len(low)}\")\n    for score, item_id in low:\n        print(f\"    {item_id:<14} {score:.4f}\")\n\n    if problems:\n        print(f\"ERROR: {len(problems)} problem(s); no file written\", file=sys.stderr)\n        for problem in problems:\n            print(f\"  - {problem}\", file=sys.stderr)\n        return 1\n\n    # --- Step 5: write ---------------------------------------------------\n    write_csv(SHORTLIST_CSV, SHORTLIST_FIELDS, shortlist_rows)\n    print()\n    print(f\"Wrote {display_path(SHORTLIST_CSV)} ({len(shortlist_rows)} rows)\")\n\n    BATCH_DIR.mkdir(parents=True, exist_ok=True)\n    stale = sorted(\n        path\n        for path in BATCH_DIR.glob(\"ebatch_*.csv\")\n        if STALE_BATCH.fullmatch(path.name)\n    )\n    for path in stale:\n        _guard(path)\n        path.unlink()\n    if stale:\n        print(f\"Removed {len(stale)} stale ebatch file(s) from \"\n              f\"{display_path(BATCH_DIR)}/\")\n\n    for number, batch in enumerate(batches, start=1):\n        rows: list[dict] = []\n        for item_index in batch:\n            item_id = item_ids[item_index]\n            question = item_rows[item_index].get(\"question_text\") or \"\"\n            answer = item_rows[item_index].get(\"answer_text\") or \"\"\n            for rank, card_index in enumerate(order_by_item[item_index], start=1):\n                card = card_by_id[card_ids[card_index]]\n                rows.append(\n                    {\n                        \"item_id\": item_id,\n                        \"question\": question,\n                        \"answer\": answer,\n                        \"rank\": rank,\n                        \"card_id\": card_ids[card_index],\n                        \"front\": card.get(\"front\") or \"\",\n                        \"back\": card.get(\"back\") or \"\",\n                    }\n                )\n        write_csv(BATCH_DIR / f\"ebatch_{number:03d}.csv\", BATCH_FIELDS, rows)\n\n    print(f\"Wrote {len(batches)} files to {display_path(BATCH_DIR)}/ \"\n          f\"({sum(batch_rows_per_file)} rows total)\")\n    return 0\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Created file successfully: src/03g_shortlist.py"
+       }
+      ],
+      "metadata": {
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": 1796151637533,
+      "ran": 1796151672039,
+      "completed": 1796151672053
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "81449790f8696728bc21ad99c1264acfcfa5b3c4",
+    "end": "f455e573a3219431a4599a402f407a11c95f3b00",
+    "files": [
+     "src/03g_shortlist.py"
+    ]
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 28562,
+    "output": 4575,
+    "reasoning": 1985,
+    "cache": {
+     "read": 2816,
+     "write": 0
+    }
+   },
+   "id": "msg_232fa60ab001Q68tt6fe7ccXbu",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796151672601,
+    "firstToken": 1796151674229,
+    "streamed": 1796151678014,
+    "completed": 1796151678562
+   },
+   "agent": "build",
+   "model": {
+    "id": "deepseek-v4.1-flash",
+    "providerID": "opencode-go",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "I left a weird dead line:\n\n```python\n    print(f\"  items whose tokens are all outside the card vocabulary: \"\n          f\"{sum(1 for n in item_vocab_dropped if n and n == item_lengths[item_vocab_dropped.index(n)])} \"\n          \"item(s)\") if False else None\n```\n\nThat's garbage. Remove it and instead print dropped-token count properly.\n\nReplace with:\n\n```python\n    fully_dropped = sum(\n        1 for kept_dropped, length in zip(item_vocab_dropped, item_lengths)\n        if length and kept_dropped == length\n    )\n    print(f\"  item tokens dropped (no card idf): {sum(item_vocab_dropped)} \"\n          f\"of {sum(item_lengths)}; {fully_dropped} item(s) left with no term\")\n```\n\nAlso fix type annotation: item_vocab_dropped holds ints; name it dropped_counts.\n\nLet me edit.",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796151674231,
+      "completed": 1796151678008
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call_921f4853e2834d1c8345b43a",
+     "name": "edit",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "path": "C:\\Users\\ogguo\\my-analysis\\src\\03g_shortlist.py",
+       "oldString": "    print(f\"  items whose tokens are all outside the card vocabulary: \"\n          f\"{sum(1 for n in item_vocab_dropped if n and n == item_lengths[item_vocab_dropped.index(n)])} \"\n          \"item(s)\") if False else None\n    print(f\"  items with no shared term with any card: {len(zero_overlap)} \"",
+       "newString": "    fully_dropped = sum(\n        1\n        for dropped, length in zip(item_vocab_dropped, item_lengths)\n        if length and dropped == length\n    )\n    print(f\"  item tokens outside the card vocabulary: {sum(item_vocab_dropped)} \"\n          f\"of {sum(item_lengths)} dropped; {fully_dropped} item(s) left with \"\n          \"no term\")\n    print(f\"  items with no shared term with any card: {len(zero_overlap)} \""
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Edited src/03g_shortlist.py (1 replacement)"
+       }
+      ],
+      "metadata": {
+       "files": [
+        {
+         "file": "src/03g_shortlist.py",
+         "patch": "Index: src/03g_shortlist.py\n===================================================================\n--- src/03g_shortlist.py\n+++ src/03g_shortlist.py\n@@ -297,11 +297,16 @@\n         order = sorted(range(n_cards), key=lambda i: (-scores[i], card_ids[i]))\n         scores_by_item.append(scores)\n         order_by_item.append(order[:TOP_N])\n \n-    print(f\"  items whose tokens are all outside the card vocabulary: \"\n-          f\"{sum(1 for n in item_vocab_dropped if n and n == item_lengths[item_vocab_dropped.index(n)])} \"\n-          \"item(s)\") if False else None\n+    fully_dropped = sum(\n+        1\n+        for dropped, length in zip(item_vocab_dropped, item_lengths)\n+        if length and dropped == length\n+    )\n+    print(f\"  item tokens outside the card vocabulary: {sum(item_vocab_dropped)} \"\n+          f\"of {sum(item_lengths)} dropped; {fully_dropped} item(s) left with \"\n+          \"no term\")\n     print(f\"  items with no shared term with any card: {len(zero_overlap)} \"\n           f\"(still given 15 candidates: {', '.join(zero_overlap) if zero_overlap else 'none'})\")\n \n     # --- Step 4: outputs -------------------------------------------------\n",
+         "status": "modified",
+         "additions": 8,
+         "deletions": 3
+        }
+       ],
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": 1796151676233,
+      "ran": 1796151678012,
+      "completed": 1796151678023
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "f455e573a3219431a4599a402f407a11c95f3b00",
+    "end": "f24493ac92308a0040ada82bd46f7dd4055c67cd",
+    "files": [
+     "src/03g_shortlist.py"
+    ]
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 6601,
+    "output": 287,
+    "reasoning": 217,
+    "cache": {
+     "read": 31360,
+     "write": 0
+    }
+   },
+   "id": "msg_232fb7f14001gUiu1qJAJfParB",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796151678581,
+    "firstToken": 1796151680043,
+    "streamed": 1796151684257,
+    "completed": 1796151684878
+   },
+   "agent": "build",
+   "model": {
+    "id": "deepseek-v4.1-flash",
+    "providerID": "opencode-go",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "Wait: `zero_overlap` is appended with `item_ids[len(scores_by_item)]` — at that point scores_by_item hasn't been appended yet, so len(scores_by_item) equals current item index. That's correct. But cleaner: use enumerate. Let me refactor the loop to use enumerate for clarity, and also `zero_overlap` check `not any(scores)` — after normalization; if kept non-empty but norm>0, scores could all be 0 only if dot all zero impossible. Fine.\n\nLet me fix the loop to enumerate for clarity.",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796151680044,
+      "completed": 1796151684251
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call_b1d8ac54b28b4c21bc5db36f",
+     "name": "edit",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "newString": "    for item_index, counts in enumerate(item_counts):\n        kept = {term: tf for term, tf in counts.items() if term in vocabulary}\n        item_vocab_dropped.append(sum(counts.values()) - sum(kept.values()))\n        scores = [0.0] * n_cards\n        if kept:\n            norm = math.sqrt(sum((tf * idf[term]) ** 2 for term, tf in kept.items()))\n            for term, tf in kept.items():\n                weight = tf * idf[term] ** 2\n                for index, card_tf in postings[term]:\n                    scores[index] += weight * card_tf\n            if norm > 0:\n                scores = [\n                    dot / (norm * card_norms[index]) if dot else 0.0\n                    for index, dot in enumerate(scores)\n                ]\n        if not any(scores):\n            zero_overlap.append(item_ids[item_index])",
+       "oldString": "    for counts in item_counts:\n        kept = {term: tf for term, tf in counts.items() if term in vocabulary}\n        item_vocab_dropped.append(sum(counts.values()) - sum(kept.values()))\n        scores = [0.0] * n_cards\n        if kept:\n            norm = math.sqrt(sum((tf * idf[term]) ** 2 for term, tf in kept.items()))\n            for term, tf in kept.items():\n                weight = tf * idf[term] ** 2\n                for index, card_tf in postings[term]:\n                    scores[index] += weight * card_tf\n            if norm > 0:\n                scores = [\n                    dot / (norm * card_norms[index]) if dot else 0.0\n                    for index, dot in enumerate(scores)\n                ]\n        if not any(scores):\n            zero_overlap.append(item_ids[len(scores_by_item)])",
+       "path": "C:\\Users\\ogguo\\my-analysis\\src\\03g_shortlist.py"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Edited src/03g_shortlist.py (1 replacement)"
+       }
+      ],
+      "metadata": {
+       "files": [
+        {
+         "file": "src/03g_shortlist.py",
+         "patch": "Index: src/03g_shortlist.py\n===================================================================\n--- src/03g_shortlist.py\n+++ src/03g_shortlist.py\n@@ -276,9 +276,9 @@\n     order_by_item: list[list[int]] = []\n     zero_overlap: list[str] = []\n     item_vocab_dropped: list[int] = []\n \n-    for counts in item_counts:\n+    for item_index, counts in enumerate(item_counts):\n         kept = {term: tf for term, tf in counts.items() if term in vocabulary}\n         item_vocab_dropped.append(sum(counts.values()) - sum(kept.values()))\n         scores = [0.0] * n_cards\n         if kept:\n@@ -292,9 +292,9 @@\n                     dot / (norm * card_norms[index]) if dot else 0.0\n                     for index, dot in enumerate(scores)\n                 ]\n         if not any(scores):\n-            zero_overlap.append(item_ids[len(scores_by_item)])\n+            zero_overlap.append(item_ids[item_index])\n         order = sorted(range(n_cards), key=lambda i: (-scores[i], card_ids[i]))\n         scores_by_item.append(scores)\n         order_by_item.append(order[:TOP_N])\n \n",
+         "status": "modified",
+         "additions": 2,
+         "deletions": 2
+        }
+       ],
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": 1796151681211,
+      "ran": 1796151684256,
+      "completed": 1796151684285
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "f24493ac92308a0040ada82bd46f7dd4055c67cd",
+    "end": "291084e79d406f0efd739ac6e52be69fbbc0daac",
+    "files": [
+     "src/03g_shortlist.py"
+    ]
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 600,
+    "output": 489,
+    "reasoning": 119,
+    "cache": {
+     "read": 37888,
+     "write": 0
+    }
+   },
+   "id": "msg_232fb966f001gRyciwsjQkZX0H",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796151684895,
+    "firstToken": 1796151687566,
+    "streamed": 1796151708864,
+    "completed": 1796151709402
+   },
+   "agent": "build",
+   "model": {
+    "id": "deepseek-v4.1-flash",
+    "providerID": "opencode-go",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "Also `item_vocab_dropped: list[int]` annotation is fine.\n\nOne issue: `_guard` blocks names containing \"check_\" — but card/items paths fine.\n\nAnother: `_guard` on output dir path BATCH_DIR (exam_batches) — relative to DERIVED works since resolve of nonexistent path works.\n\nPotential guard failure: `_guard(BATCH_DIR / \"ebatch_001.csv\")` → name \"ebatch_001.csv\" — contains \"check_\"? no. \"_me\"? no. \"hand_labels\"? no. Good.\n\nNow 03h.\n\nRead items.csv (303), shortlist.csv (4545), cards.csv. Sample 30. Build output.\n\nAlso should 03h guard shortlist name? \"shortlist.csv\" fine.\n\nWrite code.",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796151687567,
+      "completed": 1796151708860
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call_c515d5a67816486d8b90cc2b",
+     "name": "write",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "content": "#!/usr/bin/env python\n\"\"\"Draw the 30 exam items for my blind coverage judgements.\n\nRun from the repository root with:\n\n    uv run python src/03h_sample_coverage.py\n\nReads\n-----\ndata/derived/items.csv\n    Columns item_id, exam, question, part, points, question_text, answer_text,\n    answer_source, page, shared_block.\ndata/derived/shortlist.csv\n    Columns item_id, rank, card_id, score; from src/03g_shortlist.py,\n    303 items x 15 cards.\ndata/derived/cards.csv\n    Columns card_id, lecture, slides, front, back, pass, rule_version.\n\nWrites\n------\ndata/derived/hand_coverage_items.csv\n    item_id, question, answer, coverage, card_ids, comment; 30 rows.\n    question = question_text, answer = answer_text.  The last three columns\n    are empty strings for my hand judgement.\ndata/derived/hand_coverage_cards.csv\n    item_id, rank, card_id, front, back; 30 items x 15 cards = 450 rows,\n    sorted by item_id and rank, taken from shortlist.csv and cards.csv.\n\nThe 30 items are drawn with random.Random(48).sample on the sorted item_id\nlist of all 303 items (no exclusions), so the draw is reproducible across\nruns and Python versions; the ids are then sorted and the files are written\nin that sorted order.  The sample may overlap the 200 hand-label items; that\ndoes not bias R4.\n\nEncodings: both outputs are UTF-8 without BOM, LF line endings.\n\nThe script opens only the three input paths above and its own output files,\nnever scans data/derived/, and refuses any path whose name contains\n\"hand_labels\", \"check_\" or \"_me\", so the blind hand-label sets cannot leak in.\nHard checks run before anything is written; a failure prints and exits 1.\n\"\"\"\n\nfrom __future__ import annotations\n\nimport csv\nimport random\nimport sys\nfrom collections import Counter\nfrom pathlib import Path\n\nROOT = Path(__file__).resolve().parents[1]\nDERIVED = ROOT / \"data\" / \"derived\"\nITEMS_CSV = DERIVED / \"items.csv\"\nSHORTLIST_CSV = DERIVED / \"shortlist.csv\"\nCARDS_CSV = DERIVED / \"cards.csv\"\nHAND_ITEMS_CSV = DERIVED / \"hand_coverage_items.csv\"\nHAND_CARDS_CSV = DERIVED / \"hand_coverage_cards.csv\"\n\nSAMPLE_SEED = 48\nSAMPLE_SIZE = 30\nTOP_N = 15\nEXPECTED_ITEMS = 303\nEXPECTED_CARDS = 779\nEXPECTED_SHORTLIST = EXPECTED_ITEMS * TOP_N\n\nHAND_ITEMS_FIELDS = [\"item_id\", \"question\", \"answer\", \"coverage\", \"card_ids\", \"comment\"]\nHAND_CARDS_FIELDS = [\"item_id\", \"rank\", \"card_id\", \"front\", \"back\"]\n\nFORBIDDEN_NAME_PARTS = (\"hand_labels\", \"check_\", \"_me\")\n\n\ndef display_path(path: Path) -> str:\n    \"\"\"Show a repo-relative path when possible, else the absolute path.\"\"\"\n    try:\n        return path.relative_to(ROOT).as_posix()\n    except ValueError:\n        return str(path)\n\n\ndef _guard(path: Path) -> None:\n    \"\"\"Refuse the blind sets, and anything outside data/derived/.\"\"\"\n    name = path.name.lower()\n    for part in FORBIDDEN_NAME_PARTS:\n        if part in name:\n            raise RuntimeError(\n                f\"refusing to open {path.name!r}: name contains {part!r}\"\n            )\n    try:\n        path.resolve().relative_to(DERIVED.resolve())\n    except ValueError as exc:\n        raise RuntimeError(\n            f\"refusing to open {path}: outside {display_path(DERIVED)}/\"\n        ) from exc\n\n\ndef read_table(path: Path, required: set[str]) -> list[dict]:\n    \"\"\"Read one derived CSV with utf-8-sig and check its columns.\"\"\"\n    _guard(path)\n    if not path.is_file():\n        raise RuntimeError(f\"missing input: {display_path(path)}\")\n    with path.open(\"r\", encoding=\"utf-8-sig\", newline=\"\") as handle:\n        reader = csv.DictReader(handle)\n        rows = list(reader)\n        fields = set(reader.fieldnames or [])\n    missing = required - fields\n    if missing:\n        raise RuntimeError(\n            f\"{path.name}: missing column(s): {', '.join(sorted(missing))}\"\n        )\n    return rows\n\n\ndef write_csv(path: Path, fields: list[str], rows: list[dict]) -> None:\n    \"\"\"Write a CSV as UTF-8 without BOM with Unix newlines.\"\"\"\n    _guard(path)\n    with path.open(\"w\", encoding=\"utf-8\", newline=\"\") as handle:\n        writer = csv.DictWriter(handle, fieldnames=fields, lineterminator=\"\\n\")\n        writer.writeheader()\n        writer.writerows(rows)\n\n\ndef main() -> int:\n    sys.stdout.reconfigure(encoding=\"utf-8\", errors=\"replace\")\n    problems: list[str] = []\n\n    try:\n        item_rows = read_table(\n            ITEMS_CSV, {\"item_id\", \"question_text\", \"answer_text\"}\n        )\n        shortlist_rows = read_table(\n            SHORTLIST_CSV, {\"item_id\", \"rank\", \"card_id\", \"score\"}\n        )\n        card_rows = read_table(CARDS_CSV, {\"card_id\", \"front\", \"back\"})\n    except (OSError, RuntimeError) as exc:\n        print(f\"ERROR: {exc}\", file=sys.stderr)\n        return 1\n\n    print(\"Hand coverage sample\")\n    print(f\"  items.csv:      {len(item_rows):>4} rows (expected {EXPECTED_ITEMS})\")\n    print(f\"  shortlist.csv:  {len(shortlist_rows):>4} rows \"\n          f\"(expected {EXPECTED_SHORTLIST})\")\n    print(f\"  cards.csv:      {len(card_rows):>4} rows (expected {EXPECTED_CARDS})\")\n\n    if len(item_rows) != EXPECTED_ITEMS:\n        problems.append(f\"items.csv: {len(item_rows)} rows, expected {EXPECTED_ITEMS}\")\n    if len(shortlist_rows) != EXPECTED_SHORTLIST:\n        problems.append(\n            f\"shortlist.csv: {len(shortlist_rows)} rows, \"\n            f\"expected {EXPECTED_SHORTLIST}\"\n        )\n    if len(card_rows) != EXPECTED_CARDS:\n        problems.append(f\"cards.csv: {len(card_rows)} rows, expected {EXPECTED_CARDS}\")\n    if problems:\n        print(f\"ERROR: {len(problems)} problem(s); no file written\", file=sys.stderr)\n        for problem in problems:\n            print(f\"  - {problem}\", file=sys.stderr)\n        return 1\n\n    item_ids = [(row.get(\"item_id\") or \"\").strip() for row in item_rows]\n    if len(set(item_ids)) != len(item_ids):\n        problems.append(\"items.csv: duplicate item_id\")\n    item_by_id = {row[\"item_id\"].strip(): row for row in item_rows}\n\n    # Shortlist: exactly 15 rows per item, ranks 1..15, card ids known.\n    per_item: dict[str, list[dict]] = {}\n    for row in shortlist_rows:\n        item_id = (row.get(\"item_id\") or \"\").strip()\n        try:\n            rank = int(row.get(\"rank\") or \"\")\n        except ValueError:\n            problems.append(f\"shortlist: non-numeric rank for {item_id!r}\")\n            continue\n        per_item.setdefault(item_id, []).append({\"rank\": rank, **row})\n    card_ids = {(row.get(\"card_id\") or \"\").strip() for row in card_rows}\n    card_by_id = {(row.get(\"card_id\") or \"\").strip(): row for row in card_rows}\n\n    shortlisted = set(per_item)\n    if shortlisted != set(item_ids):\n        problems.append(\"shortlist.csv items do not match items.csv\")\n    for item_id, rows in per_item.items():\n        ranks = sorted(row[\"rank\"] for row in rows)\n        if len(rows) != TOP_N or ranks != list(range(1, TOP_N + 1)):\n            problems.append(\n                f\"shortlist: {item_id} has {len(rows)} rows, ranks {ranks[:3]}...\"\n            )\n        for row in rows:\n            if (row.get(\"card_id\") or \"\").strip() not in card_ids:\n                problems.append(f\"shortlist: {item_id} cites unknown card\")\n\n    print(f\"  shortlist:      {len(per_item)} items, {TOP_N} cards each; \"\n          f\"every card id found in cards.csv\" if not problems else\n          f\"  shortlist:      {len(per_item)} items with problems\")\n\n    # --- Draw -------------------------------------------------------------\n    drawn = sorted(\n        random.Random(SAMPLE_SEED).sample(sorted(item_ids), SAMPLE_SIZE)\n    )\n    dropped = len(item_ids) - len(drawn)\n\n    print()\n    print(f\"  drawn:          {len(drawn):>4} item(s) of {len(item_ids)} \"\n          f\"(seed {SAMPLE_SEED}, no exclusions)\")\n    print(f\"  dropped:        {dropped:>4} item(s) (not drawn)\")\n    print(f\"  drawn ids:      {', '.join(drawn)}\")\n    print()\n\n    items_out: list[dict] = []\n    cards_out: list[dict] = []\n    for item_id in drawn:\n        row = item_by_id[item_id]\n        items_out.append(\n            {\n                \"item_id\": item_id,\n                \"question\": row.get(\"question_text\") or \"\",\n                \"answer\": row.get(\"answer_text\") or \"\",\n                \"coverage\": \"\",\n                \"card_ids\": \"\",\n                \"comment\": \"\",\n            }\n        )\n        for entry in sorted(per_item[item_id], key=lambda r: r[\"rank\"]):\n            card = card_by_id[(entry.get(\"card_id\") or \"\").strip()]\n            cards_out.append(\n                {\n                    \"item_id\": item_id,\n                    \"rank\": entry[\"rank\"],\n                    \"card_id\": (entry.get(\"card_id\") or \"\").strip(),\n                    \"front\": card.get(\"front\") or \"\",\n                    \"back\": card.get(\"back\") or \"\",\n                }\n            )\n\n    # --- Checks -----------------------------------------------------------\n    if len(items_out) != SAMPLE_SIZE:\n        problems.append(f\"sample has {len(items_out)} rows, expected {SAMPLE_SIZE}\")\n    if len({row[\"item_id\"] for row in items_out}) != SAMPLE_SIZE:\n        problems.append(\"duplicate item_id in sample\")\n    if [row[\"item_id\"] for row in items_out] != drawn:\n        problems.append(\"sample is not in sorted item_id order\")\n    if len(cards_out) != SAMPLE_SIZE * TOP_N:\n        problems.append(\n            f\"cards file has {len(cards_out)} rows, expected {SAMPLE_SIZE * TOP_N}\"\n        )\n    per_item_counts = Counter(row[\"item_id\"] for row in cards_out)\n    if any(count != TOP_N for count in per_item_counts.values()):\n        problems.append(f\"a drawn item does not have {TOP_N} cards\")\n    if len({(row[\"item_id\"], row[\"rank\"]) for row in cards_out}) != len(cards_out):\n        problems.append(\"duplicate item_id/rank pair in cards file\")\n\n    print(f\"  hand_coverage_items.csv: {len(items_out):>4} rows\")\n    print(f\"  hand_coverage_cards.csv: {len(cards_out):>4} rows \"\n          f\"({SAMPLE_SIZE} items x {TOP_N} cards)\")\n    print()\n\n    if problems:\n        print(f\"ERROR: {len(problems)} problem(s); no file written\", file=sys.stderr)\n        for problem in problems:\n            print(f\"  - {problem}\", file=sys.stderr)\n        return 1\n\n    write_csv(HAND_ITEMS_CSV, HAND_ITEMS_FIELDS, items_out)\n    write_csv(HAND_CARDS_CSV, HAND_CARDS_FIELDS, cards_out)\n\n    print(f\"Wrote {display_path(HAND_ITEMS_CSV)} ({len(items_out)} rows)\")\n    print(f\"Wrote {display_path(HAND_CARDS_CSV)} ({len(cards_out)} rows)\")\n    return 0\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+       "path": "C:\\Users\\ogguo\\my-analysis\\src\\03h_sample_coverage.py"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Created file successfully: src/03h_sample_coverage.py"
+       }
+      ],
+      "metadata": {
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": 1796151688883,
+      "ran": 1796151708863,
+      "completed": 1796151708874
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "291084e79d406f0efd739ac6e52be69fbbc0daac",
+    "end": "8c11c7cc6cd68b7ccb9c3a89c0c3db1ed7ec29b4",
+    "files": [
+     "src/03h_sample_coverage.py"
+    ]
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 719,
+    "output": 2861,
+    "reasoning": 169,
+    "cache": {
+     "read": 38400,
+     "write": 0
+    }
+   },
+   "id": "msg_232fbaf1a001w2HltdEQWSbYYJ",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796151709421,
+    "firstToken": 1796151711426,
+    "streamed": 1796151713322,
+    "completed": 1796151713853
+   },
+   "agent": "build",
+   "model": {
+    "id": "deepseek-v4.1-flash",
+    "providerID": "opencode-go",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "Note: `per_item.setdefault(item_id, []).append({\"rank\": rank, **row})` — row contains \"rank\" string key already, and **row spread after \"rank\": rank overrides with string. Order matters: {\"rank\": rank, **row} → row's \"rank\" wins (string). Bug. Fix: use {**row, \"rank\": rank}.\n\nLet me fix.\n\nAlso the conditional print with `if not problems else` — awkward but works; simplify.\n\nRun 03g first.",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796151711427,
+      "completed": 1796151713318
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call_0b62ea53861e46639fe70449",
+     "name": "edit",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "newString": "        per_item.setdefault(item_id, []).append({**row, \"rank\": rank})",
+       "path": "C:\\Users\\ogguo\\my-analysis\\src\\03h_sample_coverage.py",
+       "oldString": "        per_item.setdefault(item_id, []).append({\"rank\": rank, **row})"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Edited src/03h_sample_coverage.py (1 replacement)"
+       }
+      ],
+      "metadata": {
+       "files": [
+        {
+         "file": "src/03h_sample_coverage.py",
+         "patch": "Index: src/03h_sample_coverage.py\n===================================================================\n--- src/03h_sample_coverage.py\n+++ src/03h_sample_coverage.py\n@@ -169,9 +169,9 @@\n             rank = int(row.get(\"rank\") or \"\")\n         except ValueError:\n             problems.append(f\"shortlist: non-numeric rank for {item_id!r}\")\n             continue\n-        per_item.setdefault(item_id, []).append({\"rank\": rank, **row})\n+        per_item.setdefault(item_id, []).append({**row, \"rank\": rank})\n     card_ids = {(row.get(\"card_id\") or \"\").strip() for row in card_rows}\n     card_by_id = {(row.get(\"card_id\") or \"\").strip(): row for row in card_rows}\n \n     shortlisted = set(per_item)\n",
+         "status": "modified",
+         "additions": 1,
+         "deletions": 1
+        }
+       ],
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": 1796151712600,
+      "ran": 1796151713321,
+      "completed": 1796151713330
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "8c11c7cc6cd68b7ccb9c3a89c0c3db1ed7ec29b4",
+    "end": "f5224389d833406291768b6dfcb527243e4e599e",
+    "files": [
+     "src/03h_sample_coverage.py"
+    ]
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 3132,
+    "output": 127,
+    "reasoning": 109,
+    "cache": {
+     "read": 39040,
+     "write": 0
+    }
+   },
+   "id": "msg_232fc0ee7001hfY5GoHMjPknFR",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796151713871,
+    "firstToken": 1796151715412,
+    "streamed": 1796151716648,
+    "completed": 1796151717140
+   },
+   "agent": "build",
+   "model": {
+    "id": "deepseek-v4.1-flash",
+    "providerID": "opencode-go",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "tool",
+     "id": "call_f56a34036a244f0ab34fcdfc",
+     "name": "edit",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "newString": "    print(f\"  shortlist:      {len(per_item)} items, {TOP_N} cards each; \"\n          f\"{len(card_ids)} distinct cards available\")",
+       "oldString": "    print(f\"  shortlist:      {len(per_item)} items, {TOP_N} cards each; \"\n          f\"every card id found in cards.csv\" if not problems else\n          f\"  shortlist:      {len(per_item)} items with problems\")",
+       "path": "C:\\Users\\ogguo\\my-analysis\\src\\03h_sample_coverage.py"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Edited src/03h_sample_coverage.py (1 replacement)"
+       }
+      ],
+      "metadata": {
+       "files": [
+        {
+         "file": "src/03h_sample_coverage.py",
+         "patch": "Index: src/03h_sample_coverage.py\n===================================================================\n--- src/03h_sample_coverage.py\n+++ src/03h_sample_coverage.py\n@@ -187,10 +187,9 @@\n             if (row.get(\"card_id\") or \"\").strip() not in card_ids:\n                 problems.append(f\"shortlist: {item_id} cites unknown card\")\n \n     print(f\"  shortlist:      {len(per_item)} items, {TOP_N} cards each; \"\n-          f\"every card id found in cards.csv\" if not problems else\n-          f\"  shortlist:      {len(per_item)} items with problems\")\n+          f\"{len(card_ids)} distinct cards available\")\n \n     # --- Draw -------------------------------------------------------------\n     drawn = sorted(\n         random.Random(SAMPLE_SEED).sample(sorted(item_ids), SAMPLE_SIZE)\n",
+         "status": "modified",
+         "additions": 1,
+         "deletions": 2
+        }
+       ],
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": 1796151715412,
+      "ran": 1796151716647,
+      "completed": 1796151716656
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "f5224389d833406291768b6dfcb527243e4e599e",
+    "end": "97b8d3963f10976607f142bd4fa908540c57577b",
+    "files": [
+     "src/03h_sample_coverage.py"
+    ]
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 319,
+    "output": 184,
+    "reasoning": 0,
+    "cache": {
+     "read": 42112,
+     "write": 0
+    }
+   },
+   "id": "msg_232fc204a00193MjR15PmVm4d9",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796151717158,
+    "firstToken": 1796151718854,
+    "streamed": 1796151719458,
+    "completed": 1796151721113
+   },
+   "agent": "build",
+   "model": {
+    "id": "deepseek-v4.1-flash",
+    "providerID": "opencode-go",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "text",
+     "text": "Now running 03g."
+    },
+    {
+     "type": "tool",
+     "id": "call_7bf41cddb5004838a0bcf814",
+     "name": "shell",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "command": "uv run python src/03g_shortlist.py",
+       "workdir": "C:\\Users\\ogguo\\my-analysis",
+       "timeout": 300000
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "TF-IDF shortlist\r\n  cards.csv:    779 rows read (expected 779)\r\n  items.csv:    303 rows read (expected 303)\r\n\r\n  cards:        779 documents tokenised; tokens per card min=1 mean=17.4 max=46\r\n  items:        303 documents tokenised; tokens per item min=13 mean=114.8 max=280\r\n  vocabulary:  2922 terms in the 779 cards (idf = ln(779/df))\r\n  stopwords:    115 fixed terms dropped before counting\r\n  empty answers: 4 item(s), matched on the question only: fa24_q3_e_i, fa24_q3_e_ii, fa24_q5_c_i, fa24_q5_d_i\r\n  item tokens outside the card vocabulary: 12484 of 34788 dropped; 0 item(s) left with no term\r\n  items with no shared term with any card: 0 (still given 15 candidates: none)\r\n\r\n  shortlist:   4545 rows (303 items x 15 cards)\r\n  batches:       31 files of 10 items (last has 3); 4545 batch rows\r\n\r\n  rank-1 score distribution (the best card of each item):\r\n    n=303  min=0.1326  p05=0.1809  p10=0.1944  q1=0.2183  median=0.2722  q3=0.3357  p90=0.3932  max=0.7565  mean=0.2870  sd=0.0880\r\n  5 highest rank-1 items:\r\n    sp23_q6_e      0.7565\r\n    sp23_q7_c      0.7446\r\n    sp24_q6_b      0.5411\r\n    fa23_q10_b     0.5161\r\n    fa24_q5_a      0.5123\r\n  5 lowest rank-1 items:\r\n    sp23_q12_a     0.1326\r\n    sp24_q7_a      0.1433\r\n    sp25_q4_b_iii  0.1497\r\n    sp23_q8_c      0.1693\r\n    fa25_q5_c_i    0.1732\r\n\r\n  items with rank-1 score < 0.05: 0\r\n\r\nWrote data/derived/shortlist.csv (4545 rows)\r\nWrote 31 files to data/derived/exam_batches/ (4545 rows total)\r\n"
+       }
+      ],
+      "metadata": {
+       "status": "completed",
+       "truncated": false,
+       "exit": 0
+      }
+     },
+     "time": {
+      "created": 1796151719049,
+      "ran": 1796151719456,
+      "completed": 1796151720419
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "97b8d3963f10976607f142bd4fa908540c57577b",
+    "end": "64b18090f7b2f51fcfaf595a789c82a450fe5da6",
+    "files": [
+     "data/derived/exam_batches/ebatch_001.csv",
+     "data/derived/exam_batches/ebatch_002.csv",
+     "data/derived/exam_batches/ebatch_003.csv",
+     "data/derived/exam_batches/ebatch_004.csv",
+     "data/derived/exam_batches/ebatch_005.csv",
+     "data/derived/exam_batches/ebatch_006.csv",
+     "data/derived/exam_batches/ebatch_007.csv",
+     "data/derived/exam_batches/ebatch_008.csv",
+     "data/derived/exam_batches/ebatch_009.csv",
+     "data/derived/exam_batches/ebatch_010.csv",
+     "data/derived/exam_batches/ebatch_011.csv",
+     "data/derived/exam_batches/ebatch_012.csv",
+     "data/derived/exam_batches/ebatch_013.csv",
+     "data/derived/exam_batches/ebatch_014.csv",
+     "data/derived/exam_batches/ebatch_015.csv",
+     "data/derived/exam_batches/ebatch_016.csv",
+     "data/derived/exam_batches/ebatch_017.csv",
+     "data/derived/exam_batches/ebatch_018.csv",
+     "data/derived/exam_batches/ebatch_019.csv",
+     "data/derived/exam_batches/ebatch_020.csv",
+     "data/derived/exam_batches/ebatch_021.csv",
+     "data/derived/exam_batches/ebatch_022.csv",
+     "data/derived/exam_batches/ebatch_023.csv",
+     "data/derived/exam_batches/ebatch_024.csv",
+     "data/derived/exam_batches/ebatch_025.csv",
+     "data/derived/exam_batches/ebatch_026.csv",
+     "data/derived/exam_batches/ebatch_027.csv",
+     "data/derived/exam_batches/ebatch_028.csv",
+     "data/derived/exam_batches/ebatch_029.csv",
+     "data/derived/exam_batches/ebatch_030.csv",
+     "data/derived/exam_batches/ebatch_031.csv",
+     "data/derived/shortlist.csv"
+    ]
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 270,
+    "output": 97,
+    "reasoning": 0,
+    "cache": {
+     "read": 42368,
+     "write": 0
+    }
+   },
+   "id": "msg_232fc2d20001ghc112GRjDu57v",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796151721129,
+    "firstToken": 1796151722739,
+    "streamed": 1796151723656,
+    "completed": 1796151724758
+   },
+   "agent": "build",
+   "model": {
+    "id": "deepseek-v4.1-flash",
+    "providerID": "opencode-go",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "Ran successfully. Note \"empty answers\" are 4 but different ids than earlier assumption; fine.\n\nNow run 03h.",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796151722740,
+      "completed": 1796151723652
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call_02fac0d729914a8aaeaf5c06",
+     "name": "shell",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "command": "uv run python src/03h_sample_coverage.py",
+       "timeout": 180000,
+       "workdir": "C:\\Users\\ogguo\\my-analysis"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Hand coverage sample\r\n  items.csv:       303 rows (expected 303)\r\n  shortlist.csv:  4545 rows (expected 4545)\r\n  cards.csv:       779 rows (expected 779)\r\n  shortlist:      303 items, 15 cards each; 779 distinct cards available\r\n\r\n  drawn:            30 item(s) of 303 (seed 48, no exclusions)\r\n  dropped:         273 item(s) (not drawn)\r\n  drawn ids:      fa23_q3_b, fa23_q7_b, fa23_q8_c, fa23_q9_b, fa24_q2_b_i, fa24_q2_d_iv, fa24_q3_a_i, fa24_q3_f, fa24_q4_a, fa24_q4_b, fa24_q6_d_i, fa24_q7_c_ii, fa24_q7_c_iii, fa25_q2_a_i, fa25_q2_b_iv, fa25_q3_d, fa25_q6_a, fa25_q6_b, sp23_q7_e, sp23_q9_d, sp24_q3_d, sp24_q7_a, sp24_q8_a, sp24_q9_a, sp24_q9_c, sp24_q9_d, sp25_q1_f_iii, sp25_q2_c_ii, sp25_q2_f, sp25_q2_g\r\n\r\n  hand_coverage_items.csv:   30 rows\r\n  hand_coverage_cards.csv:  450 rows (30 items x 15 cards)\r\n\r\nWrote data/derived/hand_coverage_items.csv (30 rows)\r\nWrote data/derived/hand_coverage_cards.csv (450 rows)\r\n"
+       }
+      ],
+      "metadata": {
+       "status": "completed",
+       "truncated": false,
+       "exit": 0
+      }
+     },
+     "time": {
+      "created": 1796151723206,
+      "ran": 1796151723655,
+      "completed": 1796151724168
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "64b18090f7b2f51fcfaf595a789c82a450fe5da6",
+    "end": "80aa5f566c71ed9c5ba4aabad94fb467d2ff2a44",
+    "files": [
+     "data/derived/hand_coverage_cards.csv",
+     "data/derived/hand_coverage_items.csv"
+    ]
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 700,
+    "output": 92,
+    "reasoning": 26,
+    "cache": {
+     "read": 42624,
+     "write": 0
+    }
+   },
+   "id": "msg_232fc3ca5001fRtj1RkSQBLx3G",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796151724776,
+    "firstToken": 1796151726290,
+    "streamed": 1796151728999,
+    "completed": 1796151729671
+   },
+   "agent": "build",
+   "model": {
+    "id": "deepseek-v4.1-flash",
+    "providerID": "opencode-go",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "Both ran. Verify outputs: no BOM, LF, row counts, header. Quick check with PowerShell bytes / Python.\n\nCheck git status (no commit). Also verify a sample batch header and that ebatch last has 45 rows.",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796151726291,
+      "completed": 1796151728994
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call_1a12600334c54509bf61aef8",
+     "name": "shell",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "command": "@'\nimport csv, pathlib\nroot = pathlib.Path(\"data/derived\")\nfor name in [\"shortlist.csv\", \"hand_coverage_items.csv\", \"hand_coverage_cards.csv\", \"exam_batches/ebatch_001.csv\", \"exam_batches/ebatch_031.csv\"]:\n    p = root / name\n    raw = p.read_bytes()\n    rows = list(csv.reader(raw.decode(\"utf-8\").splitlines()))\n    print(f\"{name}: bytes={len(raw)} bom={raw[:3] == b'\\xef\\xbb\\xbf'} crlf={b'\\r\\n' in raw} rows={len(rows)-1} header={rows[0]}\")\n'@ | uv run python -",
+       "workdir": "C:\\Users\\ogguo\\my-analysis"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "shortlist.csv: bytes=139425 bom=False crlf=False rows=4545 header=['item_id', 'rank', 'card_id', 'score']\r\nhand_coverage_items.csv: bytes=33047 bom=False crlf=False rows=30 header=['item_id', 'question', 'answer', 'coverage', 'card_ids', 'comment']\r\nhand_coverage_cards.csv: bytes=100534 bom=False crlf=False rows=450 header=['item_id', 'rank', 'card_id', 'front', 'back']\r\nexam_batches/ebatch_001.csv: bytes=204949 bom=False crlf=False rows=150 header=['item_id', 'question', 'answer', 'rank', 'card_id', 'front', 'back']\r\nexam_batches/ebatch_031.csv: bytes=41885 bom=False crlf=False rows=45 header=['item_id', 'question', 'answer', 'rank', 'card_id', 'front', 'back']\r\n"
+       }
+      ],
+      "metadata": {
+       "status": "completed",
+       "truncated": false,
+       "exit": 0
+      }
+     },
+     "time": {
+      "created": 1796151726940,
+      "ran": 1796151728996,
+      "completed": 1796151729536
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call_9db4479c745b45888e9c5c93",
+     "name": "shell",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "command": "git status --short; Get-ChildItem data/derived/exam_batches -Name | Measure-Object | Select-Object -ExpandProperty Count",
+       "workdir": "C:\\Users\\ogguo\\my-analysis"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "?? data/derived/exam_batches/\n?? data/derived/hand_coverage_cards.csv\n?? data/derived/hand_coverage_items.csv\n?? data/derived/shortlist.csv\n?? src/03g_shortlist.py\n?? src/03h_sample_coverage.py\n31\r\n"
+       }
+      ],
+      "metadata": {
+       "status": "completed",
+       "truncated": false,
+       "exit": 0
+      }
+     },
+     "time": {
+      "created": 1796151728467,
+      "ran": 1796151728998,
+      "completed": 1796151729564
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "80aa5f566c71ed9c5ba4aabad94fb467d2ff2a44",
+    "end": "80aa5f566c71ed9c5ba4aabad94fb467d2ff2a44",
+    "files": []
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 573,
+    "output": 303,
+    "reasoning": 48,
+    "cache": {
+     "read": 43264,
+     "write": 0
+    }
+   },
+   "id": "msg_232fc4ae40010jaduuBApxBUNh",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796151729686,
+    "firstToken": 1796151731181,
+    "streamed": 1796151746060,
+    "completed": 1796151746211
+   },
+   "agent": "build",
+   "model": {
+    "id": "deepseek-v4.1-flash",
+    "providerID": "opencode-go",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "All good. Nothing committed, logs/mistakes/plan untouched (git status shows only new files).\n\nReport printed output (already shown) plus verification summary and choices as implemented. Also note the 4 empty-answer items are fa24_q3_e_i, fa24_q3_e_ii, fa24_q5_c_i, fa24_q5_d_i (different from my plan-time guess \"shared block\" — actual ids).\n\nAlso note: no items below 0.05, min 0.1326, so the low-score list is empty.\n\nMention next dependency: coverage.md not existing yet.",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796151731181,
+      "completed": 1796151746041
+     }
+    },
+    {
+     "type": "text",
+     "text": "Both scripts wrote, both runs passed. Nothing committed; `logs/`, `mistakes.md`, `plan.md` untouched (git shows only new files).\n\n## Printed output: `src/03g_shortlist.py`\n\n```\nTF-IDF shortlist\n  cards.csv:    779 rows read (expected 779)\n  items.csv:    303 rows read (expected 303)\n\n  cards:        779 documents tokenised; tokens per card min=1 mean=17.4 max=46\n  items:        303 documents tokenised; tokens per item min=13 mean=114.8 max=280\n  vocabulary:  2922 terms in the 779 cards (idf = ln(779/df))\n  stopwords:    115 fixed terms dropped before counting\n  empty answers: 4 item(s), matched on the question only: fa24_q3_e_i, fa24_q3_e_ii, fa24_q5_c_i, fa24_q5_d_i\n  item tokens outside the card vocabulary: 12484 of 34788 dropped; 0 item(s) left with no term\n  items with no shared term with any card: 0 (still given 15 candidates: none)\n\n  shortlist:   4545 rows (303 items x 15 cards)\n  batches:       31 files of 10 items (last has 3); 4545 batch rows\n\n  rank-1 score distribution (the best card of each item):\n    n=303  min=0.1326  p05=0.1809  p10=0.1944  q1=0.2183  median=0.2722  q3=0.3357  p90=0.3932  max=0.7565  mean=0.2870  sd=0.0880\n  5 highest rank-1 items:\n    sp23_q6_e      0.7565\n    sp23_q7_c      0.7446\n    sp24_q6_b      0.5411\n    fa23_q10_b     0.5161\n    fa24_q5_a      0.5123\n  5 lowest rank-1 items:\n    sp23_q12_a     0.1326\n    sp24_q7_a      0.1433\n    sp25_q4_b_iii  0.1497\n    sp23_q8_c      0.1693\n    fa25_q5_c_i    0.1732\n\n  items with rank-1 score < 0.05: 0\n\nWrote data/derived/shortlist.csv (4545 rows)\nWrote 31 files to data/derived/exam_batches/ (4545 rows total)\n```\n\nNo item falls below 0.05 — the lowest best match is 0.1326 (`sp23_q12_a`), so that list is empty. Every item kept 15 candidates and none lost all its tokens to the card vocabulary.\n\n## Printed output: `src/03h_sample_coverage.py`\n\n```\nHand coverage sample\n  items.csv:       303 rows (expected 303)\n  shortlist.csv:  4545 rows (expected 4545)\n  cards.csv:       779 rows (expected 779)\n  shortlist:      303 items, 15 cards each; 779 distinct cards available\n\n  drawn:            30 item(s) of 303 (seed 48, no exclusions)\n  dropped:         273 item(s) (not drawn)\n  drawn ids:      fa23_q3_b, fa23_q7_b, fa23_q8_c, fa23_q9_b, fa24_q2_b_i, fa24_q2_d_iv, fa24_q3_a_i, fa24_q3_f, fa24_q4_a, fa24_q4_b, fa24_q6_d_i, fa24_q7_c_ii, fa24_q7_c_iii, fa25_q2_a_i, fa25_q2_b_iv, fa25_q3_d, fa25_q6_a, fa25_q6_b, sp23_q7_e, sp23_q9_d, sp24_q3_d, sp24_q7_a, sp24_q8_a, sp24_q9_a, sp24_q9_c, sp24_q9_d, sp25_q1_f_iii, sp25_q2_c_ii, sp25_q2_f, sp25_q2_g\n\n  hand_coverage_items.csv:   30 rows\n  hand_coverage_cards.csv:  450 rows (30 items x 15 cards)\n\nWrote data/derived/hand_coverage_items.csv (30 rows)\nWrote data/derived/hand_coverage_cards.csv (450 rows)\n```\n\n## Verification of the files on disk\n\n| File | Bytes | BOM | CRLF | Rows | Header |\n|---|---|---|---|---|---|\n| `shortlist.csv` | 139,425 | no | no | 4,545 | `item_id,rank,card_id,score` |\n| `exam_batches/ebatch_001.csv` | 204,949 | no | no | 150 | `item_id,question,answer,rank,card_id,front,back` |\n| `exam_batches/ebatch_031.csv` | 41,885 | no | no | 45 | same |\n| `hand_coverage_items.csv` | 33,047 | no | no | 30 | `item_id,question,answer,coverage,card_ids,comment` |\n| `hand_coverage_cards.csv` | 100,534 | no | no | 450 | `item_id,rank,card_id,front,back` |\n\n31 ebatch files, UTF-8 without BOM, LF only.\n\n## Choices as implemented (all as proposed)\n\n1. `uv run python`, same conventions as 03b/03c/02c; standard library only, no model calls.\n2. Read both inputs with `utf-8-sig`; hard stop if 303/779 rows or duplicate ids.\n3. Tokens = `re.findall(r\"[a-z0-9_]+\", text.lower())`, length ≥ 2, then the 115-term generic stopword list written in the script (no course words).\n4. `idf = ln(779/df)`, tf = raw count; cosine invariant to per-document scaling; item terms outside the card vocabulary dropped (12,484 of 34,788 item tokens).\n5. Rank by `(-score, card_id)`, top 15; full precision for ranking, 6 decimals written.\n6. Item text = `question_text + \" \" + answer_text`; the 4 empty-answer items (`fa24_q3_e_i`, `fa24_q3_e_ii`, `fa24_q5_c_i`, `fa24_q5_d_i`) are matched on the question alone — a correction to my earlier guess about which fa24 items these are.\n7. Same path guards as 03c (`hand_labels` / `check_` / `_me`, and must stay under `data/derived/`), so the blind sets cannot leak in.\n8. Batches: 31 files, 10 items in `items.csv` order, last 3; stale `ebatch_NNN.csv` removed before writing (none existed).\n9. 03h: `random.Random(48).sample(sorted(item_ids), 30)`, no exclusions, ids sorted afterwards; 450 card rows joined from `shortlist.csv` + `cards.csv`.\n\nNext dependency, unchanged: `coverage.md` (row C) does not exist yet, so the `coverage`, `card_ids` and `comment` columns in `hand_coverage_items.csv` should stay empty until you have written and frozen those rules."
+    }
+   ],
+   "snapshot": {
+    "start": "80aa5f566c71ed9c5ba4aabad94fb467d2ff2a44",
+    "end": "80aa5f566c71ed9c5ba4aabad94fb467d2ff2a44",
+    "files": []
+   },
+   "finish": "stop",
+   "rawFinish": "stop",
+   "cost": 0,
+   "tokens": {
+    "input": 710,
+    "output": 1661,
+    "reasoning": 126,
+    "cache": {
+     "read": 43776,
+     "write": 0
+    }
+   },
+   "id": "msg_232fc5e120010E2aFwopolo4nd",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796151746218
+   },
+   "outcome": "succeeded",
+   "id": "msg_232fc9eaa001udFPpBpQzjtnlU",
+   "type": "idle"
+  },
+  {
+   "metadata": {
+    "notice": "instructions",
+    "instructionSources": [
+     "core/skill-guidance"
+    ]
+   },
+   "time": {
+    "created": 1796154374534
+   },
+   "text": "New skills are available in addition to those previously listed:\n  <skill>\n    <id>judge-coverage</id>\n    <name>Judge coverage</name>\n    <description>Judge coverage for an exam item from its 15 shortlisted cards or from a batch or exam_tests file: coverage (full, partial or none), up to 3 card ids from that item's own cards, and evidence copied word for word from those cards; also answers a quick question about whether one card covers one exam item</description>\n  </skill>",
+   "description": "Instructions updated: core/skill-guidance",
+   "id": "msg_23324b986001YBwicknbnwewnK",
+   "type": "system"
+  },
+  {
+   "metadata": {
+    "displayText": "Yes, update both: plan.md runner line to \"session agent for /label and /examine\", and AGENTS.md (layout line: agents card-writer, labeller, examiner, runner; commands /label, /examine; rule 10: labeller and examiner runs go through /label and /examine in a runner session). Nothing else.",
+    "comments": [],
+    "attachments": [],
+    "agent": "build",
+    "model": {
+     "modelID": "deepseek-v4.1-flash",
+     "providerID": "opencode-go"
+    }
+   },
+   "time": {
+    "created": 1796154374536
+   },
+   "text": "Yes, update both: plan.md runner line to \"session agent for /label and /examine\", and AGENTS.md (layout line: agents card-writer, labeller, examiner, runner; commands /label, /examine; rule 10: labeller and examiner runs go through /label and /examine in a runner session). Nothing else.",
+   "files": [],
+   "agents": [],
+   "id": "msg_23324b93700134vNXZJuL0zbEp",
+   "type": "user"
+  },
+  {
+   "time": {
+    "created": 1796154374552,
+    "firstToken": 1796154378699,
+    "streamed": 1796154383146,
+    "completed": 1796154383697
+   },
+   "agent": "build",
+   "model": {
+    "id": "deepseek-v4.1-flash",
+    "providerID": "opencode-go",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "The user asks to update plan.md runner line and AGENTS.md specifics. Note earlier instruction \"Do not edit ... plan.md\" — but now user explicitly asks. AGENTS.md rule 9/4 says ask before changing plan.md — user is instructing.\n\nWhich exact lines?\n\nplan.md line 14: \"- Runner (session agent for /label, no tools): DeepSeek V4.1 Flash 1017, chosen in the session's model menu; the model written in runner.md is overridden by the session's choice.\"\n\nChange \"(session agent for /label, no tools)\" → \"(session agent for /label and /examine, no tools)\".\n\nAGENTS.md:\n- line 21: \"└── .opencode/       agents (card-writer, labeller, runner), skills, commands (/label)\" → agents (card-writer, labeller, examiner, runner), skills, commands (/label, /examine)\n- rule 10: \"Never start a sub-agent run (card-writer, labeller) or edit its output on your own; only the runs I type. Labeller runs go through /label in a runner session.\" → \"(card-writer, labeller, examiner)\" and \"Labeller and examiner runs go through /label and /examine in a runner session.\"\n\n\"update both: plan.md runner line ... and AGENTS.md (...) \" — nothing else.\n\nAlso check whether examiner agent exists in .opencode/agents — it may or may not; not part of task. But if AGENTS layout says examiner and it doesn't exist, that's fine per user's request. Let me check quickly? Not necessary—user asked specific edits. But maybe worth noting. Do the edits.\n\nMake edits, no commit.",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796154378700,
+      "completed": 1796154383141
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call_38a75ad70077491b9d0d219d",
+     "name": "edit",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "path": "C:\\Users\\ogguo\\my-analysis\\plan.md",
+       "oldString": "- Runner (session agent for /label, no tools):",
+       "newString": "- Runner (session agent for /label and /examine, no tools):"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Edited plan.md (1 replacement)"
+       }
+      ],
+      "metadata": {
+       "files": [
+        {
+         "file": "plan.md",
+         "patch": "Index: plan.md\n===================================================================\n--- plan.md\n+++ plan.md\n@@ -10,9 +10,9 @@\n - Card writer: DeepSeek V4.1 Flash 1017 ; reason: token shortages.\n - Labeller: DeepSeek V4.1 Flash 1017 (OpenCode Go, paid), pinned as opencode-go/deepseek-v4.1-flash#label (variant \"label\" = temperature 0 in opencode.json), from 12/01/2026; reason: about 1,080 labels, beyond the free daily cap. Run 2 and the re-run use the same pinned id.\n - Examiner: DeepSeek V4.1 Flash 1017 (OpenCode Go, paid), pinned as opencode-go/deepseek-v4.1-flash#label (temperature 0), from 12/01/2026; reason: the same pinned model and variant as the labeller, so the two judges differ only in their task.\n - Script writing: DeepSeek V4.1 Flash Free.\n-- Runner (session agent for /label, no tools): DeepSeek V4.1 Flash 1017, chosen in the session's model menu; the model written in runner.md is overridden by the session's choice.\n+- Runner (session agent for /label and /examine, no tools): DeepSeek V4.1 Flash 1017, chosen in the session's model menu; the model written in runner.md is overridden by the session's choice.\n \n Re-run: fresh session, same model as run 1 for each stage.\n \n ## Question\n",
+         "status": "modified",
+         "additions": 1,
+         "deletions": 1
+        }
+       ],
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": 1796154381715,
+      "ran": 1796154383144,
+      "completed": 1796154383162
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call_049a53344baf47dbb1cf5fde",
+     "name": "edit",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "path": "C:\\Users\\ogguo\\my-analysis\\AGENTS.md",
+       "oldString": "└── .opencode/       agents (card-writer, labeller, runner), skills, commands (/label)",
+       "newString": "└── .opencode/       agents (card-writer, labeller, examiner, runner), skills, commands (/label, /examine)"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Edited AGENTS.md (1 replacement)"
+       }
+      ],
+      "metadata": {
+       "files": [
+        {
+         "file": "AGENTS.md",
+         "patch": "Index: AGENTS.md\n===================================================================\n--- AGENTS.md\n+++ AGENTS.md\n@@ -17,9 +17,9 @@\n ├── src/             the code, numbered in the order it runs\n ├── results/         every table and figure, each made by one script\n ├── logs/            session exports and the list of agent choices\n ├── mistakes.md      where the agent went wrong, and how it was found out\n-└── .opencode/       agents (card-writer, labeller, runner), skills, commands (/label)\n+└── .opencode/       agents (card-writer, labeller, examiner, runner), skills, commands (/label, /examine)\n ```\n \n Read `data/README.md` before working with any data file. Sub-agents follow their own file in `.opencode/agents/` instead, and read only what it allows. Use labels only as defined in `codebook.md`.\n \n",
+         "status": "modified",
+         "additions": 1,
+         "deletions": 1
+        }
+       ],
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": 1796154382240,
+      "ran": 1796154383145,
+      "completed": 1796154383160
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "8235ed765596ddbaad718a1b288a2b3d1ef957f9",
+    "end": "597aa99a10c6e634bd3c8935d398ac5fe8453d00",
+    "files": [
+     "AGENTS.md",
+     "plan.md"
+    ]
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 43814,
+    "output": 236,
+    "reasoning": 365,
+    "cache": {
+     "read": 2816,
+     "write": 0
+    }
+   },
+   "id": "msg_23324b992001PEUiYZeQ0gGcob",
+   "type": "assistant"
+  },
+  {
+   "metadata": {
+    "notice": "instructions",
+    "instructionSources": [
+     "core/instructions"
+    ]
+   },
+   "time": {
+    "created": 1796154383706
+   },
+   "text": "The instructions from C:\\Users\\ogguo\\my-analysis\\AGENTS.md changed. Here's the diff:\n```diff\n@@ -18,7 +18,7 @@\n ├── results/         every table and figure, each made by one script\n ├── logs/            session exports and the list of agent choices\n ├── mistakes.md      where the agent went wrong, and how it was found out\n-└── .opencode/       agents (card-writer, labeller, runner), skills, commands (/label)\n+└── .opencode/       agents (card-writer, labeller, examiner, runner), skills, commands (/label, /examine)\n ```\n \n Read `data/README.md` before working with any data file. Sub-agents follow their own file in `.opencode/agents/` instead, and read only what it allows. Use labels only as defined in `codebook.md`.\n```",
+   "description": "Instructions updated: core/instructions",
+   "id": "msg_23324dd5a001WMK4xCzFbhnNzX",
+   "type": "system"
+  },
+  {
+   "time": {
+    "created": 1796154383720,
+    "firstToken": 1796154384655,
+    "streamed": 1796154386320,
+    "completed": 1796154386835
+   },
+   "agent": "build",
+   "model": {
+    "id": "deepseek-v4.1-flash",
+    "providerID": "opencode-go",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "Remaining: rule 10 edit in AGENTS.md.\n\nCurrent:\n\"10. Never start a sub-agent run (card-writer, labeller) or edit its output on your own;\n    only the runs I type. Labeller runs go through /label in a runner session.\"\n\nNew:\n\"10. Never start a sub-agent run (card-writer, labeller, examiner) or edit its output on your own;\n    only the runs I type. Labeller and examiner runs go through /label and /examine in a runner session.\"\n\nLine length consistency is fine.",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796154384656,
+      "completed": 1796154386316
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call_6a4d9ee645ab4eef8b8f0207",
+     "name": "edit",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "newString": "10. Never start a sub-agent run (card-writer, labeller, examiner) or edit its output\n    on your own; only the runs I type. Labeller and examiner runs go through /label\n    and /examine in a runner session.",
+       "oldString": "10. Never start a sub-agent run (card-writer, labeller) or edit its output on your own;\n    only the runs I type. Labeller runs go through /label in a runner session.",
+       "path": "C:\\Users\\ogguo\\my-analysis\\AGENTS.md"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Edited AGENTS.md (1 replacement)"
+       }
+      ],
+      "metadata": {
+       "files": [
+        {
+         "file": "AGENTS.md",
+         "patch": "Index: AGENTS.md\n===================================================================\n--- AGENTS.md\n+++ AGENTS.md\n@@ -34,6 +34,7 @@\n 7. If a tool or permission denies an action, report it and stop; never work around it\n    (another tool, another agent, a copy).\n 8. Never write into data/derived/label_batches/ or data/derived/label_tests/ (inputs).\n 9. Never edit logs/ or mistakes.md unless I ask; propose the text instead.\n-10. Never start a sub-agent run (card-writer, labeller) or edit its output on your own;\n-    only the runs I type. Labeller runs go through /label in a runner session.\n+10. Never start a sub-agent run (card-writer, labeller, examiner) or edit its output\n+    on your own; only the runs I type. Labeller and examiner runs go through /label\n+    and /examine in a runner session.\n",
+         "status": "modified",
+         "additions": 3,
+         "deletions": 2
+        }
+       ],
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": 1796154385451,
+      "ran": 1796154386319,
+      "completed": 1796154386329
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "597aa99a10c6e634bd3c8935d398ac5fe8453d00",
+    "end": "1b85972c66dc550db2b47209b6e236031e769ea0",
+    "files": [
+     "AGENTS.md"
+    ]
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 877,
+    "output": 178,
+    "reasoning": 118,
+    "cache": {
+     "read": 46592,
+     "write": 0
+    }
+   },
+   "id": "msg_23324dd62001BPW8oC86VA3gLy",
+   "type": "assistant"
+  },
+  {
+   "metadata": {
+    "notice": "instructions",
+    "instructionSources": [
+     "core/instructions"
+    ]
+   },
+   "time": {
+    "created": 1796154386843
+   },
+   "text": "The instructions from C:\\Users\\ogguo\\my-analysis\\AGENTS.md changed. Here's the diff:\n```diff\n@@ -35,5 +35,6 @@\n    (another tool, another agent, a copy).\n 8. Never write into data/derived/label_batches/ or data/derived/label_tests/ (inputs).\n 9. Never edit logs/ or mistakes.md unless I ask; propose the text instead.\n-10. Never start a sub-agent run (card-writer, labeller) or edit its output on your own;\n-    only the runs I type. Labeller runs go through /label in a runner session.\n+10. Never start a sub-agent run (card-writer, labeller, examiner) or edit its output\n+    on your own; only the runs I type. Labeller and examiner runs go through /label\n+    and /examine in a runner session.\n```",
+   "description": "Instructions updated: core/instructions",
+   "id": "msg_23324e99b0017z4ANxe917tdgt",
+   "type": "system"
+  },
+  {
+   "time": {
+    "created": 1796154386855,
+    "firstToken": 1796154388120,
+    "streamed": 1796154388634,
+    "completed": 1796154389126
+   },
+   "agent": "build",
+   "model": {
+    "id": "deepseek-v4.1-flash",
+    "providerID": "opencode-go",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "Both edits done. Verify diff to show what changed. No commit.\n\nLet me show git diff of plan.md and AGENTS.md.",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796154388121,
+      "completed": 1796154388631
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call_9cecfc68d5b846949ec8a82b",
+     "name": "shell",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "command": "git diff -- AGENTS.md plan.md",
+       "workdir": "C:\\Users\\ogguo\\my-analysis"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "diff --git a/AGENTS.md b/AGENTS.md\nindex 8ad9db9..12a499d 100644\n--- a/AGENTS.md\n+++ b/AGENTS.md\n@@ -18,7 +18,7 @@ my-analysis/\n ├── results/         every table and figure, each made by one script\n ├── logs/            session exports and the list of agent choices\n ├── mistakes.md      where the agent went wrong, and how it was found out\n-└── .opencode/       agents (card-writer, labeller, runner), skills, commands (/label)\n+└── .opencode/       agents (card-writer, labeller, examiner, runner), skills, commands (/label, /examine)\n ```\n \n Read `data/README.md` before working with any data file. Sub-agents follow their own file in `.opencode/agents/` instead, and read only what it allows. Use labels only as defined in `codebook.md`.\n@@ -35,5 +35,6 @@ Read `data/README.md` before working with any data file. Sub-agents follow their\n    (another tool, another agent, a copy).\n 8. Never write into data/derived/label_batches/ or data/derived/label_tests/ (inputs).\n 9. Never edit logs/ or mistakes.md unless I ask; propose the text instead.\n-10. Never start a sub-agent run (card-writer, labeller) or edit its output on your own;\n-    only the runs I type. Labeller runs go through /label in a runner session.\n+10. Never start a sub-agent run (card-writer, labeller, examiner) or edit its output\n+    on your own; only the runs I type. Labeller and examiner runs go through /label\n+    and /examine in a runner session.\ndiff --git a/plan.md b/plan.md\nindex aaf0a3c..53a74be 100644\n--- a/plan.md\n+++ b/plan.md\n@@ -9,9 +9,9 @@ Used so far (11/27–11/30/2026): DeepSeek V4.1 Flash Free, for 01_convert, the\n Model per stage from 11/30/2026 (one model per stage; switches only between stages):\n - Card writer: DeepSeek V4.1 Flash 1017 ; reason: token shortages.\n - Labeller: DeepSeek V4.1 Flash 1017 (OpenCode Go, paid), pinned as opencode-go/deepseek-v4.1-flash#label (variant \"label\" = temperature 0 in opencode.json), from 12/01/2026; reason: about 1,080 labels, beyond the free daily cap. Run 2 and the re-run use the same pinned id.\n-- examiner: to be decided at the start of each stage.\n+- Examiner: DeepSeek V4.1 Flash 1017 (OpenCode Go, paid), pinned as opencode-go/deepseek-v4.1-flash#label (temperature 0), from 12/01/2026; reason: the same pinned model and variant as the labeller, so the two judges differ only in their task.\n - Script writing: DeepSeek V4.1 Flash Free.\n-- Runner (session agent for /label, no tools): DeepSeek V4.1 Flash 1017, chosen in the session's model menu; the model written in runner.md is overridden by the session's choice.\n+- Runner (session agent for /label and /examine, no tools): DeepSeek V4.1 Flash 1017, chosen in the session's model menu; the model written in runner.md is overridden by the session's choice.\n \n Re-run: fresh session, same model as run 1 for each stage.\n \n@@ -73,6 +73,8 @@ R3 details (fixed 12/01/2026, before script 07 runs): computed on the 200 hand-l\n | 03 | `src/03_validate.py` | Hard checks (55 files, header, 6 fields per raw row, same ids and order as the input, allowed values, difficulty matches steps, 1082 rows = 779 cards + 303 items); soft checks on evidence (at most 2 spans, 25 words, word for word); merge | `results/validation_report.csv`, `data/derived/labels.csv` (with `batch` and `evidence_ok`) |\n | 03g | `src/03g_shortlist.py` | For each exam item, rank all 779 cards by TF-IDF cosine similarity between the item (question + answer) and the card (front + back); keep the top 15; cut the 303 items into examiner batches of 10 | `data/derived/shortlist.csv`, `data/derived/exam_batches/ebatch_NNN.csv` |\n | 03h | `src/03h_sample_coverage.py` | Draw 30 exam items (seed 48) for my blind coverage judgements, with their 15 shortlisted cards | `data/derived/hand_coverage_items.csv`, `data/derived/hand_coverage_cards.csv` |\n+| 03j | `src/03j_make_examiner_tests.py` | Build the inputs for the examiner tests E1-E2 from `ebatch_001.csv`: two byte copies, and the same batch with its 10 items in reverse order (each item keeps its 15 cards in rank order) | `data/derived/exam_tests/` (3 files) |\n+| 03k | `src/03k_compare_examiner_tests.py` | Compare the examiner test outputs by `item_id`: coverage-level agreement for E1 (same input twice) and E2 (reversed order) against the bars in \"Examiner\", with `card_ids` overlap reported and not graded | `results/examiner_tests.md` |\n | C | Examiner (agent + judge-coverage skill, called with /examine from a runner session) | For each exam item, from its 15 shortlisted cards: coverage (full / partial / none), up to 3 card ids, evidence quoted from the cards | `data/derived/coverage/ebatch_NNN.csv` (one file per batch) |\n | 03i | `src/03i_validate_coverage.py` | Check the examiner files (all 303 items, allowed levels, card ids inside the item's shortlist, evidence word for word from the cards) and merge | `results/coverage_validation.csv`, `data/derived/coverage.csv` |\n | 04 | `src/04_target_mix.py` | Type × difficulty mix from the 5 building exams, per round | `results/target_mix.csv` |\n@@ -89,6 +91,8 @@ Note (row B, added 12/01/2026): `steps` is a check column, not a codebook label;\n \n Note (row B, added 12/01/2026): every labeller run is one batch, started by typing `/label <batch path>` in a session whose agent is `runner` (no tools), so no other agent can start, change or repeat a run. Script 03 repairs a row with an unquoted comma in `evidence` at read time (the extra fields are joined back with \",\"); the label files are never edited.\n \n+Note (row C, added 12/01/2026): every examiner run is one batch, started by typing `/examine <batch path>` in a session whose agent is `runner` (no tools), so no other agent can start, change or repeat a run.\n+\n Labeller tests (before row B; pass bars fixed 12/01/2026, before any test run). Inputs in `data/derived/label_tests/`, outputs in `data/derived/labels_test/`, comparison in `results/label_tests.md`.\n - L1 Same input twice: batch_001 labelled in two fresh sessions. Pass: at least 19 of 20 rows agree, for each of type, difficulty, needs_figure.\n - L2 Codebook items: the 30 dev items with their ids replaced (t2_01…t2_30), so the labeller can't look them up in codebook section 4. Pass: at least 27 of 30 match section 4, for each field. This is a floor, not the accuracy measure (that is T3).\n"
+       }
+      ],
+      "metadata": {
+       "status": "completed",
+       "truncated": false,
+       "exit": 0
+      }
+     },
+     "time": {
+      "created": 1796154388324,
+      "ran": 1796154388633,
+      "completed": 1796154389026
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "1b85972c66dc550db2b47209b6e236031e769ea0",
+    "end": "1b85972c66dc550db2b47209b6e236031e769ea0",
+    "files": []
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 632,
+    "output": 71,
+    "reasoning": 27,
+    "cache": {
+     "read": 47360,
+     "write": 0
+    }
+   },
+   "id": "msg_23324e9a2001IDaW0q2H1aLQ0z",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796154389141,
+    "firstToken": 1796154390995,
+    "streamed": 1796154395290,
+    "completed": 1796154395400
+   },
+   "agent": "build",
+   "model": {
+    "id": "deepseek-v4.1-flash",
+    "providerID": "opencode-go",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "The diff shows additional changes beyond mine: the examiner model line and rows 03j/03k and note row C — those were made by the user (or another session), not me. My edits: AGENTS layout line, rule 10, plan runner line. Good.\n\nWait — the plan.md diff shows the examiner model line changed and 03j/03k rows added. I did not make those. So the user edited them concurrently. Fine; I should not claim them.\n\nConfirm my three edits only, and report that other plan.md changes were already present (not mine). Report cleanly, no commit.\n\nShould I mention discrepancy? Yes briefly: \"the other plan.md hunks (examiner model line, rows 03j/03k, row C note) were already in the file when I checked the diff — not mine.\"\n\nNote git status: AGENTS.md, plan.md modified, plus untracked new files from before. No commit.",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796154390996,
+      "completed": 1796154395288
+     }
+    },
+    {
+     "type": "text",
+     "text": "Done. My three edits are in, and nothing else was touched by me.\n\n- `plan.md`, runner line: `- Runner (session agent for /label and /examine, no tools): ...`\n- `AGENTS.md`, layout line: `agents (card-writer, labeller, examiner, runner), skills, commands (/label, /examine)`\n- `AGENTS.md`, rule 10: now covers `examiner`, and \"Labeller and examiner runs go through /label and /examine in a runner session.\"\n\nOne thing to flag: the `plan.md` diff also contains changes I did not make — the `examiner:` model line, the new rows `03j` and `03k`, and the \"Note (row C…)\" about `/examine <batch path>`. Those were already in the file when I looked (presumably your own edits); I left them as they are.\n\n`git status`: `AGENTS.md` and `plan.md` modified, plus the earlier untracked outputs (`src/03g_shortlist.py`, `src/03h_sample_coverage.py`, `data/derived/shortlist.csv`, `data/derived/exam_batches/`, `data/derived/hand_coverage_items.csv`, `data/derived/hand_coverage_cards.csv`). No commit, and `logs/`, `mistakes.md` untouched.\n\nNote that row `03j`/`03k` reference `data/derived/exam_tests/` and the E1/E2 tests, which do not exist yet — I have not written those scripts, since you asked for the two document lines only. Say the word when you want them."
+    }
+   ],
+   "snapshot": {
+    "start": "1b85972c66dc550db2b47209b6e236031e769ea0",
+    "end": "1b85972c66dc550db2b47209b6e236031e769ea0",
+    "files": []
+   },
+   "finish": "stop",
+   "rawFinish": "stop",
+   "cost": 0,
+   "tokens": {
+    "input": 2084,
+    "output": 365,
+    "reasoning": 199,
+    "cache": {
+     "read": 47872,
+     "write": 0
+    }
+   },
+   "id": "msg_23324f291001eTI7B8G26i2Rrd",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796154395405
+   },
+   "outcome": "succeeded",
+   "id": "msg_233250b0d001ituEgjP480B7dF",
+   "type": "idle"
+  }
+ ]
+}

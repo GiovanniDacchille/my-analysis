@@ -618,3 +618,27 @@ Source: results/examiner_tests.md (src/03k_compare_examiner_tests.py); E3 from t
 ### What it means
 - Two layers: the instructions stop the coordinator before it tries, and the permissions stop it if it tries anyway. Only the second is a guarantee.
 - Not tested: the sub-agent calls (each costs a labeller or examiner run); run 2 tests them.
+
+## Run 2 — 12/02/2026, coordinator DeepSeek V4.1 Flash 1017 #label (session menu: 1017, Label); labeller and examiner pinned 1017 #label
+
+### What I decided
+1. Attempt 1 stopped at stage 1a: the coordinator tried `python -c` to count columns, the permission layer denied it, and it stopped as its rules say (mistakes #33). checking-results v1.1 (column counts via the read tool); attempt 1's export and progress.md kept in logs/; attempt 2 started from step 0 in a fresh session. No other change.
+2. Attempt 2 ran alone from `/run-pipeline` to the end (about 21 minutes). I did not answer any question or approve anything during the run.
+3. Run 2 does not call the card writer, and it relabels only 3 of 55 label batches and 3 of 31 examiner batches. That is the design in plan.md ("Run 2 and re-run"): the 779 cards are an input to every later stage, and a full relabel would cost about a day.
+4. The coordinator's four own choices (in progress.md): soft warnings in 03/03i accepted as in run 1; R4 NOT PASS in 07b treated as a run-1 result to reproduce, not a stop; run-2 outputs checked only by path and header (values left to 09b); comparison numbers written in the stage-4 row.
+
+### Results
+- (i) Run-1 outputs unchanged: yes. After each of the 8 scripts `git status --porcelain` showed only `?? progress.md` (and `?? runs/` from step 2). 
+- (ii) 08: PASS (mean −6.063 pp, 0/6 positive).
+- (iii) C2: NOT PASS as written. checking-results was loaded once (after stage 1a), not after every stage (mistakes #34). The checks themselves ran after every stage. No stop rule was broken: every sub-agent call was one batch, one at a time, with the fixed message; nothing written outside progress.md and runs/run2/.
+- Run 2 therefore does not meet the pass rule in plan.md, on criterion (iii) only.
+- Sessions: all exported from OpenCode's database to logs/sessions/ (305 sessions; index.csv). The coordinator and the 6 sub-agent sessions are deepseek-v4.1-flash, variant label, OpenCode 2.4.3.
+- Sub-agent outputs: 6 files, 09b hard checks 0 problems; 2 rows in batch_032 repaired for unquoted commas (the defect in #27, still there).
+- Run 2 vs run 1 (same model, same skill, fresh sessions): labels n = 42 — type 100%, difficulty 100%, steps 31% (mostly 1 → 0 on recall cards; both basic). Coverage n = 30 — level 70% (21/30), needs 80%, covered 70%, identical card ids 66.7%. Level changes go both ways (e.g. sp25_q3_d none → full, fa25_q6_c full → none). fa24_q3_e_i, the item with no answer text, went from none (0/0) to full (1/1).
+- Run 1's 21 relabelled batches, old vs new (n = 402): type 97.5%, difficulty 98.5%, steps 64.7%. One of the two advanced cards, L24_C05, became advanced only in the rerun (basic → advanced).
+
+### What it means
+- The pipeline reproduces exactly where it is code (scripts, 08) and the coordinator kept every hard rule. The weak point is the instruction-following on a soft rule (reloading a skill), which the C2 bar caught.
+- Type and difficulty labels repeat well in a fresh session; the step count does not, but it only matters when it crosses 3 (advanced), which happened for 1 card in the reruns, and that card is one of the only two advanced cards.
+- Coverage is the least repeatable judgement: 9 of 30 items changed level at temperature 0 in a fresh session, against 10/10 in test E1 (same session conditions). Together with R4 NOT PASS (20/30 against my judgements), coverage is the noisiest input to Δ. The headline sign is unlikely to depend on it (Δ < 0 in all 6 rounds, all 3 memory settings, all 5 extra runs, and all 100 random decks also lose to unweighted on the 6-round mean), but its size does.
+- This matches Kohler et al. (2026): rerunning the same agent on the same task moves a share of its outputs.

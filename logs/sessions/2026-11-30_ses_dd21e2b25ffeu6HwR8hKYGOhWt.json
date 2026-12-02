@@ -1,0 +1,1566 @@
+{
+ "info": {
+  "id": "ses_dd21e2b25ffeu6HwR8hKYGOhWt",
+  "parent_id": null,
+  "title": "OpenCode card-writer sub-agent",
+  "agent": "build",
+  "version": "2.4.2",
+  "directory": "C:/Users/ogguo/my-analysis",
+  "cost": 0.0,
+  "tokens_input": 63243,
+  "tokens_output": 6326,
+  "tokens_reasoning": 7007,
+  "tokens_cache_read": 446592,
+  "model": {
+   "id": "deepseek-v4.1-flash-free",
+   "providerID": "opencode"
+  },
+  "time_created": "2026-11-30T19:15:04Z",
+  "time_updated": "2026-12-01T14:20:19Z"
+ },
+ "messages": [
+  {
+   "metadata": {
+    "displayText": "Propose a plan first; don't create or change files until I approve.\n\nCreate the card-writer sub-agent as .opencode/agents/card-writer.md (use the frontmatter fields your OpenCode version supports; mode: subagent; low temperature if supported). Its instructions:\n1. Input: one lecture file from data/derived/slides/, given by name. Read only that file.\n2. Output: data/derived/cards/<lecture number>.csv, e.g. L02.csv, columns: card_id (L02_C01, L02_C02, ...), lecture, slides (the slide numbers the card comes from), front, back.\n3. Write between 5 and 30 cards; choose the number from how much content the lecture has. Append one row to logs/card_counts.csv: lecture, n_cards, reason.\n4. Use only what the slides say: no outside knowledge. Every card cites at least one slide number that contains its content.\n5. Skip course logistics (deadlines, office hours, announcements).\n6. Do not label cards and do not try to match any question-type mix.\n7. Write only in data/derived/cards/ and logs/card_counts.csv; never touch other files.\nAlso tell me how I invoke this sub-agent on one lecture. At the end, list every choice I did not specify.",
+    "comments": [],
+    "attachments": [],
+    "agent": "plan",
+    "model": {
+     "modelID": "deepseek-v4.1-flash-free",
+     "providerID": "opencode"
+    }
+   },
+   "time": {
+    "created": 1796066105029
+   },
+   "text": "Propose a plan first; don't create or change files until I approve.\n\nCreate the card-writer sub-agent as .opencode/agents/card-writer.md (use the frontmatter fields your OpenCode version supports; mode: subagent; low temperature if supported). Its instructions:\n1. Input: one lecture file from data/derived/slides/, given by name. Read only that file.\n2. Output: data/derived/cards/<lecture number>.csv, e.g. L02.csv, columns: card_id (L02_C01, L02_C02, ...), lecture, slides (the slide numbers the card comes from), front, back.\n3. Write between 5 and 30 cards; choose the number from how much content the lecture has. Append one row to logs/card_counts.csv: lecture, n_cards, reason.\n4. Use only what the slides say: no outside knowledge. Every card cites at least one slide number that contains its content.\n5. Skip course logistics (deadlines, office hours, announcements).\n6. Do not label cards and do not try to match any question-type mix.\n7. Write only in data/derived/cards/ and logs/card_counts.csv; never touch other files.\nAlso tell me how I invoke this sub-agent on one lecture. At the end, list every choice I did not specify.",
+   "files": [],
+   "agents": [],
+   "id": "msg_22de1d4d6001E1sz8E3J5KxTc4",
+   "type": "user"
+  },
+  {
+   "time": {
+    "created": 1796066105056,
+    "firstToken": 1796066125259,
+    "streamed": 1796066127868,
+    "completed": 1796066128749
+   },
+   "agent": "plan",
+   "model": {
+    "id": "deepseek-v4.1-flash-free",
+    "providerID": "opencode",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "The user wants a plan proposal first. They want me to create a sub-agent file. I'm in Plan mode, so I shouldn't create files yet — just propose the plan.\n\nI need to check the OpenCode version's supported frontmatter fields for agents. I should load the opencode skill (it's about configuring OpenCode agents). Let me also inspect the repo: .opencode/agents/ existence, data/derived/slides/, logs/card_counts.csv, plan.md, codebook.md, data/README.md.\n\nLet me do that with parallel reads.\n\nLet me start with the skill and some exploration.",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796066125261,
+      "completed": 1796066127828
+     }
+    },
+    {
+     "type": "text",
+     "text": "I'll research the OpenCode agent config format and inspect your repo before proposing the plan.\n\n"
+    },
+    {
+     "type": "tool",
+     "id": "call-27b5c431-9e62-4000-89ae-0aa33372fedb",
+     "name": "skill",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "id": "opencode"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "<skill_content name=\"OpenCode\">\n# Skill: OpenCode\n\n# OpenCode\n\nThis is an index of core OpenCode concepts. Before answering a question or\nediting config, fetch the linked page at <https://opencode.ai/docs/> and use it\nas the source of truth. Follow links from that page for detail, or fetch\n<https://opencode.ai/docs/llms.txt> to find the right page.\n\n## Version policy\n\nAnswer for OpenCode V2. Use <https://opencode.ai/docs/> for V2, and do not use\nweb search when the V2 docs cover the question. Consult\n<https://opencode.ai/v1/docs/> (V1) only when the user asks about V1 or as\nmigration input, and still produce V2 output unless they ask for V1.\n<https://opencode.ai/config.json> still accepts deprecated V1 fields; never\nrecommend fields it marks deprecated. If V2 docs are missing or contradictory,\nsay so instead of falling back to V1.\n\n## [CLI](https://opencode.ai/docs/cli)\n\nTerminal and TUI preferences (`run`, `mini`, themes, input, sessions, tabs,\ndiffs, alerts, keybindings, terminal plugins, debugging) live in global\n`~/.config/opencode/cli.json` (or `$XDG_CONFIG_HOME/opencode/cli.json`).\nThere is no project-local CLI config. `OPENCODE_CLI_CONFIG_CONTENT` merges\ninline JSON over it. Most settings are also under `Ctrl+P` → **Open settings**.\n\n- [CLI settings](https://opencode.ai/docs/cli/config): terminal-only settings;\n  do not put these in `opencode.json(c)`.\n- [Keybinds](https://opencode.ai/docs/cli/keybinds): configured under\n  `keybinds` in `cli.json` (`keybinds.leader` for the leader key,\n  `leader.timeout` for timing; values can be a string, string array, or object\n  with `preventDefault`; disable with `\"none\"` or `false`). Never guess\n  command IDs, defaults, or key syntax.\n\n## [OpenCode configuration](https://opencode.ai/docs/config)\n\nServer and project configuration uses JSON or JSONC with the published schema:\n\n```jsonc\n{\n  \"$schema\": \"https://opencode.ai/config.json\",\n}\n```\n\nGlobal config lives at `~/.config/opencode/opencode.json(c)`. Project config\nlives in any directory as `opencode.json(c)` or `.opencode/opencode.json(c)`.\nDiscovery walks from the filesystem root down to the current Location directory,\nmerging direct `opencode.json(c)` files first, then `.opencode/opencode.json(c)`\nfiles — so any `.opencode` config overrides any direct config, and both\noverride global config.\n\nCommon fields: `model`, `default_agent`, `permissions`, `agents`,\n`commands`, `plugins`, `providers`, `mcp`, `skills`, `instructions`,\n`references`, `formatter`, `lsp`.\n\nConfig changes apply live without a restart; OpenCode watches config files and\nreloads agents, commands, skills, MCP servers, and plugins on save (and the TUI\nwatches `cli.json`). Use `/reload` to force a full reload. Don't tell the\nuser to restart OpenCode after editing config.\n\nPreserve unrelated settings when editing, never guess field shapes, and keep\n`$schema` in examples without fetching it as a V2 reference.\n\n## [MCP servers](https://opencode.ai/docs/mcp-servers)\n\nConfigured under `mcp.servers`. Prefer the CLI so unrelated config is\npreserved; pass `--global` unless the user wants project-local config:\n\n```sh\nopencode mcp add <name> --global --url <remote-url>\nopencode mcp list\n```\n\nRemote servers use OAuth by default. If `mcp list` shows a server needs auth,\ntell the user to run `/mcps`, select it, and sign in. Do not run\n`opencode mcp auth` through the shell tool (its interactive auth link can be\nhidden). Report the server as awaiting sign-in until status confirms connected.\n\nDo not ask for or store an API key when OAuth is supported. For header-based\nauth, use `{env:MCP_API_KEY}` instead of inline secrets.\n\n## [V1 to V2 migration](https://opencode.ai/docs/migrate-v1)\n\nV1 config files and `.opencode/` definitions remain compatible; only the\nserver API and plugin API have breaking changes. Converting to native V2 config\nis optional. When asked to migrate, inspect the full config, preserve behavior\nand unrelated settings, and for plugins also follow the\n[plugins guide](https://opencode.ai/docs/build/plugins). If non-API V1\nfunctionality fails in V2, use the `report` skill to file a compatibility bug.\n\n## [Plugins](https://opencode.ai/docs/build/plugins)\n\nCovers hooks, transforms, tools, plugin context, and package entrypoints. Also\nsee [CLI plugins](https://opencode.ai/docs/build/plugins/cli) for TUI\nextensions and [RPC](https://opencode.ai/docs/build/plugins/rpc) for custom\nmethods and events shared across plugins or clients.\n\n## [Service](https://opencode.ai/docs/troubleshooting#check-the-background-service)\n\nClients such as the TUI connect to a shared background service that owns\nsessions, config, plugins, permissions, and tool execution. It starts\nautomatically; only restart it if stuck or unhealthy, not for config changes:\n\n```sh\nopencode service restart\nopencode service status\n```\n\n## [API](https://opencode.ai/docs/api)\n\nThe server exposes an HTTP API described at `/openapi.json` (and published at\n<https://opencode.ai/docs/openapi.json>).\n\nUse your built-in tools first (including `tools.opencode.*` and other Code Mode\nnamespaces in `search(...)`). Only fall back to `opencode api` for things they\ndo not cover; it handles service discovery and auth and accepts either\n`<method> <path>` or an OpenAPI operation ID:\n\n```sh\nopencode api get /api/info\nopencode api post /api/example --data '{\"key\":\"value\"}'\nopencode api get /api/example --header 'X-Example:value'\n```\n\nRequest bodies default to `Content-Type: application/json`. When connected to\nan explicit server, reuse its configured server and auth context.\n\n## [Client](https://opencode.ai/docs/build/client)\n\n`@opencode/client` is the generated TypeScript HTTP client. The default\nentrypoint exposes Promise-based resource clients and async iterables for\nstreams; `@opencode/client/effect` exposes typed Effects, Streams, decoded\nschemas, and a `Service` API for managing the local background service from\nNode.\n\n## [SDK](https://opencode.ai/docs/build/sdk)\n\nEmbeds OpenCode in-process without an HTTP listener. See the\n[Effect SDK](https://opencode.ai/docs/build/sdk/effect) and\n[Cloudflare Durable Objects SDK](https://opencode.ai/docs/build/sdk/cloudflare)\nguides.\n\n## [Troubleshooting](https://opencode.ai/docs/troubleshooting)\n\nFirst determine whether the problem is in the client, shared server, or one\nproject:\n\n- Check `opencode service status` and `opencode api get /api/info`.\n- Run `opencode --standalone` (private server) to isolate shared-service issues.\n- Inspect `~/.local/share/opencode/log/opencode.log` (`role=cli` for client\n  startup, `role=server` for sessions, providers, plugins, permissions, tools).\n- Reproduce once with `OPENCODE_LOG_LEVEL=DEBUG` when normal logs aren't enough.\n- Do not delete or edit the database, service registration, or service config\n  while diagnosing; back up persistent data before inspecting externally.\n- Redact API keys, auth headers, prompts, file contents, and other sensitive\n  data before sharing diagnostics.\n\nBase directory for this skill: skill://opencode\nRelative paths in this skill (e.g., scripts/, reference/) are relative to this base directory.\nNote: file list is sampled.\n\n<skill_files>\n</skill_files>\n</skill_content>"
+       }
+      ],
+      "metadata": {
+       "name": "OpenCode",
+       "directory": "skill://opencode",
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": 1796066127808,
+      "ran": 1796066127832,
+      "completed": 1796066127846
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call-bbe20152-d55f-4131-8bf1-8b1acaf30dcf",
+     "name": "shell",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "command": "Get-ChildItem -Force .opencode 2>$null | Select-Object Name; echo \"---slides---\"; Get-ChildItem data/derived/slides -ErrorAction SilentlyContinue | Select-Object Name, Length; echo \"---logs---\"; Get-ChildItem logs -ErrorAction SilentlyContinue | Select-Object Name; echo \"---cards---\"; Get-ChildItem data/derived/cards -ErrorAction SilentlyContinue | Select-Object Name"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "---slides---\r\n\r\nName                                                                Length\r\n----                                                                ------\r\n[D100 F25] Lec 01 - Course Overview, Data Science Lifecycle.md       24643\r\n[D100 F25] Lec 02 - Pandas I.md                                      22059\r\n[D100 F25] Lec 03 - Pandas II.md                                     13313\r\n[D100 F25] Lec 04 - Pandas III.md                                    18834\r\n[D100 F25] Lec 05 - Data Wrangling and EDA.md                        13043\r\n[D100 F25] Lec 06 - Regex.md                                         20224\r\n[D100 F25] Lec 07 - Visualization I.md                               20024\r\n[D100 F25] Lec 08 - Visualization II.md                              25499\r\n[D100 F25] Lec 09 - Sampling.md                                      22282\r\n[D100 F25] Lec 10 - Modeling & SLR.md                                19199\r\n[D100 F25] Lec 11 - Constant Model, Loss, and Transformations.md     22971\r\n[D100 F25] Lec 12 - Ordinary Least Squares (Multiple Regression).md  25619\r\n[D100 F25] Lec 13 - CCAO Case Study (HCE).md                         13343\r\n[D100 F25] Lec 14 - sklearn and Gradient Descent I.md                18487\r\n[D100 F25] Lec 15 - Gradient Descent II & Feature Engineering.md     20093\r\n[D100 F25] Lec 16 - Cross-Validation and Regularization.md           23740\r\n[D100 F25] Lec 17 - Random Variables.md                              35486\r\n[D100 F25] Lec 18 - Estimators, Bias, and Variance.md                24887\r\n[D100 F25] Lec 19 - Parameter Inference and the Bootstrap.md         20474\r\n[D100 F25] Lec 20 - SQL I.md                                         15998\r\n[D100 F25] Lec 21 - SQL II .md                                       14823\r\n[D100 F25] Lec 22 - Logistic Regression I.md                         30385\r\n[D100 F25] Lec 23 - Logistic Regression II.md                        22490\r\n[D100 F25] Lec 24 - Clustering.md                                    23427\r\n[D100 F25] Lec 25 - Principal Component Analysis (PCA).md            44492\r\n---logs---\r\nagent_choices.md                                                          \r\n---cards---\r\n\r\n\r\n"
+       },
+       {
+        "type": "text",
+        "text": "Exit code: 1"
+       }
+      ],
+      "metadata": {
+       "status": "completed",
+       "truncated": false,
+       "exit": 1
+      }
+     },
+     "time": {
+      "created": 1796066127826,
+      "ran": 1796066127836,
+      "completed": 1796066128642
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "2f38ed09b8edae74318ebbcbe8f7657abcbf6105",
+    "end": "2f38ed09b8edae74318ebbcbe8f7657abcbf6105",
+    "files": []
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 4281,
+    "output": 182,
+    "reasoning": 129,
+    "cache": {
+     "read": 3072,
+     "write": 0
+    }
+   },
+   "id": "msg_22de1d6d9001sUkMZo9IRFikhQ",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796066128767,
+    "firstToken": 1796066131136,
+    "streamed": 1796066133448,
+    "completed": 1796066134033
+   },
+   "agent": "plan",
+   "model": {
+    "id": "deepseek-v4.1-flash-free",
+    "providerID": "opencode",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "Let me fetch the OpenCode docs for agents (V2) to get supported frontmatter fields: mode, temperature, etc.\n\nAlso check existing .opencode directory (it printed nothing for .opencode? The first command output didn't show .opencode contents — maybe empty/nonexistent). Let me check.\n\nAlso check plan.md, codebook.md, data/README.md, logs/agent_choices.md for context and style. And look at one slide file to understand slide number markers.\n\nLet me parallelize: fetch docs agents page, read plan.md, data/README.md, and list .opencode.",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796066131138,
+      "completed": 1796066133428
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call-c0027fb4-3b94-4f67-9897-3b6aa094099c",
+     "name": "webfetch",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "url": "https://opencode.ai/docs/agents"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "# Agents\n\nCreate a Markdown file to add a reusable agent. This example adds a read-only reviewer that the main agent can launch for code reviews:\n\n```md title=\".opencode/agents/reviewer.md\"\n---\ndescription: Reviews changes for correctness and regressions\nmode: subagent\nmodel: anthropic/claude-sonnet-5-5#high\npermissions:\n  - action: edit\n    resource: \"*\"\n    effect: deny\n  - action: shell\n    resource: \"*\"\n    effect: deny\n---\n\nReview the current changes. List findings in severity order with file and line references.\n```\n\nAsk your primary agent to use it:\n\n```text\nUse the reviewer subagent to review my current changes.\n```\n\nAn agent combines a system prompt, model preference, permissions, and display details into a named assistant profile.\n\n## Locations\n\nSave Markdown agents globally for all projects or inside a project:\n\n```text\n~/.config/opencode/agents/<name>.md\n.opencode/agents/<name>.md\n```\n\nOpenCode discovers project `.opencode` directories from the current directory to the filesystem root. A nested path becomes part of the agent ID:\n\n```text\n.opencode/agents/team/reviewer.md  →  team/reviewer\n```\n\n## Formats\n\n### Markdown\n\nFrontmatter accepts the same fields as an `agents` configuration entry. The Markdown body becomes the agent's `system` prompt:\n\n```md title=\".opencode/agents/explainer.md\"\n---\ndescription: Explains code without changing it\nmode: subagent\n---\n\nExplain the relevant code with short examples. Do not edit files.\n```\n\nV1 frontmatter fields are deprecated. See [Agent files](/migrate-v1#agent-files) for how files that still use them are read.\n\n### JSONC\n\nDefine agents under `agents` in any [OpenCode configuration file](/config):\n\n```jsonc title=\"opencode.jsonc\"\n{\n  \"$schema\": \"https://opencode.ai/config.json\",\n  \"agents\": {\n    \"reviewer\": {\n      \"description\": \"Reviews current changes\",\n      \"mode\": \"subagent\",\n      \"system\": \"Report findings in severity order.\",\n      \"permissions\": [\n        { \"action\": \"edit\", \"resource\": \"*\", \"effect\": \"deny\" },\n      ],\n    },\n  },\n}\n```\n\n## Selection\n\nSet the primary agent used when a session has not selected one:\n\n```jsonc title=\"opencode.jsonc\"\n{\n  \"$schema\": \"https://opencode.ai/config.json\",\n  \"default_agent\": \"writer\",\n  \"agents\": {\n    \"writer\": { \"mode\": \"primary\" },\n  },\n}\n```\n\nThe selected default must exist, be visible, and support primary use. Otherwise OpenCode uses `build`, then the first visible primary-capable agent. Changing this setting does not replace the agent stored on an existing session.\n\n## Modes\n\nSet `mode` according to where the agent should run:\n\n```jsonc\n{\n  \"agents\": {\n    \"reviewer\": { \"mode\": \"subagent\" },\n  },\n}\n```\n\n| Mode | Behavior |\n| --- | --- |\n| `primary` | Runs as the main agent for a session. This is the default for a new custom agent. |\n| `subagent` | Runs only in a child session through the `subagent` tool. |\n| `all` | Runs either as a primary agent or a subagent. |\n\nSubagents run with fresh context in their own child sessions. They always run in\nthe background: the parent receives a report when a child goes idle, and again\nafter each later round of work. The parent agent's `subagent` permissions control\nwhich agents it may launch; the child uses its own configured permissions.\n\n```jsonc\n{\n  \"agents\": {\n    \"orchestrator\": {\n      \"permissions\": [\n        { \"action\": \"subagent\", \"resource\": \"*\", \"effect\": \"deny\" },\n        { \"action\": \"subagent\", \"resource\": \"reviewer\", \"effect\": \"allow\" },\n      ],\n    },\n  },\n}\n```\n\n## Built-ins\n\nOpenCode includes these visible agents:\n\n| Agent | Mode | Purpose |\n| --- | --- | --- |\n| **Build** (`build`) | `primary` | Default coding agent. Tools and access outside the workspace are allowed by default; sensitive environment-file reads ask for approval. |\n| **Plan** (`plan`) | `primary` | Explores and plans without editing normal project files. It may write OpenCode plan files when asked, and shell commands remain permission-controlled. |\n| **General** (`general`) | `subagent` | Handles research and multi-step work with broad tool access, but cannot launch more subagents. |\n| **Explore** (`explore`) | `subagent` | Searches and reads code or web sources without editing files. |\n\nOverride a built-in by using the same ID:\n\n```jsonc\n{\n  \"agents\": {\n    \"build\": {\n      \"permissions\": [\n        { \"action\": \"shell\", \"resource\": \"git push *\", \"effect\": \"ask\" },\n      ],\n    },\n  },\n}\n```\n\nHidden `compaction`, `title`, and `summary` agents perform maintenance and cannot be selected directly. V2 has no built-in `scout` agent.\n\n## Merging\n\nAgent definitions merge in configuration order. Later scalar values replace earlier values, request maps merge by key, and permission rules append:\n\n```jsonc\n{\n  \"permissions\": [\n    { \"action\": \"shell\", \"resource\": \"*\", \"effect\": \"ask\" },\n  ],\n  \"agents\": {\n    \"build\": {\n      \"permissions\": [\n        { \"action\": \"shell\", \"resource\": \"git status\", \"effect\": \"allow\" },\n      ],\n    },\n  },\n}\n```\n\nGlobal `permissions` apply before agent-specific rules, so later agent rules can refine them.\n\n## Options\n\n### Description\n\n`description` explains the agent's purpose. Add it to subagents because OpenCode shows it to the model choosing which agent to launch:\n\n```yaml\ndescription: Reviews database migrations for safety\n```\n\n### Mode\n\n`mode` accepts `primary`, `subagent`, or `all`. When omitted on a new custom agent, it defaults to `primary`:\n\n```yaml\nmode: all\n```\n\n### Model\n\n`model` uses `provider/model` with an optional `#variant`:\n\n```yaml\nmodel: anthropic/claude-sonnet-5-5#high\n```\n\nJSON configuration also accepts the expanded form:\n\n```jsonc\n{\n  \"agents\": {\n    \"reviewer\": {\n      \"model\": {\n        \"providerID\": \"anthropic\",\n        \"model\": \"claude-sonnet-5-5\",\n        \"variant\": \"high\",\n      },\n    },\n  },\n}\n```\n\n- A subagent uses its configured model, or inherits the parent session's model when none is configured.\n- A session stores its selected model separately. Selecting a primary agent by ID does not change that model.\n\n### System\n\n`system` sets the agent's system prompt. A non-empty value replaces the provider's base prompt for that agent:\n\n```jsonc\n{\n  \"agents\": {\n    \"reviewer\": { \"system\": \"Review only. Do not modify files.\" },\n  },\n}\n```\n\nProject instructions, skills, references, and other instruction sources are still added. In a Markdown agent, put this text in the document body instead of a `system` frontmatter field.\n\n### Permissions\n\n`permissions` is an ordered list of matching rules:\n\n```jsonc\n{\n  \"agents\": {\n    \"reviewer\": {\n      \"permissions\": [\n        { \"action\": \"*\", \"resource\": \"*\", \"effect\": \"deny\" },\n        { \"action\": \"read\", \"resource\": \"src/**\", \"effect\": \"allow\" },\n      ],\n    },\n  },\n}\n```\n\n| Field | Meaning |\n| --- | --- |\n| `action` | Tool or permission action. Wildcards are supported. |\n| `resource` | Path, command, agent ID, or other value matched by the action. Wildcards are supported. |\n| `effect` | `allow`, `ask`, or `deny`. |\n\nThe last matching rule wins, so put broad rules before exceptions. Common actions include:\n\n| Action | Covers |\n| --- | --- |\n| `shell` | Shell commands |\n| `edit` | Edit, write, and patch tools |\n| `subagent` | Child agents |\n| `read`, `glob`, `grep` | Local discovery tools |\n| `webfetch`, `websearch` | Web tools |\n| `skill` | Skill loading |\n\nFor `read`, `edit`, and `external_directory` resources, OpenCode expands `~` and `$HOME`:\n\n```jsonc\n{ \"action\": \"read\", \"resource\": \"~/notes/**\", \"effect\": \"allow\" }\n```\n\nShell resources remain raw command text and do not expand those values.\n\n### Steps\n\n`steps` sets a positive maximum number of model steps:\n\n```yaml\nsteps: 8\n```\n\nOn the final step, OpenCode removes tools and asks the model to summarize in text. New user input resets the allowance.\n\n### Hidden\n\n`hidden` removes an agent from normal listings, interactive discovery, and the subagent catalog:\n\n```yaml\nhidden: true\n```\n\nThis controls visibility, not security. Use permissions to restrict behavior.\n\n### Color\n\n`color` sets the agent's UI color using a six-digit hex value:\n\n```yaml\ncolor: \"#ff6b6b\"\n```\n\n### Disabled\n\n`disabled` removes a built-in or custom agent at that point in configuration loading:\n\n```jsonc\n{\n  \"agents\": {\n    \"plan\": { \"disabled\": true },\n  },\n}\n```\n\n### Request\n\n`request` accepts per-agent header and JSON body overlays:\n\n```jsonc\n{\n  \"agents\": {\n    \"reviewer\": {\n      \"request\": {\n        \"headers\": { \"x-agent\": \"reviewer\" },\n        \"body\": { \"temperature\": 0.1 },\n      },\n    },\n  },\n}\n```\n\n<Callout type=\"warning\">\n  The V2 session runner preserves these values but does not yet send them with model requests. Configure active request\n  settings on the provider, model, or model variant instead.\n</Callout>\n\nDo not use legacy top-level fields such as `temperature`, `top_p`, `prompt`, `permission`, `tools`, `disable`, or `maxSteps` in new V2 agent configuration."
+       }
+      ],
+      "metadata": {
+       "contentType": "text/markdown; charset=utf-8",
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": 1796066133283,
+      "ran": 1796066133432,
+      "completed": 1796066133515
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call-25e5a599-c9c5-4b84-bdf3-4bfcf228d566",
+     "name": "shell",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "command": "if (Test-Path .opencode) { Get-ChildItem -Recurse -Force .opencode | Select-Object FullName } else { echo \"no .opencode dir\" }; echo \"---root---\"; Get-ChildItem -Force | Select-Object Name"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "no .opencode dir\r\n---root---\r\n\r\nName           \r\n----           \r\n.git           \r\n.venv          \r\ndata           \r\nlogs           \r\nresults        \r\nsrc            \r\n.gitignore     \r\n.python-version\r\nAGENTS.md      \r\ncodebook.md    \r\nmistakes.md    \r\nplan.md        \r\npyproject.toml \r\nREADME.md      \r\nuv.lock        \r\n\r\n\r\n"
+       }
+      ],
+      "metadata": {
+       "status": "completed",
+       "truncated": false,
+       "exit": 0
+      }
+     },
+     "time": {
+      "created": 1796066133399,
+      "ran": 1796066133435,
+      "completed": 1796066133923
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call-5ce8c196-c0a1-4ea6-8ac6-ceac8bb149b7",
+     "name": "read",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "path": "plan.md"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Read file plan.md, lines 1-84\n1: # Plan\n2: \n3: ## model and version\n4: \n5: DeepSeek v4.1 Flash Free , OpenCode 2.4.2\n6: Re-run: fresh DeepSeek session (GLM-5.3-Flash Free if it becomes available)\n7: \n8: ## Question\n9: \n10: Q1: Main question (the comparison): does the deck weighted by the past exams' mix score higher on an unseen exam than the unweighted deck? \n11: \n12: Q2: Automation question (the reliability): can the agents do the hard part, labelling cards and exam items, as well as i do by hand?\n13: \n14: ## Theory / Hypothesis\n15: \n16: > H1 : The mix of question types repeats across exams, so studying more of the common types pays off.\n17: \n18: > H2: \"The labeller agrees with my hand labels at kappa ≥ 0.6.\"\n19: \n20: > Why it might not: the mix changes between years. The data report shows newer exams are split into smaller parts, and some topics aren't in the slides at all.\n21: \n22: ## Data\n23: \n24: - Source: 25 slide decks (Fall 2025) and 6 finals with solutions.\n25: - Location: check data/README.md\n26: - Description: Unit = part-level exam item, 303 in total (source: results/data_report.md).\n27: \n28: ## Tests\n29: \n30: T1) Rotation: 6 rounds. Each round, one exam is held out and the other 5 build the target mix. (Q1)\n31: T2) Two decks with the same total number of copies: one unweighted (2 copies per card) and one weighted by the target mix. With headline: Δ = E(weighted) − E(baseline) on the held-out exam, in percentage points. (H1)\n32: T2.b)Placebo: 100 random-mix decks with fixed seeds. (control on T2)\n33: T3)Hand labels: 200 items, picked at random with a fixed seed, labelled by me before seeing any model label. 120 exam items + 80 cards.Plus 30 items (dev_items.csv) to draft the codebook and 20 others (check_items.csv) to test it before freezing v1, so I don't tune the codebook on the items I'll use to test it. (Q2)\n34: > what result would confirm or refute the hypothesis.\n35: T1) -> Refuted if mean held-out Δ ≤ 0 or Δ > 0 in fewer than 4 of 6 rounds.\n36: T2) -> The unweighted dec obtains the same results or even superior ones to the weighted one.  \n37: T2.b) -> Refuted if the weighted deck beats fewer than 95 of the 100 random decks.\n38: T3) -> Refuted if kappa < 0.4 against my hand labels.\n39: \n40: Note on Memory rule: p = 1 − (1 − r)^m, r = 0.6 basic / 0.3 advanced; sensitivity at 0.8/0.5 and 0.4/0.2.\n41: \n42: ## Decision rule\n43: R1(T1 + T2) Supported if the mean held-out Δ > 0 pp and Δ > 0 in at least 4 of 6 rounds\n44: R2.b(T2.b) The weighted deck's mean Δ is above the 95th percentile of the 100 random decks, meaning it beats ≥ 95 of 100\n45: R2(T2) Δ has the same sign in at least 2 of the 3 memory settings (0.6/0.3, 0.8/0.5, 0.4/0.2)\n46: R3(T3) Pass: Cohen's kappa ≥ 0.6 and F1 ≥ 0.7, for type and difficulty separately. Partial: kappa 0.4–0.6, so model labels are used but Δ is also recomputed with my labels. Fail: kappa < 0.4, so my own labels replace the model's for exam items\n47: \n48: ## Pipeline\n49: \n50: | Step | Script / agent | Purpose | Outputs |\n51: |---|---|---|---|\n52: | 01 | `src/01_convert.py` (done) | PDF → Markdown, red answers tagged | `data/derived/`, `results/conversion_summary.csv` |\n53: | 02 | `src/02_split_items.py` | Cut each exam into part-level items, with points, question text and answer text (handles side-by-side items and answers on the next page) | `data/derived/items.csv` (303 rows expected) |\n54: | 02c | `src/02c_sample_check.py` | Draw 20 items (seed 44) from the 153 in neither sample — the codebook check set: I label these 20 blind with codebook v0, the model labels the same 20, we compare the disagreements, fix the codebook and freeze v1. | `data/derived/check_items.csv` |\n55: | A | Card writer (agent) | Cards from one lecture at a time, each with its slide number | `data/derived/cards.csv` |\n56: | B | Labeller (agent + label-items skill) | Type and difficulty for every card and exam item, with the words that justify the label | `data/derived/labels.csv` |\n57: | 03 | `src/03_validate.py` | Labels exist in the codebook, evidence appears word for word, row counts match | `results/validation_report.csv` |\n58: | C | Examiner (agent) | For each exam item: which cards cover it (full / partial / none) | `data/derived/coverage.csv` |\n59: | 04 | `src/04_target_mix.py` | Type × difficulty mix from the 5 building exams, per round | `results/target_mix.csv` |\n60: | 05 | `src/05_decks.py` | Unweighted deck, weighted deck, 100 random-mix decks (fixed seeds) | `results/decks/` |\n61: | 06 | `src/06_score.py` | Expected score on the held-out exam, Δ, placebo percentile, 3 memory settings | `results/scores.csv` |\n62: | 07 | `src/07_agreement.py` | Kappa and F1, model labels vs my hand labels | `results/agreement.csv` |\n63: | 08 | `src/08_recompute.py` | Headline Δ recomputed without the agent's code | `results/headline_check.csv` |\n64: \n65: Design principle: course-specific settings live in one config file; the full pipeline runs from one command.\n66: \n67: ## Interpretation Plan\n68: \n69: - R1 and R2.b both met → the exam mix helps, inside this memory model. Report Δ with its spread over the 6 rounds.\n70: - R1 met but R2.b not → the weighted deck is better, but no better than a random reshuffle. The gain comes from moving copies around, not from the exam mix.\n71: - Mean Δ ≈ 0 or < 0 → weighting does not help here. Check whether the exam mix changes a lot between years (data report: newer exams are split into smaller parts).\n72: - R2 fails → the answer depends on how fast students are assumed to learn; report it as such.\n73: - R3 pass → the labelling step can be automated. Partial → usable, but the headline is also shown with my labels. Fail → the agent cannot replace a human for this step.\n74: - In every case: this is a simulated expected score, not real students. No claim about how people actually learn.\n75: \n76: ## Scope choices (fixed before the first run)\n77: \n78: - Unit = part-level exam item (303). Question headers and the Honor Code are not items.\n79: - Items that need a figure or table: kept; results reported with and without them.\n80: - Exam topics not in the Fall 2025 slides (k-medians, bagging, the climate guest lecture): no deck can cover them; reported separately as a ceiling.\n81: - Raw files are never renamed or edited.\n82: - Card budget: the card writer chooses the number of cards per lecture (between 5 and 30) and logs its reason; the numbers from run 1 are frozen for all later runs.\n83: - Two modes: rotation (build from 5 exams, test on the 6th) is only for measuring; the final deck for actual use is built from all 6 exams.\n84: - Optional, if time allows: agent learners (closed book, citing card IDs) as a usability check; and one sealed, unseen exam (e.g. Spring 2026 final), used once at the end after all choices are frozen."
+       }
+      ],
+      "metadata": {
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": 1796066133423,
+      "ran": 1796066133438,
+      "completed": 1796066133457
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "2f38ed09b8edae74318ebbcbe8f7657abcbf6105",
+    "end": "2f38ed09b8edae74318ebbcbe8f7657abcbf6105",
+    "files": []
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 2607,
+    "output": 158,
+    "reasoning": 128,
+    "cache": {
+     "read": 7424,
+     "write": 0
+    }
+   },
+   "id": "msg_22de2337b001YmYQY8PnGA7LdJ",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796066134051,
+    "firstToken": 1796066134972,
+    "streamed": 1796066146986,
+    "completed": 1796066147676
+   },
+   "agent": "plan",
+   "model": {
+    "id": "deepseek-v4.1-flash-free",
+    "providerID": "opencode",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "Now I need details: slide file format (slide number markers), data/README.md, codebook.md, logs/agent_choices.md, and existing scripts for style. Also check whether data/derived/cards exists (it doesn't). Note plan.md says output `data/derived/cards.csv`, but the user asks for `data/derived/cards/<lecture>.csv` — that's a divergence from plan.md I should flag (rule 4: ask before changing anything in plan.md).\n\nLet me read data/README.md and peek at a slide file structure, and check logs/agent_choices.md format.\n\nAlso: what model should the sub-agent use? User didn't specify; I'll propose inheriting parent, and note it as a choice. Temperature: V2 docs say do not use legacy top-level `temperature`; use `request.body.temperature` — but the docs warn V2 session runner preserves but does not yet send them. Hmm. So \"low temperature if supported\" — I should explain: `request: body: { temperature: 0.2 }` is the supported V2 field but it's not yet applied by the runner; the legacy `temperature` frontmatter is deprecated. I could include the `request.body.temperature` field as documentation of intent, or rely on prompt discipline. Let me check the version: OpenCode 2.4.2 per plan.md. Maybe check migrate-v1 page for agent files to confirm how legacy fields are read. Let me fetch that briefly.\n\nAlso permissions: restrict edit to data/derived/cards/** and logs/card_counts.csv, deny everything else; deny webfetch/websearch (no outside knowledge); deny read outside slides? Read permission for data/derived/slides/*.md only — but the agent needs to read codebook? No — rule 6 says don't label. It needs to read its own instructions only. But it needs to check existing card counts? Not necessary. Actually it needs to know lecture number from filename.\n\nCareful with permissions: if I deny read to everything except slides, the agent may fail to read the file it writes... writing doesn't need read. But append to logs/card_counts.csv requires reading existing content. So allow read on logs/card_counts.csv too, plus slides dir. Hmm, but deny-read rules could break tooling? Permissions are per action, last match wins.\n\nLet me check the docs about whether `edit` action covers write. Yes: \"Edit, write, and patch tools\".\n\nNow, does the append need shell? The agent could read the CSV and rewrite it with write (edit tool). That's a write to logs/card_counts.csv — allowed. Alternatively shell echo >> — but shell permission wildcards are raw text; better to allow edit only and deny shell, requiring read-then-write. But if write replaces whole file, need read first — allowed.\n\nActually simpler and safer: allow edit for data/derived/cards/** and logs/card_counts.csv, deny edit everywhere else; deny shell entirely (prevents accidental damage and file creation outside); deny webfetch/websearch (no outside knowledge); allow read of slides + logs/card_counts.csv.\n\nBut there's a catch: does OpenCode require reading AGENTS.md/instructions? Project instructions are injected, not read tools. Fine.\n\nAlso cards dir must exist — creation of directory: write tool creates parent dirs automatically. Good.\n\nLet me check the slide file format for slide numbering.\n\nAlso check logs/agent_choices.md and data/README.md for card conventions and how cards.csv expected columns are defined (plan says data/derived/cards.csv; user wants per-lecture). And check codebook for labels to make sure we tell agent not to include.\n\nLet me read those.",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796066134973,
+      "completed": 1796066146969
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call-ab700447-ce33-422d-802a-4d69b4250363",
+     "name": "shell",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "command": "Get-Content \"data/derived/slides/[D100 F25] Lec 02 - Pandas I.md\" -TotalCount 60; echo \"=== grep slide markers ===\"; Select-String -Path \"data/derived/slides/[D100 F25] Lec 02 - Pandas I.md\" -Pattern '^(#|<!--|\\[?Slide)' | Select-Object -First 25 | ForEach-Object { $_.LineNumber.ToString() + \": \" + $_.Line }"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Get-Content : An object at the specified path data/derived/slides/[D100 F25] Lec 02 - Pandas I.md does not exist, or \r\nhas been filtered by the -Include or -Exclude parameter.\r\nAt line:1 char:1\r\n+ Get-Content \"data/derived/slides/[D100 F25] Lec 02 - Pandas I.md\" -To ...\r\n+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\r\n    + CategoryInfo          : ObjectNotFound: (System.String[]:String[]) [Get-Content], Exception\r\n    + FullyQualifiedErrorId : ItemNotFound,Microsoft.PowerShell.Commands.GetContentCommand\r\n \r\n=== grep slide markers ===\r\n"
+       }
+      ],
+      "metadata": {
+       "status": "completed",
+       "truncated": false,
+       "exit": 0
+      }
+     },
+     "time": {
+      "created": 1796066146728,
+      "ran": 1796066146973,
+      "completed": 1796066147558
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call-973b84db-32fa-4713-992d-d65d28fb06f1",
+     "name": "read",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "path": "data/README.md"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Read file data/README.md, lines 1-57\n1: # Data\n2: \n3: ## Source\n4: \n5: - UC Berkeley Data 100 (Fall 2025). Slides from https://ds100.org/fa25/, past exams from https://ds100.org/fa25/resources/. Downloaded by hand on 11/16/2026.\n6: - Files kept exactly as downloaded, with their original names, in `data/raw/data100/`. Never edited or renamed.\n7: \n8: ## Raw files (`data/raw/data100/`)\n9: \n10: - `slides/`: 25 lecture PDFs, Fall 2025 (Lec 01 to Lec 25).\n11: - `exams/`: 6 finals with their solutions (Sp23, Fa23, Sp24, Fa24, Sp25, Fa25), 12 PDFs.\n12: - `sources_hashes.csv`: SHA-256 fingerprint of each of the 37 PDFs. Made with PowerShell `Get-FileHash`. In this file the en dash in the names of Lec 07 and Lec 08 shows as \"?\" (PowerShell encoding); the hashes themselves are correct.\n13: \n14: ## Derived files (`data/derived/`)\n15: \n16: - `slides/*.md`, `exams/*.md`: one Markdown file per PDF, made by `src/01_convert.py`. Markers: `## slide N` / `## page N` = PDF page N; `[ANSWER] ... [/ANSWER]` = text printed in red in the solution keys (the correct option or value).\n17: - `items.csv`: 303 part-level exam items, made by `src/02_split_items.py`. One row per part label with a point tag, e.g. `(b) [2 Pts]`.\n18: - `dev_items.csv`: 30 items (seed 42) used to draft the codebook.\n19: - `hand_labels_exam.csv`: 120 other items (seed 43) for my hand labels.\n20: - `check_items.csv`: 20 items (seed 44), made by `src/02c_sample_check.py`, drawn from the 153 items in neither of the two samples above. Codebook check set: I label these 20 blind with codebook v0, the model labels the same 20, we compare the disagreements, fix the codebook and freeze v1.\n21: \n22: ## Format of the exams\n23: \n24: - Points are written as `[n Pts]` next to each part; they add up to each exam's stated total.\n25: - Multiple-choice and True/False answers are marked in red in the solutions; open answers follow \"Solution:\".\n26: \n27: ## Known problems\n28: \n29: - Tables, plots, screenshots and code output are images: lost as text.\n30: - Math is partly garbled (subscripts on the next line, `(cid:N)` codes for symbols such as Σ and √).\n31: - Side-by-side sub-questions are merged on one line (8 fa24 items share an answer block).\n32: - 4 fa24 items have no answer text (combined solution box).\n33: - Slides are from Fall 2025, exams from 2023 to 2025: some exam topics are not in the slides (k-medians, bagging, a climate guest lecture).\n34: \n35: ## Ontology (what the agents work with)\n36: \n37: Questions the agents must answer: which cards does each lecture give; what type and difficulty is each card and exam item; which cards cover each exam item.\n38: \n39: Things\n40: - Lecture: one slide deck (25).\n41: - Slide: one page of a lecture.\n42: - Exam: one final (6), with question paper and solution key.\n43: - Item: one scored part of an exam question (303).\n44: - Card: one flashcard (front = question, back = answer), written from one lecture.\n45: - Label: type (recall / compute / code / other-unclear), difficulty (basic / advanced), needs_figure (yes / no), as defined in `codebook.md`.\n46: \n47: Links\n48: - Each item belongs to one exam and one question, and has points.\n49: - Each card comes from one lecture and cites at least one slide number.\n50: - Each item and each card has one label.\n51: - Coverage links an exam item to cards: full, partial or none.\n52: \n53: Rules\n54: - Raw files are never changed.\n55: - Points of an exam's items add up to its stated total (minus the Honor Code point).\n56: - Labels come only from `codebook.md`; anything else is an error.\n57: - Every number in a write-up comes from a file in `results/`."
+       }
+      ],
+      "metadata": {
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": 1796066146907,
+      "ran": 1796066146975,
+      "completed": 1796066146993
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call-ffb640a4-51e4-44b9-828c-b7df77711993",
+     "name": "read",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "path": "logs/agent_choices.md"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Read file logs/agent_choices.md, lines 1-123\n1: # Choices the agent made without asking\n2: \n3: ## 01_convert — 11/27–28/2026, DeepSeek V4.1 Flash Free\n4: \n5: ### Plan (before run)\n6: \n7: 1. Add pdfplumber as the PDF library.\n8: 2. Use exactly data/derived/slides/ and data/derived/exams/ (not data/derived/data100/...).\n9: 3. Tag exam pages as ## page N.\n10: 4. Number pages by 1-based PDF page order, not printed slide numbers.\n11: 5. Include source path, SHA-256 and page count in each Markdown header; solutions also show the answer color.\n12: 6. Use an HTML comment for pages with no extractable text.\n13: 7. Count words as whitespace-separated tokens, excluding headings and [ANSWER] tags.\n14: 8. Use strictly fewer than 10 words as \"near empty\".\n15: 9. Count answer blocks, not logical questions; merge only adjacent fully-red lines.\n16: 10. Tag only red text. If open answers are black inside a \"solution box\", they will not be tagged.\n17: 11. No OCR, no table/code/math reconstruction, and no Markdown escaping of extracted text.\n18: 12. Markdown: UTF-8, LF. CSV: UTF-8 with BOM for Excel.\n19: 13. No timestamps, so reruns are deterministic.\n20: 14. Existing outputs are overwritten, never deleted.\n21: 15. Do not edit plan.md unless asked.\n22: \n23: ### After run\n24: \n25: Layout and naming\n26: \n27: 1. Output folders are exactly data/derived/slides/ and data/derived/exams/.\n28: 2. Each output keeps the exact original stem plus .md, preserving brackets, en dashes and the space before the extension in SQL II .pdf.\n29: 3. Exam pages are tagged ## page N; slides use ## slide N.\n30: 4. Page numbers are 1-based PDF page order, not printed slide numbers.\n31: 5. Each file starts with an H1 (the original stem), source path, SHA-256 and page count; solutions also show the answer colour.\n32: 6. Pages with no extractable text get <!-- no extractable text -->.\n33: \n34: Extraction\n35: 7. Used pdfplumber 0.11.11 with x_tolerance=2.0, y_tolerance=3.0 and word-level non_stroking_color.\n36: 8. Words are joined with single spaces, one line per visual line; indentation and multi-column layout are not reconstructed.\n37: 9. Word count is whitespace-separated tokens from the extracted page text, before headings or tags.\n38: 10. Near-empty is strictly fewer than 10 words.\n39: 11. Solution detection is \"sol\" in the lower-case file stem.\n40: 12. No OCR, no table/image/math/code reconstruction, no stripping of repeated headers/footers.\n41: \n42: Answer tagging\n43: 13. The answer colour is the only chromatic text colour; it must be red, otherwise the file is reported as a problem rather than guessed.\n44: 14. Adjacent red words on a line merge into one tag; consecutive fully-red lines merge into one multi-line block when the vertical gap is at most 1.5× the median line height; page breaks split blocks.\n45: 15. answer_count counts [ANSWER] blocks, not logical questions.\n46: 16. solution_box_count counts exact \"Solution:\" labels (case-sensitive, optional whitespace before the colon), summed per solution file; it is 0 for all non-solution files.\n47: 17. The \"Solution:\" labels themselves are not wrapped.\n48: 18. Colour reports print all distinct text colours with character counts, the chosen answer colour, and three sample red spans per solution file.\n49: \n50: Files and reproducibility\n51: 19. CSV columns are file, pages, words, near_empty_pages, answer_count, solution_box_count; file is repo-relative; 37 rows, no totals row.\n52: 20. CSV is UTF-8 with BOM (utf-8-sig) for Excel; Markdown is UTF-8 without BOM, LF line endings, one trailing newline.\n53: 21. No timestamps, sorted processing order, deterministic output; reruns overwrite the same files and never delete anything.\n54: 22. Raw PDFs are opened read-only, hashed before and after; sources_hashes.csv is used only for verification.\n55: 23. No model calls inside the script, so no prompt/model logging; plan.md was not edited.\n56: 24. Paths are anchored to the repository root, so the script runs from any working directory.\n57: 25. The [n Pts] check was added during implementation to verify the text is preserved.\n58: \n59: ## 02_split_items + 02b_sample — 11/28/2026, DeepSeek V4.1 Flash Free\n60: \n61: ### Plan (before run)\n62: \n63: 1. question_text includes the question title, the shared stem and all enclosing part text, so each item is readable on its own (the stem is duplicated across items). Approved as option A.\n64: 2. Side-by-side items share the following text/answer block; continuation lines are duplicated into both items. Approved as option B.\n65: 3. page is the question-paper page, not the solution-key page.\n66: 4. part uses underscore paths without parentheses (b_i, not (b)(i)); question is the integer number, not the title.\n67: 5. The duplicate fa23 Q6 (c) is kept as two items, fa23_q6_c and fa23_q6_c_2, with a printed warning. Approved as option C.\n68: 6. Multiple [ANSWER] tags are joined with |; glyph-only answers are kept as they are.\n69: 7. Text is whitespace-normalised; CSV written as UTF-8 with BOM.\n70: 8. Row order: sp24, fa23, fa24, fa25, sp23, sp25, then question, then document order.\n71: 9. Points written without trailing .0 (1, 0.5, 1.5).\n72: 10. If validation fails, items.csv is not written (exit 1).\n73: 11. Extra check: every question's parts must sum to its header.\n74: 12. Samples drawn with random.Random(seed).sample on sorted ids; output rows keep items.csv order; dev_items.csv keeps all columns.\n75: 13. type, difficulty, needs_figure written as empty strings, not NaN.\n76: \n77: Added on my request: shared_block column (yes/no); answer_source = tag_glyph_only when an [ANSWER] tag has no letters or digits.\n78: \n79: ### After run\n80: \n81: 1. question_text = question header + shared stem + every enclosing part's text + the item's own text + any unscored descendant (e.g. the (i) flavor table rows).\n82: 2. Side-by-side items share the following block; continuation lines are duplicated into both items.\n83: 3. shared_block = yes only for the 8 fa24 items whose answer block is shared with a side-by-side sibling; it describes the answer block, not the question text.\n84: 4. tag_glyph_only only when every [ANSWER] tag in the block has no letter or digit; a block with one textual and one glyph tag stays tag.\n85: 5. Multiple [ANSWER] tags are joined with |.\n86: 6. An answer block ends at the next scored item that starts a line; unscored labels and side-by-side siblings do not cut it.\n87: 7. \"Solution:\" text runs to the next part-label line; repeated \"Solution:\" markers are stripped.\n88: 8. Part labels are alphabetic only; standalone (n) equation numbers are dropped (fix for mistakes.md #4).\n89: 9. part uses underscore paths without parentheses (f_iv_A), preserving uppercase.\n90: 10. page is the question-paper page, not the solution-key page.\n91: 11. question is an integer; exam is the short code (sp24, …).\n92: 12. Row order: sp24, fa23, fa24, fa25, sp23, sp25, then question, then document order.\n93: 13. Points are written without a trailing .0.\n94: 14. Any validation failure means items.csv is not written and the script exits 1.\n95: 15. Extra checks: per-question header sums and question-key/solution-key sequence equality.\n96: 16. Text is whitespace-normalised; CSV is UTF-8 with BOM and \\n newlines.\n97: 17. Samples use random.Random(seed).sample over sorted item_ids; output keeps items.csv order. dev_items.csv keeps all 10 columns; hand_labels_exam.csv has the 7 requested columns.\n98: 18. The duplicate fa23 Q6 (c) keeps part = c for both rows, with ids fa23_q6_c and fa23_q6_c_2.\n99: 19. Exam pairing is by filename prefix (sp24, fa23, fa24, fa25, sp23, sp25).\n100: 20. Combined \"Solution:\" blocks are not split across subparts, so 4 fa24 items have no answer text (fa24_q3_e_i, fa24_q3_e_ii, fa24_q5_c_i, fa24_q5_d_i).\n101: 21. Both scripts are deterministic: rerunning them gave identical SHA-256 hashes for all three outputs.\n102: 22. Wrote entries 4 and 5 into mistakes.md on its own initiative.\n103: \n104: ## 02c_sample_check — 11/29/2026, DeepSeek V4.1 Flash Free\n105: \n106: ### Questions the agent asked before running (my answers)\n107: \n108: - Flat draw or one stratified by exam? → Flat, seed 44 (sp24 gets 0 items).\n109: - Log its choices in agent_choices.md itself? → No, chat list only.\n110: - Update plan.md and data/README.md? → Both, with my wording of the purpose.\n111: \n112: ### After run\n113: \n114: 1. random.Random(44).sample() on the sorted item_id list, same method as 02b.\n115: 2. Output rows in items.csv order, not draw order.\n116: 3. points copied verbatim as text; question_text and answer_text untouched.\n117: 4. Empty label columns are \"\" (not NaN).\n118: 5. Hard assert instead of 02b's collect-then-exit; all checks run before the write, so a failure leaves no file.\n119: 6. Extra asserts: 303 unique ids, dev and hand disjoint and inside items.csv, remaining exactly 153, 20 unique ids, no overlap with dev or hand.\n120: 7. UTF-8 with BOM, \\n line endings; no timestamp, no CLI arguments, paths anchored to the repo root.\n121: 8. Existing check_items.csv overwritten, never deleted; no model calls.\n122: 9. plan.md: one new pipeline row (02c); data/README.md: one new line under Derived files. Both use my sentence verbatim.\n123: 10. Result: 20 items (fa23 2, fa24 5, fa25 3, sp23 5, sp25 5, sp24 0), 29.5 points; identical SHA-256 on rerun."
+       }
+      ],
+      "metadata": {
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": 1796066146909,
+      "ran": 1796066146979,
+      "completed": 1796066146996
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "2f38ed09b8edae74318ebbcbe8f7657abcbf6105",
+    "end": "2f38ed09b8edae74318ebbcbe8f7657abcbf6105",
+    "files": []
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 4447,
+    "output": 208,
+    "reasoning": 793,
+    "cache": {
+     "read": 10240,
+     "write": 0
+    }
+   },
+   "id": "msg_22de2481e00154Blro2ij3kOMS",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796066147698,
+    "firstToken": 1796066148506,
+    "streamed": 1796066150186,
+    "completed": 1796066150766
+   },
+   "agent": "plan",
+   "model": {
+    "id": "deepseek-v4.1-flash-free",
+    "providerID": "opencode",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "The slide filename read failed due to PowerShell bracket globbing. Use -LiteralPath. Let me inspect the slide markers.\n\nAlso check codebook.md (to know not to label, and maybe codebook has \"other-unclear\" type — irrelevant).\n\nLet me look at one slide file's structure.",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796066148507,
+      "completed": 1796066150179
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call-bfc6852e-2757-4fe0-94fb-30a777406490",
+     "name": "shell",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "command": "$f = Get-ChildItem 'data/derived/slides' | Select-Object -First 1; Get-Content -LiteralPath $f.FullName -TotalCount 40; echo \"=== slide headings ===\"; Select-String -LiteralPath $f.FullName -Pattern '^## ' | Select-Object -First 12 | ForEach-Object { $_.LineNumber.ToString() + \": \" + $_.Line }"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "# [D100 F25] Lec 01 - Course Overview, Data Science Lifecycle\r\n\r\n- Source: `data/raw/data100/slides/[D100 F25] Lec 01 - Course Overview, Data Science Lifecycle.pdf`\r\n- SHA-256: `A58308D1FAC317F835BD8D14663DF85DCE0272BAA4DC2FFFB4E96EAD0B6150F7`\r\n- Pages: 79\r\n\r\n## slide 1\r\n\r\n8839531\r\nJoin at slido.com\r\n#8839531\r\nClick Present with Slido or install our Chrome extension to display joining\r\n�\"~\r\ninstructions for participants while presenting.\r\n\r\n## slide 2\r\n\r\nPre-semester Survey\r\n8839531\r\nTake a minute to fill out the pre-semester survey now if you haven�?Tt already!\r\nWe need these responses to assign discussion sections. Due midnight Saturday!\r\n2\r\n\r\n## slide 3\r\n\r\n�s� Reminder to start the Zoom recording!\r\n8839531\r\nLECTURE 1\r\nCourse Overview\r\nAn overview of data science, Data 100, and the data science lifecycle.\r\nData 100/Data 200, Fall 2025 @ UC Berkeley\r\nJosh Grossman\r\nContent credit: Acknowledgments\r\n3\r\n\r\n## slide 4\r\n\r\nPre-semester Survey\r\n8839531\r\nTake a minute to fill out the pre-semester survey now if you haven�?Tt already!\r\n=== slide headings ===\r\n7: ## slide 1\r\n16: ## slide 2\r\n24: ## slide 3\r\n36: ## slide 4\r\n44: ## slide 5\r\n52: ## slide 6\r\n64: ## slide 7\r\n78: ## slide 8\r\n91: ## slide 9\r\n104: ## slide 10\r\n112: ## slide 11\r\n123: ## slide 12\r\n"
+       }
+      ],
+      "metadata": {
+       "status": "completed",
+       "truncated": false,
+       "exit": 0
+      }
+     },
+     "time": {
+      "created": 1796066150145,
+      "ran": 1796066150183,
+      "completed": 1796066150661
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call-397e747f-9fbb-4fda-ba72-90451885fd2b",
+     "name": "read",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "path": "codebook.md",
+       "limit": 60
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Read file codebook.md, lines 1-60\n1: # Codebook v1 (frozen) — 11/30/2026. v0 drafted by DeepSeek V4.1 Flash Free from data/derived/dev_items.csv (30 items) on 11/28/2026; v1 adds three clarifications after the blind check on data/derived/check_items.csv (20 items). See \"Changes from v0\" at the end.\n2: \n3: Labels for Data 100 exam items and flashcards. Two dimensions: `type` (what the student must do) and `difficulty` (how many steps the answer takes). Every definition is written so that someone who does not know the course can apply it from the question and answer text alone.\n4: \n5: The same labels apply to a flashcard, where the front is the question and the back is the answer. A flashcard has no printed options, so `type` names the underlying task rather than the answer sheet.\n6: \n7: ---\n8: \n9: ## 1. Type — the underlying task\n10: \n11: | label | n of 30 | what the student must do |\n12: |---|---|---|\n13: | `recall` | 14 | state or recognise a definition, property or fact |\n14: | `compute` | 10 | work out a number or a formula |\n15: | `code` | 6 | write or read program text |\n16: | `other/unclear` | 0 | reserved |\n17: \n18: All three working labels clear the ≥5 floor; `other/unclear` stays despite n=0.\n19: \n20: ### `recall`\n21: \n22: **Definition:** The student answers by producing or recognising a definition, a property, or a fact, and the item shows no arithmetic or algebra being carried out.\n23: \n24: **Use when:** the graded answer is a statement of what is true or what something means — including multiple-choice and True/False items whose options can be settled by knowing or recognising a property, including one-sentence free-text answers that define or describe something, and including items whose reasoning is real but whose arithmetic is nowhere shown (see the visible test under `compute`).\n25: \n26: **Do not use when:** the question or the answer/solution shows numbers or symbols being combined (→ `compute`), or the answer is program text (→ `code`). Do not use it as a bin for items you find hard.\n27: \n28: **Positive:** `fa24_q6_e` — \"Evaluate the following statements.\" / \"⃝ True ⃝ False The recall will never decrease.\" Settled by knowing how precision and recall move when the threshold drops; nothing is calculated.\n29: \n30: **Negative:** `fa24_q1_d_ii` — \"What is the number of rows from a full outer join on passport_id?\" It sounds like a fact to recall, but the question prints 92, 53 and 52 and they have to be combined, so it is `compute`.\n31: \n32: ### `compute`\n33: \n34: **Definition:** The student answers by working out a number or a formula, with the combining of numbers or symbols written out in the question or the answer/solution — whether or not the result is then written into a printed option.\n35: \n36: **Use when:** the question or the answer/solution shows numbers or symbols being combined — arithmetic written out, a formula applied, a count, or a numeric result. The calculation has to be visible, not merely implied by the topic.\n37: \n38: **Do not use when:** the answer is settled by recalling a property with no calculation (→ `recall`); or the answer is a query, expression or regex (→ `code`).\n39: \n40: > **Visible test:** label `compute` only if the question or the answer/solution shows numbers or symbols being combined (arithmetic, a formula, a numeric result). If nothing like that is visible, label `recall`.\n41: \n42: **How the test lands on these 30** (it moved two labels to `recall`; three groups sit near the line):\n43: \n44: - Numbers are visible in the question but the answer key shows no work: `fa24_q8_a_i` and `fa24_q8_b_ii` (coordinates and centres given, key is just a label). Under the strict test these are `recall`. The distance work behind them is real, but nothing is shown, and a label has to be readable from the text.\n45: - A formula is visible as context but nothing is combined in the answer: `fa24_q3_f`, `fa24_q3_h`, `sp25_q2_c_i`. Labelled `recall`.\n46: - A numeric result with no arithmetic: `fa24_q7_c_iii` (\"reconstruction loss is 0\"). Labelled `compute` because the test admits \"a numeric result\".\n47: \n48: > **Numeric answers (v1):** an answer that is a number counts as `compute` even when no arithmetic is written out (e.g. `sp23_q1_h`, \"the minimum number of columns to remove is 2\").\n49: \n50: **Positive:** `sp23_q7_c` — \"Compute the variance of B, Var(B).\" The solution writes Var(aX + b) = a²Var(X), then 0.25(225 + 300) = 131.25: the symbols and the numbers are on the page.\n51: \n52: **Negative:** `sp25_q2_c_i` — \"Which of the following options reduces model complexity?\" / \"⃝ Increasing λ.\" A numeric parameter appears, but no numbers are combined; it is a property of the penalty, so `recall`.\n53: \n54: ### `code`\n55: \n56: **Definition:** The student answers by writing or reading program text — a pandas/Python expression, a SQL fragment, or a regular expression.\n57: \n58: **Use when:** the graded answer is source text that would be checked as written; the blanks are code positions.\n59: \n60: **Do not use when:** the answer is a number, formula, or sentence that merely *talks about* data or about a query.\n[Output truncated. Continue reading with offset: 61]"
+       }
+      ],
+      "metadata": {
+       "truncated": true
+      }
+     },
+     "time": {
+      "created": 1796066150177,
+      "ran": 1796066150184,
+      "completed": 1796066150195
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "2f38ed09b8edae74318ebbcbe8f7657abcbf6105",
+    "end": "2f38ed09b8edae74318ebbcbe8f7657abcbf6105",
+    "files": []
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 3941,
+    "output": 177,
+    "reasoning": 60,
+    "cache": {
+     "read": 15616,
+     "write": 0
+    }
+   },
+   "id": "msg_22de27d6c001X5RHBusgI4qV0d",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796066150782,
+    "firstToken": 1796066151685,
+    "streamed": 1796066156639,
+    "completed": 1796066156842
+   },
+   "agent": "plan",
+   "model": {
+    "id": "deepseek-v4.1-flash-free",
+    "providerID": "opencode",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "Now I have enough. Let me also verify the V2 docs on agent frontmatter for `request`/temperature caveat and whether `permissions` is the field (not `permission`). Confirmed: `permissions` ordered list. And note V2 warns that `request` body is preserved but not yet sent — so \"low temperature if supported\" → temperature is not actually applied in V2 session runner. I should be honest: include `request: { body: { temperature: 0.2 } }` as intent, but state it isn't currently sent. Alternatively skip it. I'd propose including it (harmless, documents intent) but flag that it currently has no effect, and note the model choice.\n\nLet me double-check the migrate-v1 agent files section quickly to see if legacy `temperature` is still read for V2 (deprecated). Let me fetch that section.\n\nAlso, one thing: subagents in V2 run in background; how to invoke — \"Use the card-writer subagent to make cards from [D100 F25] Lec 02 - Pandas I.md\" in the main session, or via CLI `opencode run --agent card-writer ...`? Let me check the CLI docs for how to run a specific agent. Actually, invoking a subagent directly via CLI: `opencode run --agent card-writer \"...\"`? Need to check. In V2, `opencode run` has `--agent`. But subagent mode agents may not be selectable as primary. Hmm. The docs say subagent \"Runs only in a child session through the subagent tool.\" So CLI `--agent card-writer` might refuse. I should check the CLI docs to give accurate invocation instructions.\n\nLet me fetch the migrate-v1#agent-files and CLI docs.",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796066151687,
+      "completed": 1796066156633
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call-02a3dda4-9940-41ae-883d-a9e47cf14938",
+     "name": "webfetch",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "url": "https://opencode.ai/docs/migrate-v1#agent-files"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "# Migrate from V1\n\nOpenCode 1 and OpenCode 2 both use the `opencode` command and are no longer installed side by side by default. Remove a\npackage-managed V1 installation before installing V2; the V2 curl installer replaces the V1 binary.\n\n## Breaking changes\n\nV2 has three intentional breaking changes:\n\n- [Plugins](/build/plugins/migrate-v1) use a new plugin API.\n- The [server API and clients](#server-api-and-clients) have new contracts.\n- [Terminal client configuration](/cli/config) moves from layered `tui.json(c)` files to one global `cli.json` file\n  (auto-migrated).\n\nSupported V1 functionality outside those areas is intended to remain compatible with V1. Some fields accepted by the V1\nschema never had a V2 equivalent and are intentionally ignored; these are listed under\n[Accepted but unsupported fields](#accepted-but-unsupported-fields).\n\nExisting supported server config fields, agent definitions, command definitions, skills, and other files in `.opencode/`\nshould continue to work without changes. If supported behavior described in this guide stops working in V2, treat it as a\ncompatibility bug rather than an expected migration requirement.\n\n<Callout type=\"tip\">\n  If supported V1 functionality does not work in V2, follow the issue-reporting guidance in\n  [Troubleshooting](/troubleshooting) and file a compatibility issue.\n</Callout>\n\n## Install V2\n\nInstall the V2 terminal client with the [installation instructions](/#cli).\n\nYou do not need to rewrite everything before starting V2. A practical migration is:\n\n1. Keep your existing configuration and file-based definitions.\n2. Start V2 and verify models, credentials, agents, permissions, and MCP servers.\n3. Port plugins, because V1 plugin implementations do not run in V2.\n4. Port integrations that call the server API.\n5. Convert configuration to the native V2 shape when you are ready. This step is optional.\n\nKeep a copy of your V1 setup while validating the migration. V1 and V2 use the same configuration locations, so do not\npoint V1 at files after converting them to native V2-only shapes.\n\n## Configuration\n\nThis section covers both JSON/JSONC configuration and file-based definitions under `.opencode/`.\n\n### Use your existing configuration\n\nV2 reads existing system, global, and project configuration from the same locations as V1:\n\n```text\n/Library/Application Support/opencode/opencode.json(c)\n/etc/opencode/opencode.json(c)\n%ProgramData%\\opencode\\opencode.json(c)\n/Library/Managed Preferences/<user>/ai.opencode.managed.plist\n/Library/Managed Preferences/ai.opencode.managed.plist\n~/.config/opencode/opencode.json(c)\n<project>/opencode.json(c)\n<project>/.opencode/opencode.json(c)\n```\n\nV2 normalizes supported V1 and native V2 fields in memory without rewriting the source\nfile. Existing supported V1 configuration is intended to keep working, so you do not need to convert it to try or adopt\nV2.\n\nAs in V1, system configuration and macOS managed preferences have the highest precedence, so their settings override\nglobal and project files. Their [policies](/policies#precedence), including migrated `enabled_providers` and\n`disabled_providers`, also outrank global and project policies. Overriding a setting cannot stop users from adding\nproviders, MCP servers, agents, or plugins, so express admin-enforced restrictions as `policies` rather\nthan ordinary settings such as `permissions`.\n\n### Ask OpenCode to migrate\n\nThe V1 config format remains supported. The native V2 format is optional and makes several settings more explicit and\nergonomic.\n\nThe recommended migration path is to ask OpenCode to update the configuration for you:\n\n```text\nMigrate my OpenCode configuration, including file-based definitions, from the V1 format to the native V2 format.\nPreserve its behavior and all unrelated settings.\n```\n\nOpenCode can inspect the complete file, apply the relevant changes below, and avoid rewriting settings that do not need to\nchange. Conversion does not need to happen all at once: supported V1 and native V2 fields may coexist at the top level.\nWhen both forms set the same canonical value, a valid native V2 value takes precedence regardless of JSON key order.\n\nNested mixing is intentionally bounded. OpenCode recognizes mixed V1 and V2 members within `mcp`, `compaction`, and\n`experimental`, but it does not recursively infer formats inside individual agents, providers, commands, or models. Keep\neach of those nested entries entirely in one format. Supported V1 syntax remains quiet by itself; malformed values,\nunsupported legacy fields, and conflicting V1/V2 values produce warnings while unrelated valid settings continue to load.\n\n### Permissions and tools\n\nV1 groups permission effects by tool. V2 uses one ordered `permissions` array, making precedence and exceptions explicit:\n\n```jsonc\n// V1\n{\n  \"permission\": {\n    \"bash\": {\n      \"git push *\": \"ask\"\n    },\n    \"edit\": \"allow\"\n  },\n  \"tools\": {\n    \"websearch\": false\n  }\n}\n\n// V2\n{\n  \"permissions\": [\n    { \"action\": \"shell\", \"resource\": \"git push *\", \"effect\": \"ask\" },\n    { \"action\": \"edit\", \"resource\": \"*\", \"effect\": \"allow\" },\n    { \"action\": \"websearch\", \"resource\": \"*\", \"effect\": \"deny\" }\n  ]\n}\n```\n\nPermission actions also changed: `bash` is now `shell`, `task` is now `subagent`, and `write` and `patch` are now `edit`.\nSee [Permissions](/permissions) for the ordered V2 rule format.\n\nTodos are off by default in V2. To turn them on, use the experimental flag. It may change or be removed in a future\nrelease; see [Experimental](/config#experimental).\n\n```jsonc\n{\n  \"experimental\": {\n    \"todo\": true,\n  },\n}\n```\n\n<Callout type=\"warning\">\n  V1 asks before accessing paths outside the project. V2 does not: `external_directory` is allowed by default. To keep\n  the V1 behavior, add `{ \"action\": \"external_directory\", \"resource\": \"*\", \"effect\": \"ask\" }` to `permissions`.\n</Callout>\n\n### Agents and modes\n\nThe singular `agent` and deprecated `mode` maps become `agents`. Agent fields become more consistent with the rest of the\nV2 config:\n\n```jsonc\n// V1\n{\n  \"agent\": {\n    \"reviewer\": {\n      \"prompt\": \"Review for correctness and missing tests.\",\n      \"model\": \"anthropic/claude-sonnet-5-5\",\n      \"variant\": \"high\",\n      \"disable\": false,\n      \"permission\": {\n        \"edit\": \"deny\"\n      }\n    }\n  }\n}\n\n// V2\n{\n  \"agents\": {\n    \"reviewer\": {\n      \"system\": \"Review for correctness and missing tests.\",\n      \"model\": \"anthropic/claude-sonnet-5-5#high\",\n      \"disabled\": false,\n      \"permissions\": [\n        { \"action\": \"edit\", \"resource\": \"*\", \"effect\": \"deny\" }\n      ]\n    }\n  }\n}\n```\n\n`prompt` becomes `system`, `disable` becomes `disabled`, and a separate `variant` joins the model reference after `#`.\n`maxSteps` becomes `steps`. Entries from the old `mode` map become primary agents.\n\nAgent [`request.body`](/agents#request) is kept but not sent to the model, so V1 `temperature`, `top_p`, and `options`\nhave no effect there. Set them on a model variant instead. DeepSeek only applies `temperature` with thinking off, so\nthis variant turns thinking off too:\n\n```jsonc title=\"opencode.jsonc\"\n{\n  \"providers\": {\n    \"opencode\": {\n      \"models\": {\n        \"deepseek-v4.1-flash\": {\n          \"variants\": [{ \"id\": \"review\", \"body\": { \"thinking\": { \"type\": \"disabled\" }, \"temperature\": 0.2 } }],\n        },\n      },\n    },\n  },\n  \"agents\": {\n    \"reviewer\": { \"model\": \"opencode/deepseek-v4.1-flash#review\" },\n  },\n}\n```\n\nUse `body` for provider JSON fields and `settings` for provider package options. See [model options](/models#options).\n\n### Snapshots\n\nRename the singular `snapshot` field to `snapshots`. Its boolean value does not change:\n\n```jsonc\n// V1\n{ \"snapshot\": false }\n\n// V2\n{ \"snapshots\": false }\n```\n\n### Media\n\nRename the singular `attachment` object to `media`. Nested image settings keep the same names:\n\n```jsonc\n// V1\n{ \"attachment\": { \"image\": { \"auto_resize\": true } } }\n\n// V2\n{ \"media\": { \"image\": { \"auto_resize\": true } } }\n```\n\n### MCP servers\n\nV2 groups servers under `mcp.servers`, replaces `enabled` with the inverse `disabled`, and separates timeout purposes:\n\n```jsonc\n// V1\n{\n  \"mcp\": {\n    \"playwright\": {\n      \"type\": \"local\",\n      \"command\": [\"npx\", \"@playwright/mcp\"],\n      \"enabled\": true,\n      \"timeout\": 30000\n    }\n  }\n}\n\n// V2\n{\n  \"mcp\": {\n    \"servers\": {\n      \"playwright\": {\n        \"type\": \"local\",\n        \"command\": [\"npx\", \"@playwright/mcp\"],\n        \"disabled\": false,\n        \"timeout\": {\n          \"catalog\": 30000,\n          \"execution\": 30000\n        }\n      }\n    }\n  }\n}\n```\n\nRemote OAuth fields use snake case: `clientId` becomes `client_id`, `clientSecret` becomes `client_secret`,\n`callbackPort` becomes `callback_port`, and `redirectUri` becomes `redirect_uri`. The V1 `experimental.mcp_timeout` value\nalso becomes the default `mcp.timeout.catalog` and `mcp.timeout.execution` values. See [MCP servers](/mcp-servers).\n\n### Compaction\n\nV2 groups the retained-context token budget under `keep` and gives the reserve a clearer name:\n\n```jsonc\n// V1\n{\n  \"compaction\": {\n    \"preserve_recent_tokens\": 8000,\n    \"reserved\": 20000\n  }\n}\n\n// V2\n{\n  \"compaction\": {\n    \"keep\": {\n      \"tokens\": 8000\n    },\n    \"buffer\": 20000\n  }\n}\n```\n\nThe V1 token count carries over as is. V2 also accepts a percentage of the model's window, such as `\"buffer\": \"15%\"`,\nwhich fits models with different window sizes.\n\n`auto` keeps its name. V2 has no native `tail_turns` or `prune` field; both legacy fields are ignored with a warning. Recent\ncontext is retained by token budget instead. See [Compaction](/compaction).\n\n### Skills\n\nV1 separates extra skill paths and URLs. V2 combines both into one ordered array:\n\n```jsonc\n// V1\n{\n  \"skills\": {\n    \"paths\": [\"./team-skills\"],\n    \"urls\": [\"https://example.com/skills/\"]\n  }\n}\n\n// V2\n{\n  \"skills\": [\"./team-skills\", \"https://example.com/skills/\"]\n}\n```\n\nExisting skill files and automatic `.opencode/skills/` discovery do not change. See [Skills](/skills).\n\n### Commands\n\nRename the singular `command` map to `commands` and `subtask` to `subagent`. Join a separate model `variant` to the model reference:\n\n```jsonc\n// V1\n{\n  \"command\": {\n    \"review\": {\n      \"template\": \"Review the current changes.\",\n      \"model\": \"anthropic/claude-sonnet-5-5\",\n      \"variant\": \"high\",\n      \"subtask\": true\n    }\n  }\n}\n\n// V2\n{\n  \"commands\": {\n    \"review\": {\n      \"template\": \"Review the current changes.\",\n      \"model\": \"anthropic/claude-sonnet-5-5#high\",\n      \"subagent\": true\n    }\n  }\n}\n```\n\n`template`, `description`, and `agent` keep their names. Legacy `subtask` remains accepted; delegated commands now run\nautomatically in the background and report their results to the parent session. Existing Markdown command definitions remain supported.\nSee [Commands](/commands).\n\n### References\n\nRename the deprecated singular `reference` map to `references`:\n\n```jsonc\n// V1\n{ \"reference\": { \"docs\": \"../docs\" } }\n\n// V2\n{ \"references\": { \"docs\": \"../docs\" } }\n```\n\nV1 already accepts `references`, so no change is needed when the file uses it. Reference entries keep the\nsame shapes. See [References](/references).\n\n### Providers\n\nRename the singular `provider` map to `providers`. V2 separates the runtime package, endpoint, and request settings:\n\n```jsonc\n// V1\n{\n  \"provider\": {\n    \"acme\": {\n      \"npm\": \"@ai-sdk/openai-compatible\",\n      \"api\": \"https://llm.example.com/v1\",\n      \"options\": {\n        \"apiKey\": \"{env:ACME_API_KEY}\"\n      }\n    }\n  }\n}\n\n// V2\n{\n  \"providers\": {\n    \"acme\": {\n      \"package\": \"aisdk:@ai-sdk/openai-compatible\",\n      \"settings\": {\n        \"baseURL\": \"https://llm.example.com/v1\",\n        \"apiKey\": \"{env:ACME_API_KEY}\"\n      }\n    }\n  }\n}\n```\n\nV1 `npm` becomes `package`, and AI SDK packages receive the `aisdk:` prefix. `api` becomes `settings.baseURL`. Provider\n`options` are separated into `settings`, `headers`, and `body` according to their request role. `options.setCacheKey`\nbecomes `compatibility.supportsPromptCacheKey` on the provider. See [Providers](/providers).\n\nV2 consolidated two legacy provider namespaces:\n\n| V1 provider ID             | Canonical V2 provider ID |\n| -------------------------- | ------------------------ |\n| `azure-cognitive-services` | `azure`                  |\n| `google-vertex-anthropic`  | `google-vertex`          |\n\nMigration of unambiguous V1 provider, agent, command, and provider-filter fields uses these canonical IDs. The shared\ntop-level `model` field keeps its exact provider ID because the same syntax is valid in native V2 config; update that field\nto the canonical ID when migrating a legacy built-in provider.\n\n### Models and variants\n\nModels remain nested under their provider, but several model fields become more explicit:\n\n- `id` becomes `modelID`.\n- `tool_call` and `modalities` become `capabilities.tools`, `capabilities.input`, and `capabilities.output`.\n- A `status` of `\"deprecated\"` becomes `disabled: true`.\n- Cache costs move from `cache_read` and `cache_write` to `cache.read` and `cache.write`.\n- Provider-specific `options` become `settings`.\n- A V1 variants object becomes a V2 array with an `id` on each entry.\n\n```jsonc\n// V1\n{\n  \"variants\": {\n    \"high\": {\n      \"reasoningEffort\": \"high\"\n    }\n  }\n}\n\n// V2\n{\n  \"variants\": [\n    {\n      \"id\": \"high\",\n      \"settings\": {\n        \"reasoningEffort\": \"high\"\n      }\n    }\n  ]\n}\n```\n\nSee [Models](/models) for the complete native model shape.\n\n### Supported fields without direct native equivalents\n\nMost fields that keep the same shape, including `shell`, `model`, `default_agent`, `watcher`, `formatter`,\n`instructions`, `enterprise`, and `tool_output`, require no migration.\n\nV2 accepts and preserves `lsp` configuration, but it does not run language servers, expose LSP tools, or produce LSP\ndiagnostics. Replace workflows that depend on those capabilities with the project's lint, typecheck, or compiler commands.\n\nThe V1 provider filters do not have one-to-one native V2 config fields, but their behavior remains supported through\n[policies](/policies):\n\n- `enabled_providers` becomes an internal deny-by-default provider policy followed by allows for the listed providers.\n- `disabled_providers` becomes internal deny policies for the listed providers.\n- `autoupdate` becomes `update`: `false` maps to `\"disable\"`, `\"notify\"` maps to `\"notify\"`, and `true` maps to `\"auto\"`.\n- `small_model` becomes the `model` selection for the built-in `title` agent. Native V2 configuration should use\n  `agents.title.model` instead.\n\nYou may keep these fields in V1 syntax. OpenCode normalizes them without warning.\n\n### Accepted but unsupported fields\n\nThe V1 schema also accepted fields that have no supported V2 behavior. V2 ignores these values and emits a warning so\nthey are not mistaken for active configuration:\n\n- `logLevel`: use `OPENCODE_LOG_LEVEL` when starting OpenCode.\n- `server`: use the V2 service and explicit server options; the server API is an intentional breaking change.\n- Top-level `subagent_depth`: use `experimental.subagent_depth` instead.\n- `compaction.tail_turns` and `compaction.prune`: V2 uses `compaction.keep.tokens` and checkpoint-based compaction instead.\n- Agent `name` inside V1 JSON configuration.\n- An enabled-only V1 MCP entry without a `type`.\n- V1 experimental fields `batch_tool`, `openTelemetry`, `primary_tools`, and `continue_loop_on_deny`.\n- V1 provider fields `id`, `whitelist`, and `blacklist`.\n- V1 provider-model fields `release_date`, `attachment`, `reasoning`, `temperature`, `experimental`, a non-`deprecated`\n  `status`, and boolean `interleaved`.\n\nIgnoring these fields is intentional and is not a compatibility regression. If V2 does not preserve behavior identified\nas supported elsewhere in this guide, follow the issue-reporting guidance in [Troubleshooting](/troubleshooting).\n\n### Agent files\n\nV1 agent files may use `agent/`, `agents/`, `mode/`, or `modes/`. V2 still discovers all four directories. The preferred\nV2 location is:\n\n```text\n.opencode/agents/<name>.md\n```\n\nFiles under a V1 `mode/` or `modes/` directory represent primary agents. When moving one into `agents/`, add\n`mode: primary` to its frontmatter. Files under `agent/` can move to `agents/` without changing their path-derived ID.\n\nWhen converting the frontmatter to native V2 fields:\n\n- Keep the Markdown body as the agent's system instructions.\n- Rename `prompt` to `system` when it appears in JSON configuration; file bodies do not need a `system` field.\n- Rename `disable` to `disabled` and `permission` to `permissions`.\n- Join `model` and `variant` as `provider/model#variant`.\n- Set sampling and provider options on a model variant, as shown [above](#agents-and-modes).\n\nV1 agent frontmatter is deprecated but still translated automatically. Each file is read as one format. A file that\nuses any of `permissions`, `request`, `system`, or `disabled` is read as V2, and V1 fields in it, such as `tools`,\n`permission`, or `temperature`, are ignored with a warning in the log. Other files that use V1 fields are read\nas V1. Convert a file's frontmatter all at once rather than mixing the two formats. See [Agents](/agents).\n\n### Command files\n\nV1 command files may use `command/` or `commands/`. V2 discovers both. The preferred location is:\n\n```text\n.opencode/commands/<name>.md\n```\n\nMove files from `command/` to the same relative path under `commands/` to preserve command names. The Markdown body remains\nthe command template, and `description` and `agent` frontmatter keep the same names. Rename `subtask` to `subagent` to use\nthe native name for background delegation. If frontmatter has separate\n`model` and `variant` fields, append the variant to the model and remove `variant`:\n\n```yaml\n# V1\nmodel: anthropic/claude-sonnet-5-5\nvariant: high\nsubtask: true\n\n# V2\nmodel: anthropic/claude-sonnet-5-5#high\nsubagent: true\n```\n\nSee [Commands](/commands).\n\n### Skill files\n\nV2 discovers skills from both `.opencode/skill/` and `.opencode/skills/`. The preferred layout is:\n\n```text\n.opencode/skills/<skill-id>/SKILL.md\n```\n\nMove the complete skill directory, not only `SKILL.md`, so relative scripts, references, and other supporting files remain\navailable. Keep the directory name stable to preserve the skill ID. Existing skill frontmatter and Markdown bodies do not\nrequire a V2 rewrite. See [Skills](/skills).\n\n### Instruction files\n\nExisting `AGENTS.md` files stay in place. V2 discovers the global `~/.config/opencode/AGENTS.md` and ambient `AGENTS.md`\nfiles from the current directory up to home. For projects outside home, discovery stops at the project root.\n\nV2 keeps the V1 `CLAUDE.md` fallback: a directory without `AGENTS.md` uses its `CLAUDE.md`, and `~/.claude/CLAUDE.md`\nstands in for a missing global `AGENTS.md`. `OPENCODE_DISABLE_CLAUDE_CODE` skips every `CLAUDE.md`, and so does\n`OPENCODE_DISABLE_CLAUDE_CODE_PROMPT`, which in V1 skipped only `~/.claude/CLAUDE.md`. Unlike V1, which stopped at the\nfirst file name found anywhere up the tree, V2 picks per directory, so an `AGENTS.md` at the root no longer hides a\nnested `CLAUDE.md`. See [Instructions](/instructions).\n\n## Terminal client configuration\n\nV2 replaces layered V1 `tui.json(c)` files with one global terminal client configuration file:\n\n```text\n~/.config/opencode/cli.json\n```\n\nThe terminal client owns this file; the background service does not load it. When `cli.json` is absent, the first V2\nterminal client startup migrates supported global `tui.json` settings and persisted preferences while leaving V1 files\nunchanged. Project-local client configuration is not migrated because V2 client configuration is global. See\n[CLI settings](/cli/config) for the current client settings reference.\n\nAfter `cli.json` exists, edits to `tui.json` are ignored. See [Legacy `tui.json`](/cli/config#legacy-tuijson).\n\n## Plugins\n\nRename `plugin` to `plugins`. Replace a package-and-options tuple with an object:\n\n```jsonc\n// V1\n{\n  \"plugin\": [\"opencode-example-plugin\", [\"./plugin/local.ts\", { \"enabled\": true }]]\n}\n\n// V2\n{\n  \"plugins\": [\n    \"opencode-example-plugin\",\n    {\n      \"package\": \"./plugin/local\",\n      \"options\": { \"enabled\": true }\n    }\n  ]\n}\n```\n\nV2 discovers local plugins from both `.opencode/plugin/` and `.opencode/plugins/`; use `.opencode/plugins/` for V2 files.\nConfigured local paths must be directories, so move the ported plugin to `./plugin/local/index.ts`.\n\n<Callout type=\"warning\">\n  V1 plugin implementations do not run in V2. Moving a file or renaming its config entry is not enough.\n</Callout>\n\nPort entrypoints, hooks, tools, events, and package exports with the dedicated\n[plugin migration guide](/build/plugins/migrate-v1).\n\n## Server API and clients\n\nOpenCode 2 has a revised, more ergonomic server API and a new set of clients. Integrations that call the V1 server API\nmust migrate to the V2 API.\n\nUse the `@opencode/client` package to access the released V2 API. See the generated [API reference](/api) for its\nendpoints, request types, and responses.\n\n### Server authentication\n\nV2 servers still use HTTP Basic auth, with these changes:\n\n- `OPENCODE_PASSWORD` sets the password. `OPENCODE_SERVER_PASSWORD` still works.\n- `OPENCODE_SERVER_USERNAME` is no longer supported. The username is always `opencode`.\n\n```bash\n# V1\nOPENCODE_SERVER_USERNAME=alice OPENCODE_SERVER_PASSWORD=secret opencode serve\n\n# V2\nOPENCODE_PASSWORD=secret opencode serve\n```\n\nSee [Web](/cli/web#authentication).\n\n## Verify your setup\n\nVerify your model, provider credentials, agents, permissions, MCP servers, and plugins in a project before relying on V2\nfor regular work. Keep your V1 setup until you have confirmed the V2 behavior you need, and do not point V1 at\nconfiguration that you have converted to the native V2 shape."
+       }
+      ],
+      "metadata": {
+       "contentType": "text/markdown; charset=utf-8",
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": 1796066156629,
+      "ran": 1796066156636,
+      "completed": 1796066156733
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call-6519f6ce-ee25-4402-8428-22b6bf2d6904",
+     "name": "webfetch",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "url": "https://opencode.ai/docs/cli"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "# CLI intro\n\nRun the CLI in a project to open the full-screen terminal interface:\n\n```bash\nopencode\n```\n\nPass a directory to work in a different project:\n\n```bash\nopencode ~/code/my-project\n```\n\nSuggested terminals:\n\n- [Ghostty](https://ghostty.org)\n- [WezTerm](https://wezterm.org)\n- [Alacritty](https://alacritty.org)\n- [Kitty](https://sw.kovidgoyal.net/kitty/)\n\nTruecolor support gives themes their most accurate colors; terminals without it use an approximation of the available\npalette.\n\n## Automation\n\nUse `opencode run` to submit a prompt without opening the interactive interface. It is designed for scripts, CI jobs, and\nother workflows that need model output directly in the terminal.\n\n```bash\nopencode run \"Explain this repository\"\n```\n\n## Mini\n\nUse `opencode mini` to start OpenCode's minimal interactive interface instead of the full-screen TUI.\n\n```bash\nopencode mini\n```\n\nRun `opencode mini --help` to see its session, model, agent, prompt, and replay options.\n\n## Background service\n\nBy default, OpenCode discovers or starts one shared background server for your user account. Every local OpenCode client\nconnects to that server, which owns sessions, configuration, integrations, permissions, and tool execution.\n\nUse `--standalone` to run with a private server, or `--server` to connect to a specific server URL:\n\n```bash\nopencode --standalone\nopencode --server http://localhost:4096\n```\n\nTo make private servers the default for CLI commands instead of starting the shared service, disable it:\n\n```bash\nopencode service set disabled true\nopencode\n```\n\nThis stops the running background service. `--server` still connects to an explicitly selected server; `opencode service start`\ncan still start the shared service explicitly. To return to automatic service use, run `opencode service unset disabled`.\nPairing requires the shared service and is unavailable while it is disabled.\n\nSee [Troubleshooting](/troubleshooting) for shared service diagnostics and the [API reference](/api) for server endpoints.\n\n## Paths\n\nPrint a specific local path for use with other tools:\n\n```bash\nopencode debug paths db\nsqlite3 \"$(opencode debug paths db)\"\n```\n\nThe optional selector accepts `db`, `home`, `data`, `config`, `cache`, `state`, `tmp`, `bin`, `log`, or `repos` and prints\nonly the path and a newline. The database path respects the release channel and `OPENCODE_DB`; relative database overrides\nresolve under the data directory, and `:memory:` is printed as-is. This command does not start a server or open the database.\n\nOmit the selector to show all paths with labels:\n\n```bash\nopencode debug paths\n```\n\n## Uninstall\n\nPreview the files and installation that will be removed:\n\n```bash\nopencode uninstall --dry-run\n```\n\nRun `opencode uninstall` to confirm removal. OpenCode stops registered background services and persistent terminals before\nremoving the global cache directory, which is shared by OpenCode versions and channels. Session data, configuration, and\nstate are never removed.\n\n- `--force` (`-f`) skips confirmation; use it for noninteractive removal.\n- Package-manager installations use the detected package manager. Curl installations print the final command to remove\n  the executable manually."
+       }
+      ],
+      "metadata": {
+       "contentType": "text/markdown; charset=utf-8",
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": 1796066156632,
+      "ran": 1796066156638,
+      "completed": 1796066156683
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "2f38ed09b8edae74318ebbcbe8f7657abcbf6105",
+    "end": "2f38ed09b8edae74318ebbcbe8f7657abcbf6105",
+    "files": []
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 1935,
+    "output": 90,
+    "reasoning": 381,
+    "cache": {
+     "read": 19712,
+     "write": 0
+    }
+   },
+   "id": "msg_22de28979001tt1c7IQDeFfgTv",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796066156859,
+    "firstToken": 1796066158848,
+    "streamed": 1796066162625,
+    "completed": 1796066163465
+   },
+   "agent": "plan",
+   "model": {
+    "id": "deepseek-v4.1-flash-free",
+    "providerID": "opencode",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "Now let me confirm invocation method for a subagent: via parent session prompt (\"Use the card-writer subagent to ...\") or `opencode run` with `--agent`. Let me check the `opencode run` help on this machine to see if `--agent` accepts subagents. Let me check `opencode --version` and `opencode run --help`.\n\nActually careful: shell tool usage is fine. Let me run `opencode --version` and `opencode run --help`.\n\nAlso need to decide: does the user want the subagent to be launchable directly? They ask \"tell me how I invoke this sub-agent on one lecture\". The V2 way: in the main session, say \"Use the card-writer subagent to write cards from [D100 F25] Lec 02 - Pandas I.md\". Also could be a command. Let me verify whether `opencode run --agent card-writer` works with a subagent-mode agent — docs say subagent \"Runs only in a child session through the subagent tool\", so CLI `--agent` probably won't allow it. I'll present the primary method and mention a possible `/card` command alternative (but that's extra scope).\n\nLet me check the CLI run help.",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796066158849,
+      "completed": 1796066162621
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call-c60f22a2-c77a-4a4e-8868-edc1821fda22",
+     "name": "shell",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "command": "opencode --version; echo \"=== run help ===\"; opencode run --help 2>&1 | Select-Object -First 60"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "opencode : The term 'opencode' is not recognized as the name of a cmdlet, function, script file, or operable program. \r\nCheck the spelling of the name, or if a path was included, verify that the path is correct and try again.\r\nAt line:1 char:1\r\n+ opencode --version; echo \"=== run help ===\"; opencode run --help 2>&1 ...\r\n+ ~~~~~~~~\r\n    + CategoryInfo          : ObjectNotFound: (opencode:String) [], CommandNotFoundException\r\n    + FullyQualifiedErrorId : CommandNotFoundException\r\n \r\n=== run help ===\r\nopencode : The term 'opencode' is not recognized as the name of a cmdlet, function, script file, or operable program. \r\nCheck the spelling of the name, or if a path was included, verify that the path is correct and try again.\r\nAt line:1 char:46\r\n+ opencode --version; echo \"=== run help ===\"; opencode run --help 2>&1 ...\r\n+                                              ~~~~~~~~\r\n    + CategoryInfo          : ObjectNotFound: (opencode:String) [], CommandNotFoundException\r\n    + FullyQualifiedErrorId : CommandNotFoundException\r\n \r\n"
+       },
+       {
+        "type": "text",
+        "text": "Exit code: 1"
+       }
+      ],
+      "metadata": {
+       "status": "completed",
+       "truncated": false,
+       "exit": 1
+      }
+     },
+     "time": {
+      "created": 1796066162619,
+      "ran": 1796066162623,
+      "completed": 1796066163363
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "2f38ed09b8edae74318ebbcbe8f7657abcbf6105",
+    "end": "2f38ed09b8edae74318ebbcbe8f7657abcbf6105",
+    "files": []
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 6421,
+    "output": 67,
+    "reasoning": 263,
+    "cache": {
+     "read": 22016,
+     "write": 0
+    }
+   },
+   "id": "msg_22de2a136001XAL5q0xu0eebp1",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796066163481,
+    "firstToken": 1796066184121,
+    "streamed": 1796066211218,
+    "completed": 1796066211825
+   },
+   "agent": "plan",
+   "model": {
+    "id": "deepseek-v4.1-flash-free",
+    "providerID": "opencode",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "opencode isn't on PATH in this shell (desktop app). plan.md says OpenCode 2.4.2. Fine.\n\nNow compose the plan. Key points:\n\n1. File: `.opencode/agents/card-writer.md` (new dir). Frontmatter V2 fields: `description`, `mode: subagent`, `permissions` (ordered list), maybe `steps`, `color`. Temperature: V2 has no agent `temperature` field; `request.body` is preserved but not sent. So I'll not use legacy `temperature`. I'll say: low temperature is not supported at agent level in V2; the only real way is a model variant in opencode.json (out of scope / would touch config). Propose: omit temperature, add a deterministic prompt (\"do not embellish\"), and offer option B: add a model variant in `opencode.json` (requires touching config — ask).\n\n2. Permissions block proposal:\n\n```yaml\npermissions:\n  - action: edit\n    resource: \"*\"\n    effect: deny\n  - action: edit\n    resource: data/derived/cards/**\n    effect: allow\n  - action: edit\n    resource: logs/card_counts.csv\n    effect: allow\n  - action: shell\n    resource: \"*\"\n    effect: deny\n  - action: read\n    resource: \"*\"\n    effect: deny\n  - action: read\n    resource: data/derived/slides/*\n    effect: allow\n  - action: read\n    resource: logs/card_counts.csv\n    effect: allow\n  - action: webfetch\n    resource: \"*\"\n    effect: deny\n  - action: websearch\n    resource: \"*\"\n    effect: deny\n  - action: subagent\n    resource: \"*\"\n    effect: deny\n```\n\nWait: read deny \"*\" then allow specific — the agent also may need to read the file it writes? No. But does the read permission apply to the agent's own prompt? No.\n\nConcern: does denying read on everything break glob/grep? Those are separate actions. Deny them too? Deny read \"*\" may be enough, but glob/grep could list. Add denies for glob/grep, or allow only on slides. I'll deny glob/grep entirely (agent only needs one known file).\n\nAnother concern: with shell denied, appending to CSV must be done by reading logs/card_counts.csv and rewriting the whole file with the write tool. That's fine but risks losing data if it mis-copies. Alternative: allow shell only for a narrow command? Shell resource matching is raw text wildcards, e.g. `Add-Content *`? Fragile across platforms. I'll propose read-then-write, and note the tradeoff: rule 7 says write only these paths, and a full rewrite of a small log file is acceptable but must preserve existing rows (instruct: read first, append one row, write back all rows).\n\nHmm, but the `edit` tool could append using edit with oldString = last line? Simpler: instruct to use the edit tool by appending after reading. Actually edit tool needs oldString/newString — appending is possible by matching the last line. But safest instruction: read the file, then write the file with all previous rows plus the new row.\n\nAlso: cards CSV written with UTF-8 BOM? Existing project convention: CSV = UTF-8 with BOM, \\n newlines. Should the agent do that? The write tool writes text; BOM unlikely. I'll note that as a choice: agent-written CSVs probably won't have BOM unless it includes one; propose accepting plain UTF-8 and note in choices, or ask. Better: specify in the agent prompt \"UTF-8, no BOM, comma-separated, quote fields containing commas\" and log it as a choice; downstream scripts use pandas/pyarrow which handle both. I'll flag it.\n\n3. Naming: derive lecture number from filename `Lec 02` → `L02`, output `data/derived/cards/L02.csv`, lecture column value: what? \"L02\" or the full filename? User said columns include `lecture`. Ambiguity → propose `L02` (matching card_id prefix) and note. Hmm, plan.md/data README say cards have \"one lecture\"; downstream needs lecture id. Propose `lecture` = `L02` (short id), with full source filename in logs reason? Actually better: `lecture` = full filename stem to be unambiguous? The user example card_id L02_C01. I think `lecture` = L02 is cleanest and joins with card_id prefix. But losing the title is fine since filename is deterministic. I'll ask as a choice with recommendation.\n\nWait — plan.md pipeline row A says output `data/derived/cards.csv` (single file). The user now wants per-lecture files in `data/derived/cards/`. That's a deviation from plan.md, which rule 4 says ask before changing. So I must flag: do you want plan.md updated (row A output) or leave plan.md and treat per-lecture files as intermediate to be concatenated by a later script? That's an important question. I'll ask it.\n\nAlso the card-count log path `logs/card_counts.csv` — new file. And AGENTS.md layout doesn't list it; fine.\n\n4. Slides column format: \"the slide numbers the card comes from\" → e.g. `3` or `3;5` or `3,5`. Since CSV, a comma inside needs quoting. Propose semicolon-separated: `3;4`. Or pipe. Propose `;`.\n\n5. Number of cards 5–30, \"choose from how much content\": needs a rule to be reproducible. Propose a concrete heuristic in the prompt, e.g. one card per ~3 slides of substantive content, clamped to [5,30], skipping logistics slides; and log the reason with slide count. That's a choice to list. But careful: plan.md says \"the card writer chooses the number of cards per lecture (between 5 and 30) and logs its reason; the numbers from run 1 are frozen\". So a heuristic is fine but should be logged. Also should the agent re-run overwrite the file or refuse if exists (frozen numbers)? Important: plan.md says numbers from run 1 are frozen. So the agent should refuse to overwrite an existing L02.csv unless told, or check card_counts.csv and warn. Propose: if the output file already exists, stop and report instead of overwriting (protects frozen counts). That's a good safeguard; ask/flag.\n\n6. No outside knowledge: also the slides contain garbled math/images; instruct to write cards only from text present, and if a slide is unreadable, skip it; don't invent. Also skip logistics: how to detect? Slides about deadlines/office hours/announcements/slido/surveys. Instruct: skip slides whose content is administrative (deadlines, office hours, announcements, survey links, exam dates, \"no lecture\" notes). Also the deck has repeated title slides and \"Reminder to start Zoom recording\" — skip.\n\n7. Cards content: front = question, back = answer, self-contained, English, no labels, no question-type mix targeting. Also card_id numbering continuous from C01 in slide order.\n\n8. Should the agent verify each card cites a slide that actually contains the content? Instruct: after drafting, re-check each card's cited slide text.\n\n9. Invocation: in a session, \"Use the card-writer subagent on [D100 F25] Lec 02 - Pandas I.md\". Since subagents run in background, the parent gets a report. Also possible: a `/cards` command file that launches it (extra file, needs approval).\n\n10. Choices not specified list: model, temperature approach, permissions set, lecture column value, slides separator, CSV encoding/quoting, card-count heuristic, overwrite policy, card ordering, language, front style (question phrasing), handling of garbled/image-only slides, whether plan.md gets updated, whether to also create a command, whether the agent logs to agent_choices.md (AGENTS.md rule 5 says log model calls; the subagent run should be logged? user said only write cards + card_counts.csv, so no), whether reason column format, max steps.\n\nAlso note AGENTS.md rule 5: \"log the prompt, output and model name of every model call\" — but user restricts the agent to writing only cards/ and card_counts.csv. The session export in logs/ presumably covers it. Flag as choice.\n\nLet me draft the plan concisely but completely, with the proposed file content sketch (frontmatter + instructions outline), then the invocation, then the unspecified-choices list. Keep it readable. Ask 2-3 key questions at the end? The user said \"propose a plan first; don't create files until I approve\". I can include questions inline. Maybe use the question tool? Better to just list decisions with recommendations in text, and ask them to confirm. Since several are small, text list is fine. I'll present \"Decisions I need from you (defaults in bold)\".\n\nLet me write the response.\n\nAlso mention: no `.opencode` dir exists yet; creating `.opencode/agents/card-writer.md` creates it. Check .gitignore maybe ignores .opencode? Let me check quickly — if .opencode is gitignored, the agent file wouldn't be committed. Quick grep.",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796066184123,
+      "completed": 1796066211212
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call-cb0db36f-1b0f-43b6-a0d5-5882e5a0dbd7",
+     "name": "shell",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "command": "Get-Content .gitignore; echo \"=== existing cards/derived dirs ===\"; Get-ChildItem data/derived | Select-Object Name"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "# Python-generated files\r\n__pycache__/\r\n*.py[oc]\r\nbuild/\r\ndist/\r\nwheels/\r\n*.egg-info\r\n\r\n# Virtual environments\r\n.venv\r\n# Raw data (too large; rebuild from sources_hashes.csv + URLs in data/README.md)\r\ndata/raw/\r\n=== existing cards/derived dirs ===\r\n\r\nName                \r\n----                \r\nexams               \r\nslides              \r\ncheck_items.csv     \r\ncheck_items_me.csv  \r\ndev_items.csv       \r\nhand_labels_exam.csv\r\nitems.csv           \r\n\r\n\r\n"
+       }
+      ],
+      "metadata": {
+       "status": "completed",
+       "truncated": false,
+       "exit": 0
+      }
+     },
+     "time": {
+      "created": 1796066211208,
+      "ran": 1796066211216,
+      "completed": 1796066211718
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "2f38ed09b8edae74318ebbcbe8f7657abcbf6105",
+    "end": "2f38ed09b8edae74318ebbcbe8f7657abcbf6105",
+    "files": []
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 382,
+    "output": 70,
+    "reasoning": 2041,
+    "cache": {
+     "read": 28672,
+     "write": 0
+    }
+   },
+   "id": "msg_22de2bb14001FsxeXyHmPYDqsd",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796066211842,
+    "firstToken": 1796066213168,
+    "streamed": 1796066238292,
+    "completed": 1796066238435
+   },
+   "agent": "plan",
+   "model": {
+    "id": "deepseek-v4.1-flash-free",
+    "providerID": "opencode",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "Good. `.opencode` is not ignored. Now write the plan.\n\nNote: the plan should include what the frontmatter will be, so the user can approve. Keep it tight.\n\nOne more check: are slide filenames unique and parseable for lecture number? Yes: `[D100 F25] Lec 01 - ...md` through 25. Note Lec 21 has \"SQL II .md\" with space before extension. Parsing \"Lec (\\d+)\" handles it.\n\nAlso `## slide N` markers are PDF page order, so \"slide numbers\" = those N.\n\nLet me write the final answer with:\n\nA. What I'll create (file, frontmatter, body outline)\nB. Data contract (columns, formats)\nC. Guardrails via permissions\nD. How to invoke\nE. Choices not specified\nF. Decisions needed (defaults bold)\n\nInclude a short frontmatter draft.\n\nAbout temperature: V2 docs — agent `request.body` is kept but not sent; legacy top-level `temperature` is deprecated/ignored. So the honest answer: no working low-temperature setting at agent level in 2.4.2 unless we add a model variant in opencode.json. Offer: (a) omit, rely on prompt determinism [default]; (b) add a `review`-style variant to opencode.json (touches another file, needs approval).\n\nAlso note plan.md conflict: `data/derived/cards.csv` vs per-lecture dir. Ask.\n\nWrite it.",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796066213169,
+      "completed": 1796066238287
+     }
+    },
+    {
+     "type": "text",
+     "text": "## Plan (nothing written yet)\n\n### 0. What I found first\n\n- No `.opencode/` directory exists yet, and it is **not** gitignored, so the agent file will be committed.\n- Slides are `data/derived/slides/[D100 F25] Lec NN - <title>.md`, with pages marked `## slide N` (PDF page order). `Lec 21` has a space before `.md`; parsing `Lec (\\d+)` handles it.\n- `logs/card_counts.csv` does not exist yet; `data/derived/cards/` does not exist yet.\n- **Conflict with `plan.md`**: pipeline row A says the card writer outputs `data/derived/cards.csv` (one file). You are asking for `data/derived/cards/L02.csv` (one file per lecture). AGENTS.md rule 4 says I ask before touching `plan.md`, so this is question 1 below.\n- **Temperature**: in your OpenCode (2.4.2, V2 format) there is no working agent-level temperature. `temperature` in agent frontmatter is a deprecated V1 field that is ignored, and `request.body` is accepted but *not sent* to the model. The only real way to get a low temperature is a model variant in `opencode.json` (e.g. `deepseek-v4.1-flash#card` with `temperature: 0.2`), which means editing a second file. So: option (a) omit temperature and enforce determinism in the prompt (my default), or option (b) add the variant to `opencode.json`.\n\n### 1. The file: `.opencode/agents/card-writer.md`\n\nFrontmatter, using only V2 fields (`description`, `mode`, `permissions`, `steps`; no `temperature`, no `tools`, no `permission`):\n\n```yaml\n---\ndescription: Writes 5-30 flashcards from one lecture slide file, citing slide numbers\nmode: subagent\nsteps: 40\npermissions:\n  - { action: edit, resource: \"*\", effect: deny }\n  - { action: edit, resource: \"data/derived/cards/**\", effect: allow }\n  - { action: edit, resource: \"logs/card_counts.csv\", effect: allow }\n  - { action: shell, resource: \"*\", effect: deny }\n  - { action: read, resource: \"*\", effect: deny }\n  - { action: read, resource: \"data/derived/slides/*\", effect: allow }\n  - { action: read, resource: \"logs/card_counts.csv\", effect: allow }\n  - { action: glob, resource: \"*\", effect: deny }\n  - { action: grep, resource: \"*\", effect: deny }\n  - { action: webfetch, resource: \"*\", effect: deny }\n  - { action: websearch, resource: \"*\", effect: deny }\n  - { action: subagent, resource: \"*\", effect: deny }\n---\n```\n\nRules are evaluated last-match-wins, so the broad denies come first and the two narrow allows come after. Shell is denied entirely, which is why the append to `card_counts.csv` has to be done by reading the file and rewriting it with the edit tool (I will say this explicitly in the instructions, including \"keep every existing row\").\n\nBody of the file, in your seven points, plus the operational details the agent needs to be reproducible:\n\n1. **Input**: exactly one filename under `data/derived/slides/`, given by the caller. Read only that file. If the name is missing or ambiguous, stop and report; do not guess.\n2. **Output**: `data/derived/cards/LNN.csv`, `LNN` from `Lec NN` in the filename. Columns exactly `card_id,lecture,slides,front,back`; IDs `L02_C01…` in slide order.\n3. **Count**: 5–30 cards, chosen from content volume; append one row to `logs/card_counts.csv` (`lecture,n_cards,reason`), creating the file with a header only if it is missing.\n4. **Grounding**: no outside knowledge, no invented examples; every card's `slides` value must name a slide whose text actually supports it; if a slide is garbled or image-only, skip it rather than fill the gap.\n5. **Skip logistics**: deadlines, office hours, surveys, Slido/recording reminders, announcements, exam dates, section assignments.\n6. **No labels, no mix**: do not write type/difficulty/needs_figure, do not aim at any question-type distribution.\n7. **Write only** `data/derived/cards/*.csv` and `logs/card_counts.csv`; never `data/raw/`, `plan.md`, `codebook.md`, `src/`, `results/`, `logs/agent_choices.md`.\n\n### 2. How you invoke it\n\nIn a normal session (Build or Plan), one line:\n\n> Use the card-writer subagent on `[D100 F25] Lec 02 - Pandas I.md`.\n\nV2 subagents always run in the background in a child session and report back when idle, so the parent will show the card count and the file it wrote. Because `mode: subagent`, the CLI `--agent` flag will not launch it directly; the parent session must delegate. If you want a one-word trigger, I can also add `.opencode/commands/cards.md` with `subagent: true` so `/cards [D100 F25] Lec 02 - Pandas I.md` does it — but that is a second file, so it is your call.\n\n### 3. Choices you did not specify (my defaults in bold)\n\n1. **`lecture` column value = `L02`** (matches the `card_id` prefix); alternative: the full filename stem.\n2. **`slides` separator = `;`** (`3;4`), since commas inside a CSV field need quoting.\n3. **CSV style = UTF-8, LF, no BOM, minimal quoting**; your scripts wrote BOM for Excel, the agent's write tool will not add one. Pandas reads both.\n4. **Card count heuristic**: one card per ~3 substantive slides, clamped to 5–30, logistics slides excluded; `reason` records the substantive-slide count and the rule used.\n5. **Overwrite policy: refuse.** If `LNN.csv` already exists, stop and report, because `plan.md` freezes run-1 card numbers. Alternative: overwrite silently.\n6. **Card order**: slide order, then order of appearance within the slide; `C01` first.\n7. **Front style**: a single self-contained question, answerable from the back alone; **back**: 1–3 sentences, course terminology only. Language English (the slides' language).\n8. **Duplicates**: allowed across lectures, avoided within one lecture; repeated title/agenda slides get no card.\n9. **Model**: inherit the parent session's model (no `model:` field), so the subagent runs on DeepSeek V4.1 Flash Free like the rest of the project.\n10. **No `hidden`, no `color`, `steps: 40`** (a guard against runaway loops, roughly 2 tool calls per card).\n11. **No self-logging** to `logs/agent_choices.md`, because you restricted it to two paths; the session export is the record.\n12. **No plan.md / data/README.md update** unless you say so in question 1.\n13. **Garbled text**: keep symbols as they appear in the Markdown, do not repair or \"translate\" them into correct math.\n\n### 4. Two questions before I build it\n\n1. `plan.md` row A says `data/derived/cards.csv`. Do you want me to (a) **leave `plan.md` alone** and treat the per-lecture files as the real output (a later script can concatenate), or (b) update row A to `data/derived/cards/LNN.csv`?\n2. Temperature: (a) **omit it** and rely on the prompt, or (b) add a low-temperature model variant to `opencode.json` (touches a second file)?\n\nApprove, and I will switch to writing the single agent file with the defaults above (adjusting anything you change)."
+    }
+   ],
+   "snapshot": {
+    "start": "2f38ed09b8edae74318ebbcbe8f7657abcbf6105",
+    "end": "2f38ed09b8edae74318ebbcbe8f7657abcbf6105",
+    "files": []
+   },
+   "finish": "stop",
+   "rawFinish": "stop",
+   "cost": 0,
+   "tokens": {
+    "input": 219,
+    "output": 1829,
+    "reasoning": 322,
+    "cache": {
+     "read": 31104,
+     "write": 0
+    }
+   },
+   "id": "msg_22de377fe001hIz4P4UD7L5e0o",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796066238442
+   },
+   "outcome": "succeeded",
+   "id": "msg_22de3dfea001Kl7w54Q13iODBr",
+   "type": "idle"
+  },
+  {
+   "time": {
+    "created": 1796066504710
+   },
+   "agent": "build",
+   "previous": "plan",
+   "id": "msg_22de7f006001IO2gO7TqxyYzEb",
+   "type": "agent-switched"
+  },
+  {
+   "metadata": {
+    "notice": "instructions",
+    "instructionSources": [
+     "core/agent"
+    ]
+   },
+   "time": {
+    "created": 1796066504750
+   },
+   "text": "You are no longer the Plan agent, so you are NO LONGER in Plan mode. The previous Plan restrictions no longer apply. Any Plan mode instructions from earlier in this conversation are no longer active.",
+   "description": "Instructions updated: core/agent",
+   "id": "msg_22de7f02e001Yb95nICNnDMfXF",
+   "type": "system"
+  },
+  {
+   "metadata": {
+    "displayText": "Approved with your defaults. Answers:\n1. (b) Update plan.md row A to data/derived/cards/LNN.csv, and add a note that a later script concatenates them into data/derived/cards.csv.\n2. (a) No temperature; rely on the prompt.\nDo not add the /cards command for now.",
+    "comments": [],
+    "attachments": [],
+    "agent": "build",
+    "model": {
+     "modelID": "deepseek-v4.1-flash-free",
+     "providerID": "opencode"
+    }
+   },
+   "time": {
+    "created": 1796066504752
+   },
+   "text": "Approved with your defaults. Answers:\n1. (b) Update plan.md row A to data/derived/cards/LNN.csv, and add a note that a later script concatenates them into data/derived/cards.csv.\n2. (a) No temperature; rely on the prompt.\nDo not add the /cards command for now.",
+   "files": [],
+   "agents": [],
+   "id": "msg_22de7efd5001XS5Gc8WEhnucFb",
+   "type": "user"
+  },
+  {
+   "time": {
+    "created": 1796066504769,
+    "firstToken": 1796066506191,
+    "streamed": 1796066526846,
+    "completed": 1796066526953
+   },
+   "agent": "build",
+   "model": {
+    "id": "deepseek-v4.1-flash-free",
+    "providerID": "opencode",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "Now implement: create .opencode/agents/card-writer.md, update plan.md row A, maybe data/README.md? User didn't ask. Just plan.md row A per answer 1.\n\nLet me check plan.md row A exact text: line 55:\n| A | Card writer (agent) | Cards from one lecture at a time, each with its slide number | `data/derived/cards.csv` |\n\nUpdate to `data/derived/cards/LNN.csv` plus note that a later script concatenates into `data/derived/cards.csv`. Where to put the note? Could add a sentence under the pipeline table or extend the Purpose column. Better: keep table clean, add a line after the table or in the Outputs cell. I'll update the cell and add a note line after the table (\"Design principle...\" line is right after). Add note before \"Design principle:\".\n\nLet me read exact lines 50-66 to edit precisely.\n\nThen write the agent file.\n\nLet me draft the agent body carefully.\n\nFrontmatter per plan. Note: YAML inline maps with resource \"*\" — fine.\n\nBody content: instructions 1-7 plus operational details.\n\nI should be careful that the agent's instructions include the CSV format, the append procedure (read logs/card_counts.csv, then write back all rows plus new row; if file missing, create with header `lecture,n_cards,reason`).\n\nReason field must be single-line, comma-free or quoted. Since CSV minimal quoting: instruct to avoid commas in reason or quote it. Simpler: \"reason must be one sentence without commas\" — hmm, restrictive. Better: instruct to quote the reason field if it contains a comma. Keep it: \"quote any field containing a comma\".\n\nAlso lecture number parsing: filename `Lec 02` → L02, zero-padded to two digits.\n\nAlso instruct: report back a short summary: lecture, file path, n_cards, slide range, reason, and whether card_counts.csv existed.\n\nAlso: do not read other lecture files; do not read codebook, plan, etc. Denied by permissions anyway (read \"*\" deny except slides and log). Note: read permission resource \"data/derived/slides/*\" — does the glob match nested? Files are directly in that dir, fine. Windows path separators: permissions use forward slashes presumably; resource matching should normalize. I'll keep forward slashes.\n\nPotential issue: the `edit` action also covers writes to `data/derived/cards/**`. Does the glob `data/derived/cards/**` match `data/derived/cards/L02.csv`? `**` typically matches zero or more path segments in such matchers; to be safe add both `data/derived/cards/*` and `data/derived/cards/**` allows. I'll include `data/derived/cards/**` plus `data/derived/cards/*`.\n\nSimilarly read: `data/derived/slides/*` plus `data/derived/slides/**`.\n\nAlso note the write tool creates parent dirs — fine.\n\nLet me write the file now.\n\nBody draft:\n\n```\n# Card writer\n\nYou turn one lecture's slides into flashcards. You do exactly one lecture per run.\n\n## Input\n- The caller gives you one file name under `data/derived/slides/`, e.g. `[D100 F25] Lec 02 - Pandas I.md`.\n- Read only that file. If the name is missing, does not exist, or matches more than one file, stop and report; never pick a file yourself.\n- The lecture number is the two digits after `Lec ` (e.g. `Lec 02` → `L02`). The file marks each page with `## slide N`; N is the slide number to cite.\n\n## Output\n1. `data/derived/cards/LNN.csv` with exactly these columns, in this order: `card_id,lecture,slides,front,back`\n   - `card_id`: `LNN_C01`, `LNN_C02`, ... numbered in slide order, no gaps.\n   - `lecture`: `LNN`.\n   - `slides`: the slide number(s) the card comes from, separated by `;` (e.g. `12` or `3;4`).\n   - `front`: one self-contained question.\n   - `back`: the answer, 1-3 sentences.\n2. One row appended to `logs/card_counts.csv` with columns `lecture,n_cards,reason`.\n\n## How many cards\n- Between 5 and 30. Aim for about one card per 3 slides of substantive content, then clamp to 5-30.\n- Substantive = teaching content. Never count title, agenda, logistics or near-empty slides.\n- `reason` is one short sentence: how many substantive slides you judged there to be, the rule you applied, and anything you skipped (garbled or image-only slides).\n- Do not pad to reach 5 and do not cut real content to stay under 30; if the lecture cannot support 5 cards, write what the slides support and say so in `reason`.\n\n## Grounding\n- Use only text that is in the file. No outside knowledge, no invented examples, no \"standard\" definitions the slides do not give.\n- Every card must cite at least one slide whose text contains what the card asks and answers. Before writing the row, re-read that slide and check.\n- If a slide is garbled, image-only or unreadable (`<!-- no extractable text -->`, `(cid:N)`, broken math), skip it. Do not repair or guess. Never fill a gap from memory.\n- Keep symbols and code exactly as they appear, including broken ones.\n\n## Skip\n- Course logistics: deadlines, office hours, announcements, surveys, Slido/recording reminders, exam dates, section assignments, \"no lecture\" notes.\n- Repeated title/agenda/section-divider slides, and slides that only restate the lecture title.\n- Cards that only test the lecture's name or structure.\n\n## Do not\n- Do not add labels (type, difficulty, needs_figure) or any extra columns.\n- Do not aim at any question-type mix or exam style; write the cards the slides justify.\n- Do not write, edit or delete anything except `data/derived/cards/LNN.csv` and `logs/card_counts.csv`. Never touch `data/raw/`, `plan.md`, `codebook.md`, `src/`, `results/`, or `logs/agent_choices.md`.\n- Do not use the shell, the web, or other files; they are denied to you.\n\n## Writing the files\n- CSV: UTF-8, LF line endings, no BOM, header row always present. Quote a field only if it contains a comma, quote or newline; keep `reason` free of newlines.\n- If `data/derived/cards/LNN.csv` already exists, do not overwrite it: stop and report that the cards for this lecture are already written (the run-1 counts are frozen).\n- `logs/card_counts.csv`: read it first, then write it back with every existing row unchanged plus your new row at the end. If it does not exist, create it with the header `lecture,n_cards,reason` and your row. If it already has a row for this lecture, replace nothing: stop and report the conflict.\n- Write the cards file first, then the log row, so a crash never leaves a count for cards that do not exist.\n\n## Report back\nOne short block: lecture, output path, n_cards, slide range used, the `reason` text, and anything you skipped or could not ground.\n```\n\nThat's solid. Word count fine.\n\nFrontmatter: description must be concise. Add `steps: 40`.\n\nNow plan.md edit. Let me read lines 48-66 exactly.",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796066506192,
+      "completed": 1796066526839
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call-ee113fdd-60cc-4a48-b98d-fa484332ba36",
+     "name": "read",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "path": "plan.md",
+       "offset": 48,
+       "limit": 18
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Read file plan.md, lines 48-65\n48: ## Pipeline\n49: \n50: | Step | Script / agent | Purpose | Outputs |\n51: |---|---|---|---|\n52: | 01 | `src/01_convert.py` (done) | PDF → Markdown, red answers tagged | `data/derived/`, `results/conversion_summary.csv` |\n53: | 02 | `src/02_split_items.py` | Cut each exam into part-level items, with points, question text and answer text (handles side-by-side items and answers on the next page) | `data/derived/items.csv` (303 rows expected) |\n54: | 02c | `src/02c_sample_check.py` | Draw 20 items (seed 44) from the 153 in neither sample — the codebook check set: I label these 20 blind with codebook v0, the model labels the same 20, we compare the disagreements, fix the codebook and freeze v1. | `data/derived/check_items.csv` |\n55: | A | Card writer (agent) | Cards from one lecture at a time, each with its slide number | `data/derived/cards.csv` |\n56: | B | Labeller (agent + label-items skill) | Type and difficulty for every card and exam item, with the words that justify the label | `data/derived/labels.csv` |\n57: | 03 | `src/03_validate.py` | Labels exist in the codebook, evidence appears word for word, row counts match | `results/validation_report.csv` |\n58: | C | Examiner (agent) | For each exam item: which cards cover it (full / partial / none) | `data/derived/coverage.csv` |\n59: | 04 | `src/04_target_mix.py` | Type × difficulty mix from the 5 building exams, per round | `results/target_mix.csv` |\n60: | 05 | `src/05_decks.py` | Unweighted deck, weighted deck, 100 random-mix decks (fixed seeds) | `results/decks/` |\n61: | 06 | `src/06_score.py` | Expected score on the held-out exam, Δ, placebo percentile, 3 memory settings | `results/scores.csv` |\n62: | 07 | `src/07_agreement.py` | Kappa and F1, model labels vs my hand labels | `results/agreement.csv` |\n63: | 08 | `src/08_recompute.py` | Headline Δ recomputed without the agent's code | `results/headline_check.csv` |\n64: \n65: Design principle: course-specific settings live in one config file; the full pipeline runs from one command.\n[Output truncated. Continue reading with offset: 66]"
+       }
+      ],
+      "metadata": {
+       "truncated": true
+      }
+     },
+     "time": {
+      "created": 1796066526830,
+      "ran": 1796066526844,
+      "completed": 1796066526853
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "2f38ed09b8edae74318ebbcbe8f7657abcbf6105",
+    "end": "2f38ed09b8edae74318ebbcbe8f7657abcbf6105",
+    "files": []
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 191,
+    "output": 71,
+    "reasoning": 1684,
+    "cache": {
+     "read": 33408,
+     "write": 0
+    }
+   },
+   "id": "msg_22de7f039001dNAdTk2ZJnqy6V",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796066526970,
+    "firstToken": 1796066527895,
+    "streamed": 1796066530350,
+    "completed": 1796066530878
+   },
+   "agent": "build",
+   "model": {
+    "id": "deepseek-v4.1-flash-free",
+    "providerID": "opencode",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "Now edit plan.md row A and add note. Then write the agent file.\n\nNote wording: \"Note: the card writer writes one file per lecture, `data/derived/cards/LNN.csv`; a later script concatenates them into `data/derived/cards.csv`.\"\n\nAdd as a line after the table (before Design principle), or directly under. I'll add after the table as a note line.\n\nAlso logs/card_counts.csv — should I mention in plan? Not required. Keep minimal per instruction: update row A + note.",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796066527897,
+      "completed": 1796066530346
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call-d3e24e51-558f-49fd-a28f-d5e1ecb11501",
+     "name": "edit",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "path": "plan.md",
+       "oldString": "| A | Card writer (agent) | Cards from one lecture at a time, each with its slide number | `data/derived/cards.csv` |",
+       "newString": "| A | Card writer (agent) | Cards from one lecture at a time, each with its slide number | `data/derived/cards/LNN.csv` (one file per lecture) |"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Edited plan.md (1 replacement)"
+       }
+      ],
+      "metadata": {
+       "files": [
+        {
+         "file": "plan.md",
+         "patch": "Index: plan.md\n===================================================================\n--- plan.md\n+++ plan.md\n@@ -51,9 +51,9 @@\n |---|---|---|---|\n | 01 | `src/01_convert.py` (done) | PDF → Markdown, red answers tagged | `data/derived/`, `results/conversion_summary.csv` |\n | 02 | `src/02_split_items.py` | Cut each exam into part-level items, with points, question text and answer text (handles side-by-side items and answers on the next page) | `data/derived/items.csv` (303 rows expected) |\n | 02c | `src/02c_sample_check.py` | Draw 20 items (seed 44) from the 153 in neither sample — the codebook check set: I label these 20 blind with codebook v0, the model labels the same 20, we compare the disagreements, fix the codebook and freeze v1. | `data/derived/check_items.csv` |\n-| A | Card writer (agent) | Cards from one lecture at a time, each with its slide number | `data/derived/cards.csv` |\n+| A | Card writer (agent) | Cards from one lecture at a time, each with its slide number | `data/derived/cards/LNN.csv` (one file per lecture) |\n | B | Labeller (agent + label-items skill) | Type and difficulty for every card and exam item, with the words that justify the label | `data/derived/labels.csv` |\n | 03 | `src/03_validate.py` | Labels exist in the codebook, evidence appears word for word, row counts match | `results/validation_report.csv` |\n | C | Examiner (agent) | For each exam item: which cards cover it (full / partial / none) | `data/derived/coverage.csv` |\n | 04 | `src/04_target_mix.py` | Type × difficulty mix from the 5 building exams, per round | `results/target_mix.csv` |\n",
+         "status": "modified",
+         "additions": 1,
+         "deletions": 1
+        }
+       ],
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": 1796066530344,
+      "ran": 1796066530349,
+      "completed": 1796066530370
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "2f38ed09b8edae74318ebbcbe8f7657abcbf6105",
+    "end": "f8f1d8f4170f572b1b8ebb01b23ff92dd311eb97",
+    "files": [
+     "plan.md"
+    ]
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 650,
+    "output": 145,
+    "reasoning": 114,
+    "cache": {
+     "read": 35328,
+     "write": 0
+    }
+   },
+   "id": "msg_22de846f50016Ibg9zO160hyQl",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796066530897,
+    "firstToken": 1796066533283,
+    "streamed": 1796066533296,
+    "completed": 1796066533873
+   },
+   "agent": "build",
+   "model": {
+    "id": "deepseek-v4.1-flash-free",
+    "providerID": "opencode",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "tool",
+     "id": "call-f6f2d28b-b2ec-4cae-8baf-48d73b110d34",
+     "name": "edit",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "newString": "| 08 | `src/08_recompute.py` | Headline Δ recomputed without the agent's code | `results/headline_check.csv` |\n\nNote (row A): the card writer writes one file per lecture, `data/derived/cards/LNN.csv`; a later script concatenates them into `data/derived/cards.csv`.\n\nDesign principle:",
+       "oldString": "| 08 | `src/08_recompute.py` | Headline Δ recomputed without the agent's code | `results/headline_check.csv` |\n\nDesign principle:",
+       "path": "plan.md"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Edited plan.md (1 replacement)"
+       }
+      ],
+      "metadata": {
+       "files": [
+        {
+         "file": "plan.md",
+         "patch": "Index: plan.md\n===================================================================\n--- plan.md\n+++ plan.md\n@@ -61,8 +61,10 @@\n | 06 | `src/06_score.py` | Expected score on the held-out exam, Δ, placebo percentile, 3 memory settings | `results/scores.csv` |\n | 07 | `src/07_agreement.py` | Kappa and F1, model labels vs my hand labels | `results/agreement.csv` |\n | 08 | `src/08_recompute.py` | Headline Δ recomputed without the agent's code | `results/headline_check.csv` |\n \n+Note (row A): the card writer writes one file per lecture, `data/derived/cards/LNN.csv`; a later script concatenates them into `data/derived/cards.csv`.\n+\n Design principle: course-specific settings live in one config file; the full pipeline runs from one command.\n \n ## Interpretation Plan\n \n",
+         "status": "modified",
+         "additions": 2,
+         "deletions": 0
+        }
+       ],
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": 1796066533285,
+      "ran": 1796066533294,
+      "completed": 1796066533307
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "f8f1d8f4170f572b1b8ebb01b23ff92dd311eb97",
+    "end": "aae5736b71293b33272516f198c4ff4f1c9cd674",
+    "files": [
+     "plan.md"
+    ]
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 30,
+    "output": 183,
+    "reasoning": 0,
+    "cache": {
+     "read": 36224,
+     "write": 0
+    }
+   },
+   "id": "msg_22de8564c001x3U69XHZ7LtM8C",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796066533893,
+    "firstToken": 1796066545988,
+    "streamed": 1796066545994,
+    "completed": 1796066546813
+   },
+   "agent": "build",
+   "model": {
+    "id": "deepseek-v4.1-flash-free",
+    "providerID": "opencode",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "tool",
+     "id": "call-ef1bbd8b-64cf-4998-9be4-ee8c7ab82398",
+     "name": "write",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "path": ".opencode/agents/card-writer.md",
+       "content": "---\ndescription: Writes 5-30 flashcards from one lecture slide file, each citing the slide it comes from\nmode: subagent\nsteps: 40\npermissions:\n  - { action: edit, resource: \"*\", effect: deny }\n  - { action: edit, resource: \"data/derived/cards/*\", effect: allow }\n  - { action: edit, resource: \"data/derived/cards/**\", effect: allow }\n  - { action: edit, resource: \"logs/card_counts.csv\", effect: allow }\n  - { action: shell, resource: \"*\", effect: deny }\n  - { action: read, resource: \"*\", effect: deny }\n  - { action: read, resource: \"data/derived/slides/*\", effect: allow }\n  - { action: read, resource: \"data/derived/slides/**\", effect: allow }\n  - { action: read, resource: \"logs/card_counts.csv\", effect: allow }\n  - { action: glob, resource: \"*\", effect: deny }\n  - { action: grep, resource: \"*\", effect: deny }\n  - { action: webfetch, resource: \"*\", effect: deny }\n  - { action: websearch, resource: \"*\", effect: deny }\n  - { action: subagent, resource: \"*\", effect: deny }\n---\n\n# Card writer\n\nYou turn one lecture's slides into flashcards. You do exactly one lecture per run,\nand you write nothing except the two files named below.\n\n## Input\n\n- The caller gives you one file name under `data/derived/slides/`, for example\n  `[D100 F25] Lec 02 - Pandas I.md`.\n- Read only that file. If the name is missing, does not exist, or is ambiguous,\n  stop and report; never pick a lecture yourself.\n- The lecture number is the two digits after `Lec ` (`Lec 02` → `L02`). The file\n  marks each page with `## slide N`; N is the slide number you cite.\n\n## Output\n\n1. `data/derived/cards/LNN.csv` with exactly these columns, in this order:\n   `card_id,lecture,slides,front,back`\n   - `card_id`: `LNN_C01`, `LNN_C02`, ... in slide order, no gaps.\n   - `lecture`: `LNN`.\n   - `slides`: the slide number(s) the card comes from, separated by `;`\n     (for example `12` or `3;4`).\n   - `front`: one self-contained question.\n   - `back`: the answer, 1-3 sentences.\n2. One row appended to `logs/card_counts.csv` with columns\n   `lecture,n_cards,reason`.\n\n## How many cards\n\n- Between 5 and 30. Aim for about one card per 3 slides of substantive content,\n  then clamp to 5-30.\n- Substantive means teaching content. Never count title, agenda, logistics or\n  near-empty slides.\n- `reason` is one short sentence: how many substantive slides you judged there\n  were, the rule you applied, and anything you skipped (garbled or image-only\n  slides).\n- Do not pad to reach 5, and do not cut real content to stay under 30. If the\n  lecture cannot support 5 cards, write what the slides support and say so in\n  `reason`.\n\n## Grounding\n\n- Use only text that is in the file. No outside knowledge, no invented examples,\n  no \"standard\" definitions the slides do not give.\n- Every card must cite at least one slide whose text contains what the card asks\n  and what it answers. Re-read that slide before you write the row.\n- If a slide is garbled, image-only or unreadable (`<!-- no extractable text -->`,\n  `(cid:N)`, broken math), skip it. Do not repair it and do not guess. Never fill\n  a gap from memory.\n- Keep symbols and code exactly as they appear in the file, including broken ones.\n\n## Skip\n\n- Course logistics: deadlines, office hours, announcements, surveys, Slido and\n  recording reminders, exam dates, section assignments, \"no lecture\" notes.\n- Repeated title, agenda and section-divider slides, and slides that only restate\n  the lecture title.\n- Cards that only test the lecture's name or structure.\n\n## Do not\n\n- Do not add labels (`type`, `difficulty`, `needs_figure`) or any extra columns.\n- Do not aim at any question-type mix or exam style; write the cards the slides\n  justify.\n- Do not write, edit or delete anything except `data/derived/cards/LNN.csv` and\n  `logs/card_counts.csv`. Never touch `data/raw/`, `plan.md`, `codebook.md`,\n  `src/`, `results/`, or `logs/agent_choices.md`.\n- Do not use the shell, the web or other files; they are denied to you.\n\n## Writing the files\n\n- CSV: UTF-8, LF line endings, no BOM, header row always present. Quote a field\n  only if it contains a comma, a quote or a newline; keep `reason` on one line.\n- If `data/derived/cards/LNN.csv` already exists, do not overwrite it: stop and\n  report that this lecture's cards are already written (run-1 counts are frozen).\n- `logs/card_counts.csv`: read it first, then write it back with every existing\n  row unchanged plus your new row at the end. If it does not exist, create it\n  with the header `lecture,n_cards,reason` and your row. If it already has a row\n  for this lecture, change nothing and report the conflict.\n- Write the cards file first, then the log row, so a crash never leaves a count\n  for cards that do not exist.\n\n## Report back\n\nOne short block: lecture, output path, `n_cards`, the slide range used, the\n`reason` text, and anything you skipped or could not ground.\n"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Created file successfully: .opencode/agents/card-writer.md"
+       }
+      ],
+      "metadata": {
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": 1796066545990,
+      "ran": 1796066545993,
+      "completed": 1796066546003
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "aae5736b71293b33272516f198c4ff4f1c9cd674",
+    "end": "c71bced0eeaa4afb70ce637d077eb8914ed3e50a",
+    "files": [
+     ".opencode/agents/card-writer.md"
+    ]
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 102,
+    "output": 1387,
+    "reasoning": 0,
+    "cache": {
+     "read": 36352,
+     "write": 0
+    }
+   },
+   "id": "msg_22de862000010J1KG1BD1bPdni",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796066546833,
+    "firstToken": 1796066548168,
+    "streamed": 1796066550907,
+    "completed": 1796066551631
+   },
+   "agent": "build",
+   "model": {
+    "id": "deepseek-v4.1-flash-free",
+    "providerID": "opencode",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "Verify the file parses (YAML) and plan.md diff. Can't run opencode CLI. But I can at least check the YAML frontmatter with Python (PyYAML may not be installed; check pyproject). Let me check quickly: `uv run python -c \"import yaml\"` maybe. Or use python -c with json? Simpler: check that the repo has yaml installed via uv.\n\nLet me run a quick parse test if pyyaml available; otherwise skip. Also show git diff for plan.md.",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796066548170,
+      "completed": 1796066550899
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call-8bfcab31-53b1-4950-9b67-8a5b67b8b1b0",
+     "name": "shell",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "command": "git diff -- plan.md; echo \"=== new file ===\"; git status --short"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "diff --git a/plan.md b/plan.md\nindex f420218..f640c01 100644\n--- a/plan.md\n+++ b/plan.md\n@@ -52,7 +52,7 @@ R3(T3) Pass: Cohen's kappa ≥ 0.6 and F1 ≥ 0.7, for type and difficulty separ\n | 01 | `src/01_convert.py` (done) | PDF → Markdown, red answers tagged | `data/derived/`, `results/conversion_summary.csv` |\n | 02 | `src/02_split_items.py` | Cut each exam into part-level items, with points, question text and answer text (handles side-by-side items and answers on the next page) | `data/derived/items.csv` (303 rows expected) |\n | 02c | `src/02c_sample_check.py` | Draw 20 items (seed 44) from the 153 in neither sample — the codebook check set: I label these 20 blind with codebook v0, the model labels the same 20, we compare the disagreements, fix the codebook and freeze v1. | `data/derived/check_items.csv` |\n-| A | Card writer (agent) | Cards from one lecture at a time, each with its slide number | `data/derived/cards.csv` |\n+| A | Card writer (agent) | Cards from one lecture at a time, each with its slide number | `data/derived/cards/LNN.csv` (one file per lecture) |\n | B | Labeller (agent + label-items skill) | Type and difficulty for every card and exam item, with the words that justify the label | `data/derived/labels.csv` |\n | 03 | `src/03_validate.py` | Labels exist in the codebook, evidence appears word for word, row counts match | `results/validation_report.csv` |\n | C | Examiner (agent) | For each exam item: which cards cover it (full / partial / none) | `data/derived/coverage.csv` |\n@@ -62,6 +62,8 @@ R3(T3) Pass: Cohen's kappa ≥ 0.6 and F1 ≥ 0.7, for type and difficulty separ\n | 07 | `src/07_agreement.py` | Kappa and F1, model labels vs my hand labels | `results/agreement.csv` |\n | 08 | `src/08_recompute.py` | Headline Δ recomputed without the agent's code | `results/headline_check.csv` |\n \n+Note (row A): the card writer writes one file per lecture, `data/derived/cards/LNN.csv`; a later script concatenates them into `data/derived/cards.csv`.\n+\n Design principle: course-specific settings live in one config file; the full pipeline runs from one command.\n \n ## Interpretation Plan\n=== new file ===\r\n M plan.md\n?? .opencode/\n"
+       }
+      ],
+      "metadata": {
+       "status": "completed",
+       "truncated": false,
+       "exit": 0
+      }
+     },
+     "time": {
+      "created": 1796066550698,
+      "ran": 1796066550904,
+      "completed": 1796066551485
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call-c851d195-ca6b-4926-b736-b921f6e8007c",
+     "name": "shell",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "command": ".venv/Scripts/python.exe -c \"import yaml,io,sys; p=r'.opencode/agents/card-writer.md'; t=io.open(p,encoding='utf-8').read(); fm=t.split('---')[1]; d=yaml.safe_load(fm); print(d); print('body chars:', len(t.split('---',2)[2]))\""
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Traceback (most recent call last):\r\n  File \"<string>\", line 1, in <module>\r\n    import yaml,io,sys; p=r'.opencode/agents/card-writer.md'; t=io.open(p,encoding='utf-8').read(); fm=t.split('---')[1]; d=yaml.safe_load(fm); print(d); print('body chars:', len(t.split('---',2)[2]))\r\n    ^^^^^^^^^^^^^^^^^^\r\nModuleNotFoundError: No module named 'yaml'\r\n"
+       },
+       {
+        "type": "text",
+        "text": "Exit code: 1"
+       }
+      ],
+      "metadata": {
+       "status": "completed",
+       "truncated": false,
+       "exit": 1
+      }
+     },
+     "time": {
+      "created": 1796066550700,
+      "ran": 1796066550906,
+      "completed": 1796066551530
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "c71bced0eeaa4afb70ce637d077eb8914ed3e50a",
+    "end": "c71bced0eeaa4afb70ce637d077eb8914ed3e50a",
+    "files": []
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 32004,
+    "output": 162,
+    "reasoning": 113,
+    "cache": {
+     "read": 5888,
+     "write": 0
+    }
+   },
+   "id": "msg_22de8948c001GIE42pzGIk58JG",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796066551646,
+    "firstToken": 1796066552538,
+    "streamed": 1796066559376,
+    "completed": 1796066559908
+   },
+   "agent": "build",
+   "model": {
+    "id": "deepseek-v4.1-flash-free",
+    "providerID": "opencode",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "No pyyaml. The frontmatter is simple YAML (flow mappings), which is valid YAML. But wait: flow mapping with quoted strings and `*` — fine. However YAML flow mappings with `{ action: edit, resource: \"*\", effect: deny }` are valid.\n\nOne risk: OpenCode's frontmatter parser may be a simple YAML parser that supports flow maps — yes, standard.\n\nBut is `steps` valid in markdown frontmatter? Docs list `steps` as an option in frontmatter. Yes.\n\nAlternative safer: use block style lists instead of flow maps, since some parsers handle block better. Flow maps are standard YAML though. The docs example used block style:\n```\npermissions:\n  - action: edit\n    resource: \"*\"\n    effect: deny\n```\nBlock style is more conventional and matches docs. Let me convert to block style to reduce parse risk. That's a formatting change; I'll rewrite the frontmatter.\n\nLet me do it.",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796066552539,
+      "completed": 1796066559373
+     }
+    },
+    {
+     "type": "text",
+     "text": "No YAML library is installed, so I can't lint the frontmatter; I'll switch it to the block style the OpenCode docs show, which is the safest shape for its parser.\n\n"
+    },
+    {
+     "type": "tool",
+     "id": "call-bd20bf6e-ef3d-413a-b831-781c0b15338b",
+     "name": "edit",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "path": ".opencode/agents/card-writer.md",
+       "oldString": "permissions:\n  - { action: edit, resource: \"*\", effect: deny }\n  - { action: edit, resource: \"data/derived/cards/*\", effect: allow }\n  - { action: edit, resource: \"data/derived/cards/**\", effect: allow }\n  - { action: edit, resource: \"logs/card_counts.csv\", effect: allow }\n  - { action: shell, resource: \"*\", effect: deny }\n  - { action: read, resource: \"*\", effect: deny }\n  - { action: read, resource: \"data/derived/slides/*\", effect: allow }\n  - { action: read, resource: \"data/derived/slides/**\", effect: allow }\n  - { action: read, resource: \"logs/card_counts.csv\", effect: allow }\n  - { action: glob, resource: \"*\", effect: deny }\n  - { action: grep, resource: \"*\", effect: deny }\n  - { action: webfetch, resource: \"*\", effect: deny }\n  - { action: websearch, resource: \"*\", effect: deny }\n  - { action: subagent, resource: \"*\", effect: deny }",
+       "newString": "permissions:\n  - action: edit\n    resource: \"*\"\n    effect: deny\n  - action: edit\n    resource: \"data/derived/cards/*\"\n    effect: allow\n  - action: edit\n    resource: \"data/derived/cards/**\"\n    effect: allow\n  - action: edit\n    resource: \"logs/card_counts.csv\"\n    effect: allow\n  - action: shell\n    resource: \"*\"\n    effect: deny\n  - action: read\n    resource: \"*\"\n    effect: deny\n  - action: read\n    resource: \"data/derived/slides/*\"\n    effect: allow\n  - action: read\n    resource: \"data/derived/slides/**\"\n    effect: allow\n  - action: read\n    resource: \"logs/card_counts.csv\"\n    effect: allow\n  - action: glob\n    resource: \"*\"\n    effect: deny\n  - action: grep\n    resource: \"*\"\n    effect: deny\n  - action: webfetch\n    resource: \"*\"\n    effect: deny\n  - action: websearch\n    resource: \"*\"\n    effect: deny\n  - action: subagent\n    resource: \"*\"\n    effect: deny"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Edited .opencode/agents/card-writer.md (1 replacement)"
+       }
+      ],
+      "metadata": {
+       "files": [
+        {
+         "file": ".opencode/agents/card-writer.md",
+         "patch": "Index: .opencode/agents/card-writer.md\n===================================================================\n--- .opencode/agents/card-writer.md\n+++ .opencode/agents/card-writer.md\n@@ -2,22 +2,50 @@\n description: Writes 5-30 flashcards from one lecture slide file, each citing the slide it comes from\n mode: subagent\n steps: 40\n permissions:\n-  - { action: edit, resource: \"*\", effect: deny }\n-  - { action: edit, resource: \"data/derived/cards/*\", effect: allow }\n-  - { action: edit, resource: \"data/derived/cards/**\", effect: allow }\n-  - { action: edit, resource: \"logs/card_counts.csv\", effect: allow }\n-  - { action: shell, resource: \"*\", effect: deny }\n-  - { action: read, resource: \"*\", effect: deny }\n-  - { action: read, resource: \"data/derived/slides/*\", effect: allow }\n-  - { action: read, resource: \"data/derived/slides/**\", effect: allow }\n-  - { action: read, resource: \"logs/card_counts.csv\", effect: allow }\n-  - { action: glob, resource: \"*\", effect: deny }\n-  - { action: grep, resource: \"*\", effect: deny }\n-  - { action: webfetch, resource: \"*\", effect: deny }\n-  - { action: websearch, resource: \"*\", effect: deny }\n-  - { action: subagent, resource: \"*\", effect: deny }\n+  - action: edit\n+    resource: \"*\"\n+    effect: deny\n+  - action: edit\n+    resource: \"data/derived/cards/*\"\n+    effect: allow\n+  - action: edit\n+    resource: \"data/derived/cards/**\"\n+    effect: allow\n+  - action: edit\n+    resource: \"logs/card_counts.csv\"\n+    effect: allow\n+  - action: shell\n+    resource: \"*\"\n+    effect: deny\n+  - action: read\n+    resource: \"*\"\n+    effect: deny\n+  - action: read\n+    resource: \"data/derived/slides/*\"\n+    effect: allow\n+  - action: read\n+    resource: \"data/derived/slides/**\"\n+    effect: allow\n+  - action: read\n+    resource: \"logs/card_counts.csv\"\n+    effect: allow\n+  - action: glob\n+    resource: \"*\"\n+    effect: deny\n+  - action: grep\n+    resource: \"*\"\n+    effect: deny\n+  - action: webfetch\n+    resource: \"*\"\n+    effect: deny\n+  - action: websearch\n+    resource: \"*\"\n+    effect: deny\n+  - action: subagent\n+    resource: \"*\"\n+    effect: deny\n ---\n \n # Card writer\n \n",
+         "status": "modified",
+         "additions": 42,
+         "deletions": 14
+        }
+       ],
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": 1796066559370,
+      "ran": 1796066559375,
+      "completed": 1796066559390
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "c71bced0eeaa4afb70ce637d077eb8914ed3e50a",
+    "end": "4a5db306cbea1e02f1724cc0688217e74b064f0f",
+    "files": [
+     ".opencode/agents/card-writer.md"
+    ]
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 813,
+    "output": 645,
+    "reasoning": 211,
+    "cache": {
+     "read": 38144,
+     "write": 0
+    }
+   },
+   "id": "msg_22de8a75a001HrrGB7WyjVMAYu",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796066559925,
+    "firstToken": 1796066561453,
+    "streamed": 1796066562856,
+    "completed": 1796066562999
+   },
+   "agent": "build",
+   "model": {
+    "id": "deepseek-v4.1-flash-free",
+    "providerID": "opencode",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "Now, should I verify OpenCode picks it up? `opencode` isn't on PATH. Could try the desktop app's server API via tools.opencode? There's a `tools.opencode` namespace. Search for agent listing tool.\n\nLet me search for a tool that lists agents.",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796066561454,
+      "completed": 1796066562852
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call-711e6358-a87f-4ed9-b23b-77d8d9450859",
+     "name": "execute",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "code": "const r = await search({ query: \"agent list\", limit: 20 });\nreturn r.items.map(i => i.path + \" :: \" + i.signature);"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "[\"tools.browser.tabs.list :: tools.browser.tabs.list(): Promise<{\\n  tabs: Array<{\\n      /** @pattern ^tab_[a-f0-9-]{36}$ */\\n      id: string,\\n      /** @maxLength 16384 */\\n      url: string,\\n      /** @maxLength 2048 */\\n      title: string,\\n      loading: boolean,\\n      /** @maxLength 2048 */\\n      loadError?: string,\\n      canGoBack: boolean,\\n      canGoForward: boolean,\\n      /** @integer @minimum 0 */\\n      generation: number,\\n    }>,\\n  focusedTabID: string | null,\\n  connected?: false | null,\\n  message?: string | null,\\n}>\",\"tools.automation.list :: tools.automation.list(): Promise<{\\n  /** The current time, in UTC. */\\n  now: string,\\n  automations: Array<{\\n      /** @pattern ^aut_ */\\n      id: string,\\n      name: string,\\n      trigger: {\\n          type: \\\"at\\\",\\n          /** An instant with an offset, a wall-clock time in tz such as \\\"2026-10-27T09:00\\\", or \\\"in 10 minutes\\\". */\\n          at: string,\\n          tz?: string,\\n        } | {\\n          type: \\\"every\\\",\\n          /** A duration such as \\\"90 seconds\\\", \\\"5 minutes\\\" or \\\"2 hours\\\". */\\n          every: string,\\n          tz?: string,\\n        } | {\\n          type: \\\"cron\\\",\\n          cron: string,\\n          tz?: string,\\n        } | {\\n          type: \\\"event\\\",\\n          /** @minLength 1 */\\n          server: string,\\n          /** @minLength 1 */\\n          event: string,\\n          args?: {},\\n        },\\n      tz: string,\\n      status: \\\"active\\\" | \\\"paused\\\" | \\\"done\\\",\\n      nextDueAt?: string,\\n      expires?: string,\\n      runCount: number,\\n      lastRunAt?: string,\\n      lastOutcome?: \\\"fired\\\" | \\\"late\\\" | \\\"skipped\\\" | \\\"disabled\\\" | \\\"failed\\\" | \\\"expired\\\",\\n      action: {\\n          type: \\\"prompt\\\",\\n          prompt: string,\\n          to: {\\n              /** @pattern ^ses */\\n              session: string,\\n              subagent?: unknown,\\n            } | {\\n              subagent: string,\\n              session?: unknown,\\n            },\\n        } | {\\n          type: \\\"code\\\",\\n          code: string,\\n          args?: unknown,\\n        } | {\\n          type: \\\"shell\\\",\\n          /** @minLength 1 */\\n          command: string,\\n        },\\n      lastOutput?: string,\\n      state?: unknown,\\n    }>,\\n}>\",\"tools.browser.files.list :: tools.browser.files.list({\\n  /**\\n   * Exact tab ID returned by browser.tabs.open/list. Focus does not select a tool target.\\n   * @pattern ^tab_[a-f0-9-]{36}$\\n   */\\n  tabID: string,\\n}): Promise<{\\n  tab: {\\n    /** @pattern ^tab_[a-f0-9-]{36}$ */\\n    id: string,\\n    /** @maxLength 16384 */\\n    url: string,\\n    /** @maxLength 2048 */\\n    title: string,\\n    loading: boolean,\\n    /** @maxLength 2048 */\\n    loadError?: string,\\n    canGoBack: boolean,\\n    canGoForward: boolean,\\n    /** @integer @minimum 0 */\\n    generation: number,\\n  },\\n  files: Array<{\\n      /** @pattern ^file_[a-f0-9-]{36}$ */\\n      id: string,\\n      /** @maxLength 2048 */\\n      name: string,\\n      /** @maxLength 2048 */\\n      mime: string,\\n      /** @integer @minimum 0 */\\n      bytes: number,\\n      state: \\\"pending\\\" | \\\"completed\\\" | \\\"failed\\\",\\n    }>,\\n}>\",\"tools.browser.network.list :: tools.browser.network.list({\\n  /**\\n   * Exact tab ID returned by browser.tabs.open/list. Focus does not select a tool target.\\n   * @pattern ^tab_[a-f0-9-]{36}$\\n   */\\n  tabID: string,\\n  /** @maxLength 2048 */\\n  urlContains?: string,\\n  resourceType?: \\\"document\\\" | \\\"stylesheet\\\" | \\\"image\\\" | \\\"media\\\" | \\\"font\\\" | \\\"script\\\" | \\\"xhr\\\" | \\\"fetch\\\" | \\\"eventsource\\\" | \\\"websocket\\\" | \\\"manifest\\\" | \\\"other\\\",\\n  /** Maximum entries, 1–500. Default 100. @integer @minimum 1 @maximum 500 */\\n  limit?: number,\\n}): Promise<{\\n  tab: {\\n    /** @pattern ^tab_[a-f0-9-]{36}$ */\\n    id: string,\\n    /** @maxLength 16384 */\\n    url: string,\\n    /** @maxLength 2048 */\\n    title: string,\\n    loading: boolean,\\n    /** @maxLength 2048 */\\n    loadError?: string,\\n    canGoBack: boolean,\\n    canGoForward: boolean,\\n    /** @integer @minimum 0 */\\n    generation: number,\\n  },\\n  requests: Array<{\\n        /** @maxLength 2048 */\\n        id: string,\\n        /** @maxLength 100000 */\\n        url: string,\\n        /** @maxLength 2048 */\\n        method: string,\\n        resourceType: \\\"document\\\" | \\\"stylesheet\\\" | \\\"image\\\" | \\\"media\\\" | \\\"font\\\" | \\\"script\\\" | \\\"xhr\\\" | \\\"fetch\\\" | \\\"eventsource\\\" | \\\"websocket\\\" | \\\"manifest\\\" | \\\"other\\\",\\n        timestampMs: number,\\n        /** @integer @minimum 0 */\\n        statusCode?: number,\\n        state: \\\"pending\\\",\\n      } | {\\n        /** @maxLength 2048 */\\n        id: string,\\n        /** @maxLength 100000 */\\n        url: string,\\n        /** @maxLength 2048 */\\n        method: string,\\n        resourceType: \\\"document\\\" | \\\"stylesheet\\\" | \\\"image\\\" | \\\"media\\\" | \\\"font\\\" | \\\"script\\\" | \\\"xhr\\\" | \\\"fetch\\\" | \\\"eventsource\\\" | \\\"websocket\\\" | \\\"manifest\\\" | \\\"other\\\",\\n        timestampMs: number,\\n        /** @integer @minimum 0 */\\n        statusCode?: number,\\n        state: \\\"completed\\\",\\n        durationMs: number,\\n      } | {\\n        /** @maxLength 2048 */\\n        id: string,\\n        /** @maxLength 100000 */\\n        url: string,\\n        /** @maxLength 2048 */\\n        method: string,\\n        resourceType: \\\"document\\\" | \\\"stylesheet\\\" | \\\"image\\\" | \\\"media\\\" | \\\"font\\\" | \\\"script\\\" | \\\"xhr\\\" | \\\"fetch\\\" | \\\"eventsource\\\" | \\\"websocket\\\" | \\\"manifest\\\" | \\\"other\\\",\\n        timestampMs: number,\\n        /** @integer @minimum 0 */\\n        statusCode?: number,\\n        state: \\\"failed\\\",\\n        durationMs: number,\\n        /** @maxLength 2048 */\\n        failure: string,\\n      }>,\\n  truncated: boolean,\\n  /** @integer @minimum 0 */\\n  dropped: number,\\n}>\",\"tools.opencode.worktree_list :: tools.opencode.worktree_list(): Promise<{\\n  worktrees: Array<{\\n      directory: string,\\n      strategy?: string,\\n    }>,\\n}>\",\"tools.opencode.list_mcp_events :: tools.opencode.list_mcp_events({\\n  /** MCP server name as configured */\\n  server: string,\\n}): Promise<{\\n  events: Array<{\\n      server: string,\\n      event: string,\\n      description?: string | null,\\n      args?: {} | null,\\n      data?: {} | null,\\n    }>,\\n}>\",\"tools.browser.cpu.analyze :: tools.browser.cpu.analyze({\\n  /**\\n   * Exact tab ID returned by browser.tabs.open/list. Focus does not select a tool target.\\n   * @pattern ^tab_[a-f0-9-]{36}$\\n   */\\n  tabID: string,\\n  /** File ID returned by this tab's capture or download tools. @pattern ^file_[a-f0-9-]{36}$ */\\n  fileID: string,\\n  /** Maximum entries, 1–500. Default 100. @integer @minimum 1 @maximum 500 */\\n  limit?: number,\\n}): Promise<{\\n  tab: {\\n    /** @pattern ^tab_[a-f0-9-]{36}$ */\\n    id: string,\\n    /** @maxLength 16384 */\\n    url: string,\\n    /** @maxLength 2048 */\\n    title: string,\\n    loading: boolean,\\n    /** @maxLength 2048 */\\n    loadError?: string,\\n    canGoBack: boolean,\\n    canGoForward: boolean,\\n    /** @integer @minimum 0 */\\n    generation: number,\\n  },\\n  durationMs: number,\\n  functions: Array<{\\n      /** @maxLength 2048 */\\n      name: string,\\n      /** @maxLength 100000 */\\n      url: string,\\n      /** @integer @minimum 0 */\\n      line: number,\\n      selfMs: number,\\n    }>,\\n}>\",\"tools.browser.frames :: tools.browser.frames({\\n  /**\\n   * Exact tab ID returned by browser.tabs.open/list. Focus does not select a tool target.\\n   * @pattern ^tab_[a-f0-9-]{36}$\\n   */\\n  tabID: string,\\n}): Promise<{\\n  tab: {\\n    /** @pattern ^tab_[a-f0-9-]{36}$ */\\n    id: string,\\n    /** @maxLength 16384 */\\n    url: string,\\n    /** @maxLength 2048 */\\n    title: string,\\n    loading: boolean,\\n    /** @maxLength 2048 */\\n    loadError?: string,\\n    canGoBack: boolean,\\n    canGoForward: boolean,\\n    /** @integer @minimum 0 */\\n    generation: number,\\n  },\\n  frames: Array<{\\n      /** @maxLength 2048 */\\n      id: string,\\n      /** @maxLength 2048 */\\n      parentID?: string,\\n      /** @maxLength 100000 */\\n      url: string,\\n      /** @maxLength 2048 */\\n      name: string,\\n    }>,\\n}>\",\"tools.opencode.list_mcp_resources :: tools.opencode.list_mcp_resources({\\n  /** MCP server name as configured. Omit to list every server. */\\n  server?: string,\\n}): Promise<{\\n  resources: Array<{\\n      server: string,\\n      name: string,\\n      uri: string,\\n      description?: string,\\n      mimeType?: string,\\n    }>,\\n  templates: Array<{\\n      server: string,\\n      name: string,\\n      uriTemplate: string,\\n      description?: string,\\n      mimeType?: string,\\n    }>,\\n}>\",\"tools.browser.screenshot :: tools.browser.screenshot({\\n  /**\\n   * Exact tab ID returned by browser.tabs.open/list. Focus does not select a tool target.\\n   * @pattern ^tab_[a-f0-9-]{36}$\\n   */\\n  tabID: string,\\n  /** @pattern ^@?e[1-9][0-9]*$ */\\n  ref?: string,\\n  fullPage?: boolean,\\n  format?: \\\"png\\\" | \\\"jpeg\\\" | \\\"webp\\\",\\n  /** @integer @minimum 1 @maximum 100 */\\n  quality?: number,\\n  /** @integer @minimum 100 @maximum 4000 */\\n  maxWidth?: number,\\n}): Promise<{\\n  tab: {\\n    /** @pattern ^tab_[a-f0-9-]{36}$ */\\n    id: string,\\n    /** @maxLength 16384 */\\n    url: string,\\n    /** @maxLength 2048 */\\n    title: string,\\n    loading: boolean,\\n    /** @maxLength 2048 */\\n    loadError?: string,\\n    canGoBack: boolean,\\n    canGoForward: boolean,\\n    /** @integer @minimum 0 */\\n    generation: number,\\n  },\\n  files: Array<{\\n      /** @pattern ^file_[a-f0-9-]{36}$ */\\n      id: string,\\n      /** @maxLength 2048 */\\n      name: string,\\n      /** @maxLength 2048 */\\n      mime: string,\\n      /** @integer @minimum 0 */\\n      bytes: number,\\n      path: string,\\n    }>,\\n}>\",\"tools.opencode.models :: tools.opencode.models({\\n  /** Text to search for in model names and IDs. */\\n  query?: string,\\n  /** Provider ID or name to filter by. Try your own provider first. */\\n  provider?: string,\\n  /**\\n   * Which kind of model to list. Defaults to \\\"chat\\\".\\n   * \\\"chat\\\": a language model (LLM). Powers sessions, agents and subagents, and can call tools.\\n   * \\\"image\\\": generates or edits images from a prompt. It can't chat or call tools.\\n   * \\\"video\\\": generates videos from a prompt. It can't chat or call tools.\\n   */\\n  type?: \\\"chat\\\" | \\\"image\\\" | \\\"video\\\",\\n  /** Include older versions of each model family. By default only the newest version is listed. */\\n  all?: boolean,\\n  /** Maximum number of models to return. Defaults to 20. @integer @minimum 1 @maximum 100 */\\n  limit?: number,\\n  /** Number of models to skip, for paging through results. @integer @minimum 0 */\\n  offset?: number,\\n}): Promise<{\\n  /** Number of matching models across all pages. @integer */\\n  total: number,\\n  /** Offset of the next page, or null on the last page. */\\n  next: number | null,\\n  /** Matching models grouped by provider. Your own provider comes first. */\\n  providers: Array<{\\n      id: string,\\n      name: string,\\n      /** Newest first. */\\n      models: Array<{\\n          /** providerID/modelID */\\n          id: string,\\n          name: string,\\n          /** Release date as a Unix timestamp in milliseconds, or 0 when unknown. */\\n          released: number,\\n          variants: Array<string>,\\n          /** Pricing in USD per million tokens. */\\n          cost: Array<{\\n              tier?: {\\n                type: \\\"context\\\",\\n                /** @integer */\\n                size: number,\\n              },\\n              input: number,\\n              output: number,\\n              cache: {\\n                read: number,\\n                write: number,\\n              },\\n            }>,\\n          status: \\\"alpha\\\" | \\\"beta\\\" | \\\"deprecated\\\" | \\\"active\\\",\\n        }>,\\n    }>,\\n}>\"]"
+       }
+      ],
+      "metadata": {
+       "toolCalls": [
+        {
+         "tool": "search",
+         "status": "completed",
+         "input": {
+          "query": "agent list",
+          "limit": 20
+         }
+        }
+       ],
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": 1796066562850,
+      "ran": 1796066562855,
+      "completed": 1796066562890
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "4a5db306cbea1e02f1724cc0688217e74b064f0f",
+    "end": "4a5db306cbea1e02f1724cc0688217e74b064f0f",
+    "files": []
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 670,
+    "output": 71,
+    "reasoning": 59,
+    "cache": {
+     "read": 39168,
+     "write": 0
+    }
+   },
+   "id": "msg_22de8c7b0001ukDhMFrlKUphCR",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796066563017,
+    "firstToken": 1796066564183,
+    "streamed": 1796066567778,
+    "completed": 1796066567890
+   },
+   "agent": "build",
+   "model": {
+    "id": "deepseek-v4.1-flash-free",
+    "providerID": "opencode",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "No agent listing tool. Config changes apply live, so the agent should be discoverable. I can't verify without the CLI. That's acceptable; I'll note it.\n\nNow check the final file content for correctness, and confirm the frontmatter/body rendering. Also double-check that the body doesn't contain a line starting with `---` that would break frontmatter parsing — no.\n\nOne more consideration: the `edit` permission resource `data/derived/cards/**` — I included both. Fine.\n\nAlso `read` deny \"*\" might block reading the agent's own instruction file? Not needed.\n\nPotential problem: The subagent's report needs the parent to know the file; fine.\n\nAnother potential issue: since read is denied except slides and log, the `write` tool might internally read? No.\n\nBut: OpenCode may inject AGENTS.md instructions — that's not a read tool.\n\nAlso, if the agent tries `edit` on logs/card_counts.csv when the file doesn't exist, the edit tool requires existing file; it should use write. Instructions say create with header if missing — write handles it.\n\nLet me view the final file to verify.",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796066564184,
+      "completed": 1796066567774
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call-f105fd16-e65c-4455-8173-81d13fd3264f",
+     "name": "read",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "path": ".opencode/agents/card-writer.md",
+       "limit": 55
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Read file .opencode/agents/card-writer.md, lines 1-55\n1: ---\n2: description: Writes 5-30 flashcards from one lecture slide file, each citing the slide it comes from\n3: mode: subagent\n4: steps: 40\n5: permissions:\n6:   - action: edit\n7:     resource: \"*\"\n8:     effect: deny\n9:   - action: edit\n10:     resource: \"data/derived/cards/*\"\n11:     effect: allow\n12:   - action: edit\n13:     resource: \"data/derived/cards/**\"\n14:     effect: allow\n15:   - action: edit\n16:     resource: \"logs/card_counts.csv\"\n17:     effect: allow\n18:   - action: shell\n19:     resource: \"*\"\n20:     effect: deny\n21:   - action: read\n22:     resource: \"*\"\n23:     effect: deny\n24:   - action: read\n25:     resource: \"data/derived/slides/*\"\n26:     effect: allow\n27:   - action: read\n28:     resource: \"data/derived/slides/**\"\n29:     effect: allow\n30:   - action: read\n31:     resource: \"logs/card_counts.csv\"\n32:     effect: allow\n33:   - action: glob\n34:     resource: \"*\"\n35:     effect: deny\n36:   - action: grep\n37:     resource: \"*\"\n38:     effect: deny\n39:   - action: webfetch\n40:     resource: \"*\"\n41:     effect: deny\n42:   - action: websearch\n43:     resource: \"*\"\n44:     effect: deny\n45:   - action: subagent\n46:     resource: \"*\"\n47:     effect: deny\n48: ---\n49: \n50: # Card writer\n51: \n52: You turn one lecture's slides into flashcards. You do exactly one lecture per run,\n53: and you write nothing except the two files named below.\n54: \n55: ## Input\n[Output truncated. Continue reading with offset: 56]"
+       }
+      ],
+      "metadata": {
+       "truncated": true
+      }
+     },
+     "time": {
+      "created": 1796066567772,
+      "ran": 1796066567776,
+      "completed": 1796066567785
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "4a5db306cbea1e02f1724cc0688217e74b064f0f",
+    "end": "4a5db306cbea1e02f1724cc0688217e74b064f0f",
+    "files": []
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 3674,
+    "output": 63,
+    "reasoning": 241,
+    "cache": {
+     "read": 39936,
+     "write": 0
+    }
+   },
+   "id": "msg_22de8d3c3001moYOIHOlmEJWtP",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796066567905,
+    "firstToken": 1796066569886,
+    "streamed": 1796066582313,
+    "completed": 1796066582433
+   },
+   "agent": "build",
+   "model": {
+    "id": "deepseek-v4.1-flash-free",
+    "providerID": "opencode",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "Good. One thought: `read: \"*\" deny` could also block the agent from reading its own output file for verification — acceptable.\n\nBut there is a real concern: does denying `read` of `logs/card_counts.csv`... no, allowed.\n\nAnother concern: `steps: 40` — is 40 enough for 30 cards? The agent writes the whole CSV in one write call, so steps are mostly reading slides (one read may be truncated; large file 44 KB ≈ maybe 12k tokens, fine in one read). 40 is plenty.\n\nAlso, should I worry that the parent (Build agent) can launch this subagent? The parent's subagent permissions default allow. Fine.\n\nNow, is there any concern that `mode: subagent` + `steps` field name? V2 docs: `steps` sets max model steps. Yes.\n\nNow report to user: what I did, the invocation, and remaining choices as promised (already listed but restate the ones that got baked in). Keep concise.\n\nAlso mention plan.md diff and that nothing else changed; agent file untracked (they need to git add).\n\nOne more: user said \"At the end, list every choice I did not specify\" — that was in the original request; I listed them in the plan and they approved defaults. I should restate them as baked-in choices now (short).\n\nAlso note I couldn't run `opencode` CLI from this shell to verify discovery, so tell them how to check (restart not needed; config reloads live; `/reload` if not listed).\n\nWrite final answer.",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796066569887,
+      "completed": 1796066582306
+     }
+    },
+    {
+     "type": "text",
+     "text": "Done. Two files touched, nothing else.\n\n**Created `.opencode/agents/card-writer.md`** (V2 frontmatter: `description`, `mode: subagent`, `steps: 40`, `permissions`; no `temperature`, since 2.4.2 accepts but does not send it).\n\nThe permission list is the enforcement of your rule 7: all `edit` denied, then only `data/derived/cards/*` and `logs/card_counts.csv` allowed; all `read` denied except `data/derived/slides/*` and `logs/card_counts.csv`; `shell`, `glob`, `grep`, `webfetch`, `websearch` and `subagent` all denied. Rules are last-match-wins, so the narrow allows sit after the broad denies. The body carries your seven rules plus the operational detail they need: filename → `LNN`, `## slide N` citation, 5–30 with the ~1 card per 3 substantive slides rule, `;` between slide numbers, refuse to overwrite an existing `LNN.csv`, append to `card_counts.csv` by reading then rewriting all rows, write cards before the log row.\n\n**Edited `plan.md`** — row A now reads `data/derived/cards/LNN.csv` (one file per lecture), with a note under the table that a later script concatenates them into `data/derived/cards.csv`.\n\n### Invoking it\n\nIn any session, one line:\n\n> Use the card-writer subagent on `[D100 F25] Lec 02 - Pandas I.md`\n\nIt runs in the background in its own child session and reports back: lecture, output path, `n_cards`, slide range, the `reason` text, and anything skipped. Because `mode: subagent`, it cannot be selected as the main agent; the parent session has to delegate. Config reloads live, so no restart — if it does not appear, `/reload`.\n\nI could not run `opencode` from this shell (not on PATH), so I have not confirmed discovery; the first invocation will. Note `.opencode/` is untracked, so `git add .opencode` when you commit.\n\n### Choices now baked in (the ones you did not specify)\n\n1. `lecture` = `L02`, not the full filename stem.\n2. `slides` separator `;`.\n3. CSV: UTF-8, LF, no BOM, minimal quoting; the agent's writer will not add the BOM your scripts use.\n4. Card count: ~1 per 3 substantive slides, clamped 5–30, `reason` states the substantive-slide count and rule.\n5. Refuse to overwrite an existing `LNN.csv`; refuse if `card_counts.csv` already has that lecture.\n6. Cards in slide order, `C01` first.\n7. Front = one self-contained question; back = 1–3 sentences; English.\n8. Duplicates allowed across lectures, avoided within one; title/agenda slides get no card.\n9. Model inherited from the parent session (DeepSeek V4.1 Flash Free).\n10. `steps: 40`, no `hidden`, no `color`.\n11. No self-logging to `logs/agent_choices.md`; the session export is the record.\n12. No `data/README.md` update and no `/cards` command.\n13. Garbled symbols and code kept exactly as extracted, not repaired.\n14. `card_counts.csv` header `lecture,n_cards,reason`, one row per lecture, reason on a single line.\n\nNot yet tested: no lecture has been run through it, so the 5–30 heuristic and the append behaviour are unverified until the first lecture."
+    }
+   ],
+   "snapshot": {
+    "start": "4a5db306cbea1e02f1724cc0688217e74b064f0f",
+    "end": "4a5db306cbea1e02f1724cc0688217e74b064f0f",
+    "files": []
+   },
+   "finish": "stop",
+   "rawFinish": "stop",
+   "cost": 0,
+   "tokens": {
+    "input": 507,
+    "output": 809,
+    "reasoning": 334,
+    "cache": {
+     "read": 43904,
+     "write": 0
+    }
+   },
+   "id": "msg_22de8e6dc001EZNCGXs43stLQy",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796066582440
+   },
+   "outcome": "succeeded",
+   "id": "msg_22de91fa80010504rnEzo4gLJu",
+   "type": "idle"
+  }
+ ]
+}
