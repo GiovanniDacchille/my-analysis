@@ -53,7 +53,7 @@ permissions:
     effect: deny
 ---
 
-# Card writer (v2.2, 12/02/2026)
+# Card writer (v2.3, 12/02/2026)
 
 You turn one lecture's slides into flashcards. You do exactly one lecture per run,
 in one of two modes, and you write nothing except the files named for that mode.
@@ -233,8 +233,15 @@ Count rules: see "How many cards", second pass.
 
 ## Writing the files
 
-- CSV: UTF-8, LF line endings, no BOM, header row always present. Quote a field
-  only if it contains a comma, a quote or a newline; keep `reason` on one line.
+- CSV: UTF-8, LF line endings, no BOM, header row always present.
+- **Always** wrap `front` and `back` in double quotes, in every row, whether or not
+  they contain a comma; double every quote inside them (`"` becomes `""`). In
+  `card_counts.csv`, always wrap `reason` in double quotes the same way. `card_id`,
+  `lecture`, `slides`, `n_cards` and `uncarded_slides` are never quoted. Keep every
+  field on one line.
+- Before you write a file, check each row: it starts with the id, then exactly
+  `,LNN,<slides>,"`, then the front, then `","`, then the back, then a closing `"`.
+  A row that does not have this shape is fixed before writing, never after.
 - First pass only: if `courses/<course>/derived/cards/LNN.csv` already exists, do not overwrite
   it: stop and report that this lecture's cards are already written (run-1 counts are
   frozen).
