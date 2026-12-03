@@ -220,18 +220,18 @@ Synthetic course: about 5 lectures and 3 exams (about 40 cards, 60 exam items), 
 
 - Layout (decided 12/02/2026, before any coordinator v2 code): one folder per course, courses/<course>/ with raw/, derived/, results/, runs/, hand/ and course.json (the course block). The tool (src/, .opencode/, AGENTS.md, run_all.py, README.md, RUN.md, plan.md, config.json with the design defaults) is shared and never holds course files. Data 100 moves to courses/data100/ with git mv, content byte-identical. Agents may read and write only under courses/; a run stops if any file outside courses/<its course>/ changes (checked by a fingerprint of every file, because OpenCode permissions cannot change per run).
 
-## Runs 4 and 5: the same pipeline with a stronger model (fixed 12/03/2026, before run 4; changed the same morning from Claude Opus 5.5 to Claude Sonnet 5.5 before any run-4 call, so that Data 100 could also be run within the budget)
+## Runs 4 and 5: the same pipeline with a stronger model (fixed 12/03/2026, before run 4; the model was changed twice the same morning before any agent output: Claude Opus 5.5 → Claude Sonnet 5.5, for budget; then Sonnet → DeepSeek V4 Pro, because Sonnet is billed outside my OpenCode Go plan and its first call stopped on "insufficient balance", with no card written)
 
 Why: to tell which of the problems so far belong to the model and which to the design: the id errors caught by the hard checks (mistakes #29, #50, #51; run 3 stopped on one), the unquoted commas (#14, #48), and the cards being almost all recall/basic (#36; V2-B: 112 of 137 recall, 0 advanced), which is why the weighted deck has nothing to move its copies to.
 
 What changes, and nothing else:
-- The card writer, the labeller and the examiner run on Claude Sonnet 5.5 (`opencode/claude-sonnet-5-5`, variant `label` = temperature 0 in opencode.json). The exact model id is checked in the session exports.
+- The card writer, the labeller and the examiner run on DeepSeek V4 Pro (`opencode-go/deepseek-v4-pro`, variant `label` = temperature 0 in opencode.json), the larger model of the same family as the DeepSeek V4.1 Flash used so far, so the comparison changes the model's size, not its family. The exact model id is checked in the session exports.
 - The coordinator stays on DeepSeek V4.1 Flash 1017 #label: it judges nothing, so any difference comes from the three agents that produce outputs.
 - The text of every agent, skill, codebook, coverage.md and script is unchanged. The model lines are changed on a separate git branch (strong-model); master keeps DeepSeek, and only the course folders are brought back to master afterwards.
 
 Rules for both runs, fixed now: hand labels No; a batch that fails a hard check is rerun once and accepted if it passes; a second failure stops the run and is reported (as in run 3). No change to any agent or skill during either run.
 
-Run 4: QST101 again, as a new course from the same zip: `/run-pipeline full <QST101_folders.zip> qst101_run4`. The proposed course.json should equal qst101b's (checked by me before I confirm). The key is copied into courses/qst101_run4/hand/ only after the run. Compared with qst101b attempt_2 (DeepSeek), descriptive, no bar:
+Run 4: QST101 again, as a new course from the same zip: `/run-pipeline full <QST101_folders.zip> qst101_run4`. Its attempt_1 (setup and stages 0–3, scripts only) was made before the model change and stopped at the first card-writer call; run 4 continues in that folder as attempt_2 with DeepSeek V4 Pro. The proposed course.json should equal qst101b's (checked by me before I confirm). The key is copied into courses/qst101_run4/hand/ only after the run. Compared with qst101b attempt_2 (DeepSeek), descriptive, no bar:
 1. Whether it completes, and every error the hard checks catch (ids, quoting, cards outside the shortlist), by stage.
 2. Cards: the number per lecture, and the type and difficulty mix (as labelled by each run's own labeller).
 3. Against the key (src/12_key_comparison.py): type and difficulty agreement on the 48 exam items, covered or not, cited cards from a key slide.
@@ -245,6 +245,6 @@ Run 5, after run 4: Data 100 from zero, as a new course from the zip of the 37 P
 4. R1, R2, R2.b and the mean held-out Δ, against run 1's (−6.06 pp, 0/6; R2.b 68/100).
 5. The 303 exam items are the same as in run 1, so run 5's exam-item labels are compared afterwards with my 120 hand labels (type and difficulty agreement and kappa, as in 07's exam120 set: run 1 had 0.922 and 0.838). My card and coverage samples do not apply to run 5's new cards.
 
-What would change the reading: if Sonnet makes none of the id or quoting errors, those are model limits that a stronger model removes (and the design fix matters less); if it still makes them, they belong to the design. If its cards include compute and advanced cards, the "nothing to weight" finding is partly the card writer's model; if not, it is the slides and the card rules. If run 5 completes and R1 is still not met, the Data 100 headline does not depend on the weaker model. Two runs with one stronger model can suggest, not prove.
+What would change the reading: if V4 Pro makes none of the id or quoting errors, those are model limits that a stronger model removes (and the design fix matters less); if it still makes them, they belong to the design. If its cards include compute and advanced cards, the "nothing to weight" finding is partly the card writer's model; if not, it is the slides and the card rules. If run 5 completes and R1 is still not met, the Data 100 headline does not depend on the weaker model. Two runs with one stronger model can suggest, not prove.
 
-Budget: about 20 agent calls for run 4 and about 110 for run 5; rough cost a few dollars and about $15–30. If the budget runs out, the run stops at a stage and is reported as incomplete.
+Budget: about 20 agent calls for run 4 and about 110 for run 5, inside the OpenCode Go plan. If the plan's usage limit is reached, the run stops at a stage and is reported as incomplete.
