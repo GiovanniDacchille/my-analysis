@@ -219,3 +219,27 @@ Always with the project's interpreter, `uv run python …` (Python 3.13, pdfplum
 Synthetic course: about 5 lectures and 3 exams (about 40 cards, 60 exam items), so a full run is about 15-20 sub-agent calls on 1017.
 
 - Layout (decided 12/02/2026, before any coordinator v2 code): one folder per course, courses/<course>/ with raw/, derived/, results/, runs/, hand/ and course.json (the course block). The tool (src/, .opencode/, AGENTS.md, run_all.py, README.md, RUN.md, plan.md, config.json with the design defaults) is shared and never holds course files. Data 100 moves to courses/data100/ with git mv, content byte-identical. Agents may read and write only under courses/; a run stops if any file outside courses/<its course>/ changes (checked by a fingerprint of every file, because OpenCode permissions cannot change per run).
+
+## Run 4: the same pipeline with a stronger model (fixed 12/03/2026, before run 4)
+
+Why: to tell which of the problems so far belong to the model and which to the design: the id errors caught by the hard checks (mistakes #29, #50, #51), the unquoted commas (#14, #48), and the cards being almost all recall/basic (#36; V2-B: 112 of 137 recall, 0 advanced), which is why the weighted deck has nothing to move its copies to.
+
+What changes, and nothing else:
+- The card writer, the labeller and the examiner run on Claude Opus 5.5 (the exact model id is recorded from the session export), with a temperature-0 variant in opencode.json if the provider accepts it; if not, the default is used and recorded.
+- The coordinator stays on DeepSeek V4.1 Flash 1017 #label: it judges nothing, so any difference comes from the three agents that produce outputs.
+- The text of every agent, skill, codebook, coverage.md and script is unchanged. The model lines are changed on a separate git branch (run4-opus); master keeps DeepSeek, and only the course folder is brought back to master afterwards.
+
+Course: QST101 again, as a new course from the same zip: `/run-pipeline full <QST101_folders.zip> qst101_run4`. Setup: the proposed course.json should equal qst101b's (checked by me before I confirm); hand labels No. The key is copied into courses/qst101_run4/hand/ only after the run.
+
+Rules fixed now: a batch that fails a hard check is rerun once and accepted if it passes; a second failure stops run 4 and is reported (as in run 3). No change to any agent or skill during run 4.
+
+Compared with qst101b attempt_2 (DeepSeek), descriptive, no bar:
+1. Whether it completes, and every error the hard checks catch (ids, quoting, cards outside the shortlist), by stage.
+2. Cards: the number per lecture, and the type and difficulty mix (as labelled by each run's own labeller).
+3. Against the key (src/12_key_comparison.py): type and difficulty agreement on the 48 exam items, covered or not, cited cards from a key slide.
+4. R1, R2, R2.b and the mean held-out Δ.
+5. Time per agent stage, from the session exports.
+
+What would change the reading: if Opus makes none of the id or quoting errors, those are model limits that a stronger model removes (and the design fix matters less); if it still makes them, they belong to the design. If its cards include compute and advanced cards, the "nothing to weight" finding is partly the card writer's model; if not, it is the slides and the card rules. Run 4 is one run on one small course, so it can suggest, not prove.
+
+Data 100 with the stronger model is not planned (about 110 agent calls); only if time and budget remain, and then fixed here first.
