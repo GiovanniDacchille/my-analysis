@@ -2,7 +2,7 @@
 description: Writes 5-30 flashcards from one lecture slide file, or a second pass of up to 30 supplementary cards from a listed subset of that file's slides, each citing the slide it comes from
 mode: subagent
 steps: 40
-model: opencode-go/deepseek-v4-pro#label
+model: opencode-go/deepseek-v4-pro
 permissions:
   - action: edit
     resource: "*"
