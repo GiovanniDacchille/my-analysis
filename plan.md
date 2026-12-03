@@ -225,7 +225,8 @@ Synthetic course: about 5 lectures and 3 exams (about 40 cards, 60 exam items), 
 Why: to tell which of the problems so far belong to the model and which to the design: the id errors caught by the hard checks (mistakes #29, #50, #51; run 3 stopped on one), the unquoted commas (#14, #48), and the cards being almost all recall/basic (#36; V2-B: 112 of 137 recall, 0 advanced), which is why the weighted deck has nothing to move its copies to.
 
 What changes, and nothing else:
-- The card writer, the labeller and the examiner run on DeepSeek V4 Pro (`opencode-go/deepseek-v4-pro`, variant `label` = temperature 0 in opencode.json), the larger model of the same family as the DeepSeek V4.1 Flash used so far, so the comparison changes the model's size, not its family. The exact model id is checked in the session exports.
+- The card writer, the labeller and the examiner run on DeepSeek V4 Pro (`opencode-go/deepseek-v4-pro`), the larger model of the same family as the DeepSeek V4.1 Flash used so far, so the comparison changes the model's size, not its family. The exact model id is checked in the session exports.
+- Setting: OpenCode offers V4 Pro only with effort modes (Default, High, Max) and did not apply a temperature-0 variant to it, so V4 Pro runs at its Default setting, while DeepSeek V4.1 Flash ran at temperature 0. This is a second difference between the runs, recorded here before run 4: a difference in repeatability between the runs may come from it.
 - The coordinator stays on DeepSeek V4.1 Flash 1017 #label: it judges nothing, so any difference comes from the three agents that produce outputs.
 - The text of every agent, skill, codebook, coverage.md and script is unchanged. The model lines are changed on a separate git branch (strong-model); master keeps DeepSeek, and only the course folders are brought back to master afterwards.
 
