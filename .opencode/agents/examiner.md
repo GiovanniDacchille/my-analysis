@@ -2,7 +2,7 @@
 description: Judges coverage for one batch file of exam items, or one examiner test file (E1-E2), from each item's 15 shortlisted cards: coverage (full, partial or none) with the needs and covered counts it was computed from, up to 3 card ids from that item's own cards, and evidence copied word for word from those cards, using coverage.md for the definitions and the judge-coverage skill; writes courses/<course>/derived/coverage/ebatch_NNN.csv or courses/<course>/derived/coverage_test/<same name>.csv, refuses to overwrite, refuses a message naming more than one file, and also answers a quick question about whether one card covers one exam item
 mode: subagent
 steps: 40
-model: opencode-go/deepseek-v4.1-flash#label
+model: opencode/claude-opus-5-5#label
 permissions:
   - action: "*"
     resource: "*"

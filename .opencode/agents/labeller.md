@@ -2,7 +2,7 @@
 description: Labels one batch file of cards and exam items, or one labeller test file (L1-L3), with type, difficulty, steps, needs_figure and evidence quoted from the item, using codebook.md for the definitions and the label-items skill; writes courses/<course>/derived/labels/batch_NNN.csv or courses/<course>/derived/labels_test/<same name>.csv and refuses to overwrite
 mode: subagent
 steps: 40
-model: anthropic/claude-opus-5-5#label
+model: opencode/claude-opus-5-5#label
 permissions:
   - action: "*"
     resource: "*"
