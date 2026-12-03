@@ -1,127 +1,147 @@
 # How to run this project
 
-Everything runs from the repository root, one course at a time. Python 3.13 with uv (`uv sync` once installs pandas, matplotlib and pdfplumber from `pyproject.toml`). The model stages need the OpenCode desktop app, opened in this folder.
+Everything runs from the repository root. You need:
 
-The course is one folder under `courses/`; every path below is inside `courses/<course>/`. With only one course folder, `--course` may be left out; with several, it is required.
+* Python 3.13 and uv. Run `uv sync` once (it installs pandas, matplotlib and pdfplumber from `pyproject.toml`). Always run scripts with `uv run python …`: the system Python, with another pdfplumber version, changes the converted text (plan.md, "Running it").
+* The OpenCode desktop app, opened in this folder, for the agent stages. The agents in `.opencode/agents/` name their models; the coordinator runs on DeepSeek V4.1 Flash 1017 with the Label variant (temperature 0), which you choose in the session's model menu.
 
-## Quick check (no AI, about 3 seconds)
+Each course is one folder under `courses/`. With more than one course folder (as now), every script needs `--course <name>`.
 
-```
-uv run python run_all.py --course data100
-```
-
-Reruns everything after the agents and my hand labels: validation (03, 03i), agreement with my hand labels (07, 07b), the analysis (04, 05, 06), the independent recompute (08), the value summary (10) and the figures (11). After each step it checks the exit code (and that 08 prints `PASS`) and stops at the first failure. On the committed data every output comes out the same as in git. On Mac or Linux, `git status` will show `courses/data100/results/decisions.md` as changed: 06 writes Windows line endings on Windows and Unix ones elsewhere; the text is identical (`git diff --ignore-cr-at-eol` shows nothing).
-
-## The whole pipeline, from the PDFs
+## 1\. Quick check, no AI (about 3 seconds)
 
 ```
-uv run python run_all.py --course data100 --from-raw
+uv run python run\_all.py --course data100
 ```
 
-31 steps in the order of `plan.md` "Pipeline". Script steps run by themselves. At each step done by an agent or by me, it checks whether that step's files are there: if yes it goes on, if not it stops and prints what to do, and the next run continues from there. Sampling scripts (02b, 02c, 03b, 03h) never run twice: if their output exists they are skipped, so a rerun cannot overwrite a sample I have hand-labelled. `--list` prints the 31 steps.
+Reruns everything after the agents and my hand labels on Data 100: validation (03, 03i), agreement with my hand labels (07, 07b), the analysis (04, 05, 06), the independent recompute (08), the value summary (10) and the figures (11). It stops at the first failure, and 08 must print `PASS`. On the committed data every output comes out the same as in git. On Mac or Linux, `git status` shows `courses/data100/results/decisions.md` as changed: 06 writes Windows line endings on Windows; the text is identical (`git diff --ignore-cr-at-eol` shows nothing).
 
-Tested on 12/02/2026 on a copy of the repository with the PDFs in `courses/data100/raw/`: all 30 steps of that version passed, and every file in `courses/data100/derived/` and `courses/data100/results/` came out byte-identical to the committed version (except the line endings of `decisions.md`, above). With one labeller output removed, it stopped at the labeller stage and named the missing batch. `01b_lectures` was added on 12/02/2026 (V2 step 2), which is why the steps now number 31.
+## 2\. The whole study on a course, in one command
 
-| # | Step | Who | Writes | Check before going on |
-|---|---|---|---|---|
-| 1 | raw data | me | `courses/<course>/raw/` + `sources_hashes.csv` | hashes match (01 checks them) |
-| 2 | `01_convert` | script | `courses/<course>/derived/slides/`, `courses/<course>/derived/exams/`, `courses/<course>/results/conversion_summary.csv` | every configured PDF converted; hashes match |
-| 3 | `01b_lectures` | script | `courses/<course>/derived/lectures.csv` | one row per slide PDF, `L01…` in sorted order |
-| 4 | `02_split_items` | script | `courses/<course>/derived/items.csv` | one row per item; points + honor == stated |
-| 5-6 | `02b_sample`, `02c_sample_check` | script, once | dev, hand-label and check samples | not redrawn if present |
-| 7 | hand labels on exam items | **me, no AI** | `courses/<course>/hand/hand_labels_exam.csv`, `courses/<course>/hand/check_items_me.csv` | every row filled before any model label |
-| 8 | card writer (stage A) | **agent**: one lecture per session | `courses/<course>/derived/cards/LNN.csv` | one file per lecture in `lectures.csv`, read before the next |
-| 9 | `03a_merge_cards` | script | `courses/<course>/derived/cards.csv`, `courses/<course>/results/card_validation.csv` | hard checks 0 |
-| 10-11 | `03b_sample_cards`, hand labels on the card sample | script once, then **me** | `courses/<course>/hand/hand_labels_cards_me.csv` | filled before any model label |
-| 12 | `03c_make_batches` | script | `courses/<course>/derived/label_batches/` | one file per batch of the configured size |
-| 13 | labeller tests L1-L4 | **agent** + `03d`, `03e` | `courses/<course>/results/label_tests.md` | bars in plan.md |
-| 14 | labeller (stage B) | **agent**: `/label <full path>` in a runner session, one per message | `courses/<course>/derived/labels/` | one file per batch |
-| 15-16 | `03_validate`, `07_agreement` | script | `courses/<course>/derived/labels.csv`, `courses/<course>/results/agreement.csv` | hard problems 0; R3 |
-| 17-19 | `03g_shortlist`, `03h_sample_coverage`, my coverage judgements | script, script once, **me** | `courses/<course>/derived/exam_batches/`, `courses/<course>/hand/hand_coverage_items_me.csv` | judged before any examiner run |
-| 20 | examiner tests E1-E3 | **agent** + `03j`, `03k` | `courses/<course>/results/examiner_tests.md` | bars in plan.md |
-| 21 | examiner (stage C) | **agent**: `/examine <full path>`, one per message | `courses/<course>/derived/coverage/` | one file per batch |
-| 22-24 | `03i`, `07`, `07b` | script | `courses/<course>/derived/coverage.csv`, `courses/<course>/results/coverage_agreement.*` | hard problems 0; R4 |
-| 25-28 | `04`, `05`, `06`, `08` | script | `courses/<course>/results/target_mix.csv`, `decks/`, `scores.csv`, `decisions.md`, `headline_check.csv` | 08 prints PASS |
-| 29-30 | `10_value_summary`, `11_figures` | script | `courses/<course>/results/value_summary.md`, `type_mix.csv`, `fig1-4` | exit 0 |
-| 31 | run 2 (optional) | **coordinator agent**: `/run-pipeline` | `courses/<course>/runs/run2/progress.md`, `courses/<course>/runs/run2/` | see plan.md "Run 2 and re-run" |
-
-Why the agent steps are not automatic: the agents run inside OpenCode with my model, my key and my permission prompts, and the stops between stages are on purpose. In the first full labelling run, agents started runs on their own, ran several batches in one call and edited each other's output (`mistakes.md` #19-#26). The fix that worked was to take tools away (the runner agent has none; `/label` and `/examine` send a fixed message with the full path), and to check every stage before the next one. `/run-pipeline` shows the coordinator can run the later stages alone (run 2), with permissions that were tested (C1).
-
-## The whole study with the coordinator (V2)
-
-From one OpenCode session with the `coordinator` agent:
+In OpenCode: a new session, agent **Coordinator**, model **DeepSeek V4.1 Flash 1017 → Label**. Then type one of:
 
 ```
-/run-pipeline full <path to zip> <new course name>   # new course
-/run-pipeline full <course name>                     # course already in courses/
+/run-pipeline full "<path to zip>" <new course name>    # a new course from a zip
+/run-pipeline full <course name>                        # a course already in courses/
 ```
 
-The first form runs `src/00_new_course.py`, which creates `courses/<name>/` and unpacks
-the PDFs into `courses/<name>/raw/`; it refuses if that folder exists. The coordinator
-then surveys the PDFs, proposes `courses/<name>/course.json` in plain words, asks me to
-confirm it, tests it with `02_split_items`, and asks once about hand labels. After setup
-it runs the order of `run_all.py --from-raw` to the figures, sending the card writer one
-lecture per call and the labeller and examiner one batch per call. Hand-label stages run
-only when the hand files are there; without them the report says “model labels not checked
-against a human”.
+### What the zip must hold
 
-Every start is a new attempt: `courses/<course>/runs/full/attempt_1/`, `attempt_2/`, …
-with its own `progress.md`, `before.txt` and `after.txt`; `current_attempt.txt` names the
-current one. A stop or a hand-label pause is continued by starting the session again; no
-file has to be deleted. The full skill is `.opencode/skills/run-pipeline-full/`; the
-checks after every stage are in `.opencode/skills/checking-results/`.
+* **PDFs with a text layer** (not scans: there is no OCR). Other files in the zip are ignored.
+* **The slides in their own folder** (for example `slides/`), one PDF per lecture, named so that sorting by name gives the lecture order (`Lecture01`, `Lecture02`, not `Lecture1`, `Lecture10`). A zip with slides and exams in one flat folder stops at setup (mistakes.md #45).
+* **At least 3 past exams, each a question PDF and a solutions PDF** (for example in `exams/`). File names can be anything; the coordinator pairs them and you confirm.
+* In the exams: each part has a label such as `(a)`; answers in the solutions are red, or follow one fixed marker such as `Answer:` or `Solution:`.
+* Optional: points per part (`\[2 Pts]`, `(3 points)`; without them each part counts 1), a stated total ("Total: 60 points"), running heads and page footers (the coordinator proposes a setting that drops them).
 
-The card writer is v2.2: its `card_counts.csv` rows also carry `uncarded_slides`, the
-slides the 30-card cap left without a card. The coordinator uses that column for the
-plan's second-pass rule (more than 20 such slides). Data 100's existing
-`card_counts.csv` has no column, so it plans no second pass there and finds the existing
-`L25_extra.csv`.
+Keep any answer key or private file out of the zip.
 
-## Using it on another course
+### Setup: the only part where it asks you something
 
-**Stays the same:** `AGENTS.md`, the agents and skills in `.opencode/`, the codebook labels (recall / compute / code / other-unclear, basic / advanced), `coverage.md`, the scripts and `run_all.py`.
+1. **New course:** it unpacks the PDFs into `courses/<name>/raw/`, converts them, and shows the proposed `course.json` in plain words: the slides and lecture ids, the exam pairs and their order, how parts, points and answers are written, the question-header and page-furniture settings. Check them against your PDFs. Choose **"Yes, write it"**, or a correction. It then tests the settings with `02\_split\_items`: every exam must have items, and where a paper states a total, the points must add up to it.
+2. **Existing course:** it shows the course.json and asks; **"Yes, it is right (nothing is written)"** changes nothing.
+3. **Hand labels:** it explains why they matter and asks once. **No** runs everything unattended; the report then says "model labels not checked against a human". **Yes** is described in section 4.
 
-**The new course supplies:**
-- one folder `courses/<course>/`, with slide and exam PDFs (with solutions) in `courses/<course>/raw/`, with `sources_hashes.csv` (or let `01_convert` write it when missing);
-- `courses/<course>/course.json`: the `course` block (name, `raw_dir`, slide folder, one entry per exam for its question paper and solutions file, and the exam format), plus the optional `exam_ids`, `exam_order`, `ignored_pdfs`, `card_rule_version` and `session_logs`; the rest of `config.json` is the study design and stays;
-- `courses/<course>/README.md`: what the files are and where they came from (optional; the scripts do not read it);
-- hand labels on the exam and card samples, and the coverage judgements, in `courses/<course>/hand/`, made before any model label (the checks need them); optional;
-- the decision bars in `plan.md`, written before the first run.
+After "Setup done", it asks nothing more.
 
-**Has to be changed in the scripts:** nothing. Every expected count is derived from the files a script reads or from the config, so a lost row still stops the run instead of passing silently, but a new course does not need its counts typed into the code. The checks stay relative: a batch count must equal `ceil(rows / batch size)`, a total must equal the rows read, and the bars are computed from the exam, placebo and sample counts. V2 adds the shared setup helpers `src/00_new_course.py`, `src/00_check_hand.py` and `src/01_convert.py --survey`; a course still needs no code of its own.
+### While it runs
 
-Set these on a new course:
+* The coordinator runs the scripts and calls the card writer (one lecture per call), the labeller and the examiner (one batch per call). After every stage it checks the exit code and the row counts, and that no file outside `courses/<course>/` changed.
+* Keep the computer awake and OpenCode open. A small course (5 lectures, 3 exams) takes about an hour; Data 100 takes several hours.
+* Everything it does is written to `courses/<course>/runs/full/attempt\_<n>/progress.md`.
 
-| Where | What to set | This course |
-|---|---|---|
-| `courses/<course>/course.json` → `course.name`, `course.raw_dir` | the course name and its raw folder under `courses/<course>/` | `Data 100`, `raw` |
-| `courses/<course>/course.json` → `course.slides_dir` | the slide folder under `raw_dir`, one PDF per lecture in lecture order by file name | `slides` |
-| `courses/<course>/course.json` → `course.exams` | one entry per exam id, in the order the rounds run: `question` and `solutions` PDF, paths relative to `raw_dir` | the course's exams |
-| `courses/<course>/course.json` → `course.exam_format.part_label` | regex for a part label, with a named group `label` (`(a)`, `(i)`) | `\(\s*(?P<label>[A-Za-z]+)\s*\)` |
-| `courses/<course>/course.json` → `course.exam_format.point_tag` | regex for the point tag after a part label, with a named group `points`; `null` when the course gives no points | `\[\s*(?P<points>…)\s*(?:Pts?|points?)\s*\]` |
-| `courses/<course>/course.json` → `course.exam_format.default_points` | points per item when `point_tag` is `null` | `1` |
-| `courses/<course>/course.json` → `course.exam_format.answer_style` | `red` (answers printed in red) or `text` (answers after a marker) | `red` |
-| `courses/<course>/course.json` → `course.exam_format.answer_marker` | the marker before a text answer, also used as the fallback with red | `Solution:` |
-| `courses/<course>/course.json` → `course.exam_format.stated_total` | regex for the exam's stated total, or `null` for no such check | `consists of\s+…\s+points` |
-| `courses/<course>/course.json` → `exam_ids`, `exam_order` | optional: exam ids for the analysis, and the order `items.csv` is written in; both default to the order of `course.exams` | both kept as they are |
-| `courses/<course>/course.json` → `ignored_pdfs` | optional: raw-relative PDFs that are neither slides nor exams (syllabus, formula sheet); skipped and left out of the hash manifest | not set |
-| `courses/<course>/course.json` → `card_rule_version` | optional: the card-writer rule version for every first-pass card file; without it, 03a uses Data 100's historical L01–L11 / L12+ mapping | not set |
-| `courses/<course>/course.json` → `session_logs` | optional: the card-writer session folder relative to the course folder, read-only; without it 10 skips the time section | `../../logs/sessions` |
-| `config.json` → `batches`, `samples`, `seeds`, `bootstrap_reps` | the design settings shared by more than one script | the study's settings |
-| `plan.md` | the decision bars, written before the first run | the study's bars |
+### What you get
 
-The counts follow from the data: `01_convert.py` counts the configured PDFs, `01b_lectures.py` numbers the slide PDFs it finds, `02_split_items.py` counts the items it splits, `03_validate.py` and `03i_validate_coverage.py` count the rows they read, `03c_make_batches.py` and `03g_shortlist.py` divide by the configured batch sizes, and `08_recompute.py` reads 06's deltas from `courses/<course>/results/scores.csv` (rounded to 3 decimals) instead of a copied-in table, so it still shares no code with 04, 05 or 06.
+The last message ends with a block "For the student", with fixed wording. All under `courses/<course>/`:
 
-## Snapshot outside the course
+* **Flashcards:** `derived/cards.csv` (`card\_id, lecture, slides, front, back`), and one file per lecture in `derived/cards/`. The CSV imports into a flashcard app such as Anki.
+* **Type and difficulty** of every card and past exam item: `derived/labels.csv`.
+* **Which cards answer which past exam question:** `derived/coverage.csv` (full, partial or none). Items marked none are what the exams asked that no card covers.
+* **The answer to the study question, in words:** `results/decisions.md`; the pictures `results/fig1…fig4.png`; cards vs exam points by type: `results/value\_summary.md`.
 
-`src/00_snapshot.py` fingerprints every file in the repository except `.git/`, `.venv/` and `__pycache__/`:
+## 3\. If the run stops
+
+The coordinator never repairs anything. It writes the reason in the attempt's `progress.md` and in its last message, and stops. **To continue, start a new session (Coordinator, 1017 Label) and type `/run-pipeline full <course name>` (no zip).** It opens the next attempt (`attempt\_2`, `attempt\_3`, …), skips setup, keeps every file already made ("found") and goes on. Never delete or edit an attempt folder, and never edit an agent's output by hand.
+
+|What the stop says|What to do|
+|-|-|
+|A hard check failed on a label or coverage file (an id that is not in the input, a card outside the item's 15)|Move only the named file into the stopped attempt's folder, for example `runs/full/attempt\_1/coverage\_invalid/`, then restart. The missing file gets one new agent call. If the same file fails again, stop there and report it: a rerun fixes a random slip, not a repeated one (mistakes.md #51).|
+|`03a` found a card row with the wrong number of fields|Move all files in `derived/cards/` and `derived/card\_counts.csv` into the attempt's folder (for example `cards\_invalid/`), so every lecture is rewritten with the same rules, then restart.|
+|An agent call failed twice, or left no file|Read the agent's message in its sub-session. If it is a balance or quota error ("insufficient balance"), top up or wait, then restart.|
+|Setup: slides and exams cannot be told apart|Re-zip your copy with a `slides/` folder and an `exams/` folder, and start again with a new course name.|
+|Setup: the `02\_split\_items` test finds 0 items, or the points do not add up|Choose the correction it offers (part labels, points, question header, page furniture). If no setting fits, the format needs a code change: stop, and do not let the agent try values.|
+|"Permission denied"|That is a gap in what we wrote, not a reason to give more rights. Note the action it wanted and stop.|
+|The computer slept, OpenCode closed, or the session hit its step limit|Restart as above; nothing is lost.|
+|A course with that name already exists (with a zip)|Use another name, or drop the zip to continue the existing course.|
+
+After a stop, commit before the restart (`git add -A`, `git commit`), so anything the next attempt changes shows in git. For a full record, export each session (or the OpenCode database) to `logs/sessions/`.
+
+## 4\. With hand labels (optional, more careful)
+
+Answer **Yes** at setup. The run then pauses three times for work you do by hand, with no AI, following `codebook.md` (labels) and `coverage.md` (coverage):
+
+1. **At setup:** fill `hand/hand\_labels\_exam.csv` (type, difficulty, needs\_figure for each item), and copy `hand/check\_items.csv` to `hand/check\_items\_me.csv` and fill the same columns.
+2. **After the cards:** fill `hand/hand\_labels\_cards\_me.csv` for the card sample.
+3. **After the shortlist:** for each sampled item, judge full, partial or none, and the card ids, in `hand/hand\_coverage\_items\_me.csv`.
+
+At each pause the coordinator names the files and stops; when they are filled, restart as in section 3. `src/00\_check\_hand.py` checks that every row is filled before the run goes on. With Data 100's sample sizes (120 + 20 exam items, 80 cards, 30 coverage items) this takes about 1.5–2 hours.
+
+Limits: this mode has been run end to end on Data 100 only. The sample sizes are set in `config.json` → `samples` and are Data 100's; on a smaller course (QST101 has 48 exam items) they are larger than the course, so drawing the samples will fail. Check them before choosing Yes.
+
+## 5\. Without the coordinator: `run\_all.py`
 
 ```
-uv run python src/00_snapshot.py --write before.txt
-uv run python src/00_snapshot.py --write after.txt
-uv run python src/00_snapshot.py --compare before.txt after.txt --course data100
+uv run python run\_all.py --course data100 --from-raw
 ```
 
-The comparison prints any file changed, added or removed outside `courses/data100/` and exits 1 if there is one. In a full run, use the current attempt's files, for example `courses/data100/runs/full/attempt_1/before.txt` and `after.txt`; each restart gets the next attempt.
+31 steps in the order of plan.md "Pipeline". Script steps run by themselves; at each agent or hand step it checks whether that step's files exist, and stops with a message if not (the agent steps are then run by hand: `/label <path>` and `/examine <path>` in a session with the `runner` agent, one per message). Sampling scripts (02b, 02c, 03b, 03h) never run twice, so a rerun cannot overwrite a hand-labelled sample. `--list` prints the steps. Tested on 12/02/2026 on a copy with the PDFs: every file in `derived/` and `results/` came out byte-identical.
 
-Not tried: no second course was run, so how well this transfers is a claim about the design, not a result.
+## 6\. The courses in this repository
+
+|Folder|What it is|
+|-|-|
+|`courses/data100/`|Run 1, the main study (UC Berkeley Data 100), with my hand labels; `runs/run2/` is run 2; `runs/full/` is V2-A2 (the one command on the finished course, no new model calls)|
+|`courses/qst101b/`|V2-B: a synthetic course made with ChatGPT in a different format, run end to end; scored against its answer key in `results/key\_comparison.md`|
+|`courses/data100\_run3/`|Run 3: Data 100 from zero with the one command; stopped at stage 22 by a pre-set rule (logs/agent\_choices.md)|
+|`courses/qst101\_run4/`|Run 4: QST101 with a larger model (DeepSeek V4 Pro) for the three agents; the model lines are on the git branch `strong-model`|
+
+The raw PDFs are not in git (`courses/\*/raw/` is ignored); `courses/data100/README.md` says where they come from, and each `sources\_hashes.csv` lets you check you have the same files.
+
+## 7\. Settings for a new course (`courses/<course>/course.json`)
+
+The coordinator proposes these at setup; this table is for reading or correcting them.
+
+|Key|What it sets|Data 100|QST101|
+|-|-|-|-|
+|`course.name`, `course.raw\_dir`|name, and the raw folder inside the course|`Data 100`, `raw`|the name confirmed at setup, `raw`|
+|`course.slides\_dir`|the slide folder under `raw\_dir`|`slides`|`slides`|
+|`course.exams`|one entry per exam id: `question` and `solutions` PDF, relative to `raw\_dir`|6 exams|3 exams|
+|`exam\_format.part\_label`|regex for a part label: a named group `label`, or exactly one group|`\\(\\s\*(?P<label>\[A-Za-z]+)\\s\*\\)`|`\\((\[a-z])\\)`|
+|`exam\_format.point\_tag`|regex for the points after a part label (group `points` or one group); `null` if none|`\[N Pts]` form|`(N points)` form|
+|`exam\_format.default\_points`|points per part when `point\_tag` is `null`|`1`|`1`|
+|`exam\_format.answer\_style`, `answer\_marker`|`red`, or `text` with the marker before each answer|`red`, `Solution:`|`text`, `Answer:`|
+|`exam\_format.stated\_total`|regex for the paper's stated total, or `null`|"consists of N points"|"Total: N points"|
+|`exam\_format.question\_header`|optional: regex for a question header without points; group 1 = question number|not set (headers carry points)|`^\\s\*(\\d{1,2})\\.\\s+\\S`|
+|`exam\_format.page\_furniture`|optional: regex for running heads and footers to drop|not set|the QST 101 head and "Page N / M"|
+|`exam\_ids`, `exam\_order`|optional: exam ids, and the order items.csv is written in|set|not set|
+|`ignored\_pdfs`, `card\_rule\_version`, `session\_logs`|optional: PDFs to skip; the card-rule version; the session-log folder for 10|—|`card\_rule\_version`|
+
+`config.json` holds the study design shared by all courses (batch sizes, samples, seeds, memory rates, placebo count); `plan.md` holds the decision bars. No script holds a course's counts: every expected count comes from the files or the config.
+
+## 8\. The fingerprint check
+
+`src/00\_snapshot.py` fingerprints every file except `.git/`, `.venv/` and `\_\_pycache\_\_/`. The coordinator runs it after every stage; by hand:
+
+```
+uv run python src/00\_snapshot.py --write before.txt
+uv run python src/00\_snapshot.py --write after.txt
+uv run python src/00\_snapshot.py --compare before.txt after.txt --course data100
+```
+
+It lists any file changed, added or removed outside `courses/data100/` and exits 1 if there is one. OpenCode permissions cannot be limited to one course per run, so this check is what keeps a run inside its course.
+
+## Known limits
+
+* The model can copy an id wrongly (a label id, or a card from another item's 15). The hard checks catch it every time, but one case repeated on rerun and stopped run 3 (mistakes.md #29, #50–#52). The design fix (each agent checks its own file with the same hard checks before reporting) is not built.
+* The examiner sees only each item's 15 TF-IDF-shortlisted cards; a right card outside them counts as not covered.
+* Flat zips, scanned PDFs, exams without a solutions file and answers marked only by bold text are not supported.
+* The hand-label mode is tested on Data 100 only (section 4).
+

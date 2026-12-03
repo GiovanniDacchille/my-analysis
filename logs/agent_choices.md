@@ -852,3 +852,38 @@ Source: results/examiner_tests.md (src/03k_compare_examiner_tests.py); E3 from t
 - Every agent error was caught by a hard check before it reached a result (#50, #51), as in run 1 (#29). The checks work; the rerun rule does not always: at temperature 0 the examiner made the same wrong citation on the same input twice. A rerun fixes a random slip, not a systematic one.
 - Both errors are the model copying ids. The design fix (the agent runs the same hard checks on its own file before it reports, or picks cards from a numbered list of the item's 15) is left as the next step; the evidence for it is #29, #50 and #51.
 - The comparison with run 1 that is possible is partial: card count and coverage levels above. The verdict comparison is not available.
+
+## Run 4 (a stronger model on QST101) — 12/03/2026, coordinator DeepSeek V4.1 Flash 1017 #label; card writer, labeller and examiner DeepSeek V4 Pro (Default setting), on the git branch strong-model
+
+### What I decided
+1. Runs 4 and 5 fixed in plan.md before run 4: same pipeline, a stronger model for the three agents that produce outputs only; the coordinator stays on 1017 because it judges nothing; nothing else changes; descriptive, no bar; the same rerun rule as run 3.
+2. The model changed twice before any agent output, each change written into plan.md first: Claude Opus 5.5 → Claude Sonnet 5.5 (cost, so that Data 100 could also be run) → DeepSeek V4 Pro. Sonnet is billed outside my OpenCode Go plan: attempt_1's first card-writer call stopped on "insufficient balance", with no card written. V4 Pro is in the plan and is the larger model of the same family as V4.1 Flash, so the comparison changes the model's size, not its family.
+3. OpenCode offers V4 Pro only with effort modes and did not apply a temperature-0 variant, so it ran at its Default setting (V4.1 Flash ran at temperature 0). Recorded in plan.md before the run as a second difference.
+4. The model lines were changed on a separate branch (strong-model); master keeps DeepSeek V4.1 Flash, and only the course folder courses/qst101_run4/ was brought back to master.
+5. attempt_2 stopped at stage 22: the examiner cited a card outside the item's 15 (mistakes #52). The file was moved (not edited) into attempt_2/coverage_invalid/ and rerun once in attempt_3, where it passed.
+6. Run 5 (Data 100 on V4 Pro) not run: run 4 took about six hours of wall-clock time to its stop at stage 22 for about 20 calls, so Data 100's about 110 calls would not finish before the hand-in (plan.md).
+
+### Results (attempt_3), compared with qst101b (DeepSeek V4.1 Flash)
+| | V4.1 Flash (qst101b) | V4 Pro (run 4) |
+|---|---|---|
+| Cards | 137 | 122 |
+| Errors caught by hard checks | 6 unquoted commas in cards (#48, card writer v2.2) | 1 card cited outside the item's 15 (#52) |
+| Labels | 0 hard problems | 0 hard problems, 0 soft |
+| R1 (mean held-out Δ, rounds positive) | −10.05 pp, 0/3 | −14.61 pp, 0/3 |
+| R2 | met (all negative) | met (all negative) |
+| R2.b | 53/100 | 52/100 |
+| Type vs key | 45/48, kappa 0.87 | 45/48, kappa 0.87 (the same 3 items) |
+| Difficulty vs key | 42/48, kappa 0.67 | 42/48, kappa 0.67 (5 of the 6 items the same; all advanced → basic) |
+| Covered or not vs key | 45/48, kappa 0.77 | 45/48, kappa 0.77 |
+| Cited cards from a key slide | 38/39 | 37/39 |
+| Wrong "none" (all shortlist misses) | 3 | 3 (2 the same items) |
+| Card labels | 82% recall, 0 advanced | 86% recall, 2 advanced |
+
+- 08: PASS. Every snapshot compare: nothing outside courses/qst101_run4/ changed.
+- The card-writer v2.3 quoting rule held (no field-count problem); the cards are not comparable on that point, because qst101b's failing cards were written under v2.2.
+- The coordinator accepted "found" files on header, row counts and first and last rows, leaving full row checks to the validators (the same shortcut as #44); the validators passed.
+
+### What it means
+- A larger model of the same family changes almost nothing that matters here: the labeller disagrees with the key on the same items, so those disagreements come from the codebook's definitions (difficulty: 3 or more steps), not from the model's size; the examiner's misses come from the TF-IDF shortlist, as before; the cards are still almost all recall/basic, so the weighted deck again has nothing to move its copies to, and loses in every round.
+- The examiner still cited a card outside the item's 15: with #29 and #51, that error repeats across two model sizes and three runs, so it belongs to the design (the examiner sees 10 items × 15 cards and copies ids), and the design fix is the next step.
+- One run on one small course, at a different setting (Default vs temperature 0): this suggests, it does not prove.
