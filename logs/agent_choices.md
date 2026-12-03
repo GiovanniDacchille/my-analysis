@@ -828,3 +828,27 @@ Source: results/examiner_tests.md (src/03k_compare_examiner_tests.py); E3 from t
 - Where the key can check them, the agents' exam labels are good (type kappa 0.87); difficulty is the weaker field, and the difference is in the definition, not random noise. The examiner's misses come from the shortlist, not from its judgement.
 - The pattern of #14/#48: a check stops a bad output from spreading, but only a change at the source stops it from coming back.
 - The key is one model's judgement, not the truth; these numbers describe agreement, not accuracy.
+
+## Run 3 (Data 100 from zero, as a new course) — 12/02–03/2026, coordinator DeepSeek V4.1 Flash 1017 #label (session menu: 1017, Label); card writer, labeller and examiner 1017
+
+### What I decided
+1. Run 3 as fixed in plan.md before it started: `/run-pipeline full <zip of the 37 Data 100 PDFs> data100_run3`, a new course folder, the way a new user would run it; hand labels No (the new cards differ from run 1's, so my card and coverage samples do not apply); compared with run 1, descriptive, no bar.
+2. attempt_1 stopped at stage 15: the labeller wrote a wrong id in 2 of 1,073 rows (mistakes #50). Rule fixed before any rerun, as for #29: the two label files moved (not edited) into attempt_1/labels_invalid/, one rerun each, accepted if they pass. Both passed in attempt_2.
+3. attempt_2 stopped at stage 22: the examiner cited a card outside the item's 15 in 3 of 303 rows (mistakes #51). Same rule: the three files moved into attempt_2/coverage_invalid/, one rerun each, a second failure stops run 3. One soft-only batch (ebatch_021) not rerun, as in run 1.
+4. attempt_3 stopped at stage 22: ebatch_005 and ebatch_014 passed; ebatch_025 failed again on the same item and card (sp23_q9_d → L22_C26). Run 3 stops here, by the rule. I did not change the rule after seeing the second failure.
+5. I did not fix the labeller or the examiner during run 3 (two agent versions in one run would weaken the comparison with run 1, and every skill change needs its tests rerun first). The design fix is a next step.
+6. On restart the coordinator resumed at the first stage after the last completed one (stage 15, then stage 22) instead of rerunning stages 1–14 as in the V2-A2 and V2-B restarts. Harmless (those stages are deterministic scripts whose files were present), but the skill does not say clearly which a restart should do.
+
+### Results (stages 1–21 complete; stages 22–30 not run)
+- Setup: course.json proposed by the coordinator and confirmed by me: 25 lectures, 6 exams, 303 items; every exam's points + honor points equal its stated total.
+- Cards: 770 after the merge (run 1: 779), including a second pass on L25; 0 hard problems.
+- Labels: 54 batches, 1,073 rows, 0 hard problems after the two reruns.
+- Coverage: 31 files, 303 rows; 302 pass every hard check; levels full 101, partial 70, none 132 (run 1: 93 / 81 / 129). The one failing row stops 03i, so coverage.csv, the scores, R1/R2/R2.b, 08 and the figures were not produced.
+- Every snapshot compare: nothing outside courses/data100_run3/ changed.
+- Run 3 does not complete: 3 attempts, 2 rerun rounds, and one examiner error that a rerun did not fix.
+
+### What it means
+- From zero, the pipeline rebuilt Data 100 to the coverage stage unattended between stops: the scripts, the 25 card-writer calls, 54 labeller calls and 31 examiner calls all ran as designed.
+- Every agent error was caught by a hard check before it reached a result (#50, #51), as in run 1 (#29). The checks work; the rerun rule does not always: at temperature 0 the examiner made the same wrong citation on the same input twice. A rerun fixes a random slip, not a systematic one.
+- Both errors are the model copying ids. The design fix (the agent runs the same hard checks on its own file before it reports, or picks cards from a numbered list of the item's 15) is left as the next step; the evidence for it is #29, #50 and #51.
+- The comparison with run 1 that is possible is partial: card count and coverage levels above. The verdict comparison is not available.
