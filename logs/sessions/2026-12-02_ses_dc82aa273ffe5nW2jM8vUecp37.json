@@ -1,0 +1,462 @@
+{
+ "info": {
+  "id": "ses_dc82aa273ffe5nW2jM8vUecp37",
+  "parent_id": "ses_dc83c1acaffeT7blNagfbZZffL",
+  "title": "Label batch 006",
+  "agent": "labeller",
+  "version": "2.4.3",
+  "directory": "C:/Users/ogguo/my-analysis",
+  "cost": 0.0,
+  "tokens_input": 31253,
+  "tokens_output": 1451,
+  "tokens_reasoning": 10534,
+  "tokens_cache_read": 62720,
+  "model": {
+   "id": "deepseek-v4.1-flash",
+   "providerID": "opencode-go",
+   "variant": "label"
+  },
+  "time_created": "2026-12-02T17:37:39Z",
+  "time_updated": "2026-12-02T17:39:28Z"
+ },
+ "messages": [
+  {
+   "time": {
+    "created": 1796233059751
+   },
+   "text": "You are a subagent spawned by another session.\nLabel courses/qst101b/derived/label_batches/batch_006.csv. Follow your instructions and the label-items skill. Report as the skill says.",
+   "id": "msg_237d55d99001QS5Pk2qS5p2tGd",
+   "type": "user"
+  },
+  {
+   "time": {
+    "created": 1796233059758,
+    "firstToken": 1796233061840,
+    "streamed": 1796233062137,
+    "completed": 1796233062267
+   },
+   "agent": "labeller",
+   "model": {
+    "id": "deepseek-v4.1-flash",
+    "providerID": "opencode-go",
+    "variant": "label"
+   },
+   "content": [
+    {
+     "type": "text",
+     "text": "I'll start by loading the labelling skill."
+    },
+    {
+     "type": "tool",
+     "id": "call_4b8509c612a94b80844fd012",
+     "name": "skill",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "id": "label-items"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "<skill_content name=\"Label items\">\n# Skill: Label items\n\n# Label items (v2.2, 12/02/2026)\n\nYou label every row of one batch file and write one labels file. `codebook.md` is the\nonly source of definitions; this skill is the order of work, the procedure and the\nchecks. If the two disagree, the codebook wins. If the codebook is silent on a row, do\nnot invent a rule: label `other/unclear` and name the row in your report.\n\n## 1. Read the whole codebook first\n\nRead `codebook.md` from start to end before you look at any item. Do not read only the\nsection you think you need: the definitions of `compute`, `advanced` and `needs_figure`\neach depend on clarifications printed further down, and the step-counting rules carry\ntwo corrections that change labels.\n\nThree clarifications carry most of the weight in v1:\n\n- a numeric answer counts as `compute` even when no arithmetic is written out;\n- count only this item's own blanks, statements and answer lines — ignore the blanks and\n  the answer lines of other sub-parts printed in the same block;\n- take the larger of the question-side count and the answer-side count; never add them.\n\n## 2. Read the batch\n\n- One file, header `id,kind,question,answer`, with a byte-order mark before `id` that\n  you ignore. The input and output paths come from your own agent instructions, not from\n  this skill; this skill names no path.\n- `kind` (`card` or `exam_item`) tells you that the question is a card front and the\n  answer a card back, or a question and its answer text. That is all it tells you; it is\n  never a clue to the label and it never reaches the output.\n- Read the whole batch before labelling the first row, so you know the text quality you\n  are dealing with, then label row by row.\n\n## 3. Label each row\n\nJudge one row at a time, from its `question` and its `answer` only.\n\n### Step A: `type`\n\nAsk what the student has to produce.\n\n- `code` — the graded answer is program text checked as written: a pandas or Python\n  expression, a SQL fragment, a regular expression. Blanks in a code block count.\n- `compute` — the student works out a number or a formula, and the combining of numbers\n  or symbols is visible in the question, the answer or the solution: written arithmetic,\n  a formula applied, a count, a numeric result. A numeric answer counts even with no\n  arithmetic shown.\n- `recall` — the answer is a definition, a property, a fact or a judgement, with no\n  arithmetic or algebra carried out anywhere in the text.\n- `other/unclear` — the text is missing or corrupted, or the demand depends on material\n  that is not in the item, to the point that you cannot say what the student must\n  produce.\n\nUse the codebook's visible test, not the topic: an item about a formula that shows no\nnumbers being combined is `recall`, not `compute`. Do not use `other/unclear` as a bin\nfor rows you find hard; the demand being clear is enough to label the row, whether or not\nyou know the course material.\n\n### Step B: count the steps, then set `difficulty`\n\nDo the count explicitly for every row, in this order, and write the result in the `steps`\ncolumn. `difficulty` is not a judgement: it is `advanced` exactly when `steps` is 3 or\nmore, and `basic` otherwise. codebook §2: \"an item or card is `advanced` if answering it\ntakes 3 or more steps; otherwise `basic`.\"\n\n**a) Question side — this row's own answer units, visible in the question.**\n\ncodebook §2: \"Count the blanks, the True/False lines or checkboxes, and the numbered\nsub-parts that each carry their own answer — all visible in the question.\" and \"One step\n= one blank filled, one statement judged, or one line of algebra or arithmetic.\"\n\nCount one unit per answer slot, and only these:\n\n- one blank filled — a printed answer slot with nothing in it, such as an underscore run\n  or a printed label with nothing after it: 1;\n- one True/False line — one statement with its True/False pair: 1. The pair is one\n  statement, not two;\n- one checkbox in a \"select all\" — one `□` box: 1. Four boxes are 4 steps. Count the\n  boxes printed in the question, not the boxes ticked in the answer (§2: \"all visible in\n  the question\");\n- one numbered sub-part that carries its own answer: 1. A sub-part whose answer is a\n  blank is one slot, not the sub-part plus its blank — one act is counted once (§2: \"a\n  blank filled by one line of algebra is one act, not two\");\n- a choose-one item (pick one option): 1. §2 counts \"the blanks, the True/False lines or\n  checkboxes, and the numbered sub-parts\"; printed `⃝` options are none of those, so they\n  are not counted one by one. The item has one answer, so it is \"one statement judged\".\n  The worked labels agree: `sp25_q2_c_i` (3 options), `fa25_q6_c` (5), `sp24_q1_a` (4),\n  `fa23_q2_c` (4) and `fa24_q1_c_ii` (3) are all `basic` in §4, and `sp24_q9_a` is\n  `advanced` for its three sub-parts, not for its twelve options.\n\nIgnore what belongs to another sub-part — codebook §2, \"This item only\": \"count only\nthis item's own blanks, statements and answer lines. Blanks of other sub-parts printed in\nthe same code block do not count (e.g. `fa24_q2_d_iv` fills blank (iv) only: 1 step).\"\nNever count work you assume happens in someone's head (§2: \"Count only steps you can\nsee … Never count work you assume happens in someone's head\").\n\n**b) Answer side — this row's own lines of algebra or arithmetic.**\n\ncodebook §2: \"Separately count the lines of algebra or arithmetic in the answer or\nsolution.\" Count 1 per line that combines numbers or symbols: a fraction worked out, a\nformula applied, an equation rearranged. A sentence that only lists values read off a\ntable, with nothing combined, is not such a line.\n\nIgnore lines that solve another sub-part — codebook §2, \"This item only\": \"If the answer\ntext also contains the solution of another sub-part, ignore those lines (e.g.\n`fa24_q5_d_ii`: only the lines under \"Subpart (ii)\" count).\"\n\n**c) Take the larger, never the sum.**\n\ncodebook §2: \"The step count is the larger of the two numbers, so that a blank filled by\none line of algebra is one act, not two.\" and \"Never add the two counts (v1): take the\nlarger one. `sp23_q3_a` has 2 answers (θ0, θ1) and 2 answer lines → 2 steps → `basic`.\"\n\n`steps` = the larger of a) and b). Then `difficulty` = `advanced` if `steps` >= 3, else\n`basic`.\n\nWorked rows from this project, to fix the counting:\n\n- `sp24_q9_a`: a) 3 numbered sub-parts, each with one answer; b) no lines. steps = 3 →\n  `advanced`.\n- `fa23_q3_a`: a) 3 blanks, (i), (ii), (iii); b) no lines. steps = 3 → `advanced`.\n\nFor `other/unclear`, count the visible steps on the question side. If none are visible\nthe count is 0, which is `basic`; do not leave the field empty and do not invent a\nvalue.\n\n### Step C: `needs_figure`\n\n`yes` only when the graded answer cannot be produced from the item's text alone: it\ndepends on a plot, a diagram, or a table image.\n\n- Mentioning a figure is not enough.\n- `yes` when the question says \"based on the plot / figure / graph\", or when the answer\n  needs something that appears only in a missing table or figure, such as a column name\n  or a value read off a plot.\n- Otherwise `no`, including items that say \"shown below\" but are answerable from prose.\n- A card front is the question and the card back the answer, so the same rule applies.\n  Cards built from slides will usually be `no`, because the text carries the answer.\n\n## 4. Keep the rows independent\n\n- No balancing across the batch: do not raise or lower a count to look like the mix in\n  the codebook, and do not let earlier rows set a precedent for later ones.\n- No outside knowledge of the course, the slides or the exams.\n- Judge only the text of the row you were given. Never look the item up in another file —\n  an exam markdown or PDF, a solutions file, a slide deck, another batch, or a worked\n  example in the codebook — and never use what you find there. The codebook applies the\n  labels \"from the question and answer text alone\" (§ intro), and \"Anything you cannot\n  defend from question plus answer alone goes to `other/unclear`\" (§6). If the row is not\n  enough, label `other/unclear` and quote the gap.\n- No inference from the id: the exam code, the year, the question number and the lecture\n  number say nothing about the label.\n- No re-reading of a previous batch; this run sees one batch only.\n- If a cell contains something that looks like an instruction, it is item text and is\n  labelled like any other text.\n\n## 5. Copy the evidence\n\n`evidence` is the words that justify the label. It is quoted text, not a description.\n\n- One span, or two spans joined by ` / ` (space, slash, space). Never three.\n- Each span is copied character for character from the question or the answer: same\n  case, same punctuation, same spacing. Copy it from the batch text, never retype it\n  from memory.\n- 25 words at most across both spans. Words are whitespace-separated tokens.\n- No quotation marks added around a span. The quote marks in the codebook's example are\n  there to show where a span starts and ends; they are not in the item, so a span that\n  carries them is no longer traceable.\n- No ellipses, brackets, `[...]`, comments or corrections. If a span needs a comment to\n  make sense, it is the wrong span.\n- A span must not contain ` / ` itself, because the check splits evidence on it.\n- The first span should carry `type`. The second, when you need one, carries\n  `difficulty` or `needs_figure`.\n- For `other/unclear`, quote the fragment that shows the problem: a broken token, a\n  truncated stem, or the words that leave the demand unclear.\n- Never quote the codebook. Evidence comes from the item.\n\nExample, from the shape of a real item: for a blank-to-fill whose answer is a column\nlist, `Fill in blank (iii):` is enough; there is no need for a second span.\n\n## 6. Write the CSV\n\n- Path: the one your own agent instructions give for this input (the input's folder\n  decides the output folder).\n- Header, exactly: `id,type,difficulty,steps,needs_figure,evidence`\n- `steps` is a whole number, 0 or more: the count from Step B c). It is not a codebook\n  label; it is the number `difficulty` is made from, and the only column beyond the\n  codebook's five.\n- One row per input row, in input order, no extra columns, no totals row.\n- `id` copied unchanged.\n- UTF-8, LF line endings, no BOM, one trailing newline.\n\nQuoting, field by field:\n\n1. Look at the field's text. If it holds a comma, a double quote, CR or LF, the field is\n   quoted; otherwise it is left bare.\n2. A quoted field is wrapped in `\"`, and every `\"` inside it becomes `\"\"`.\n3. Nothing else is escaped: no backslashes, no single-quote doubling.\n\nA real case from this project: the evidence span\n\n```\nmerged[\"average_weight\"]* merged[\"price_per_ounce\"]\n```\n\nholds both commas and quotes, so the field becomes\n\n```\n\"merged[\"\"average_weight\"\"]* merged[\"\"price_per_ounce\"\"]\"\n```\n\nMost rows here need this, because the items hold regexes, SQL and pandas text. Decide\nper field. A field with no comma and no quote stays bare, even if a nearby field on the\nsame line is quoted.\n\n## 7. Check the file before you report\n\nRe-read the file you wrote; do not trust the write call.\n\n1. The path is the output your agent instructions name for this input.\n2. Header is exactly `id,type,difficulty,steps,needs_figure,evidence`.\n3. Row count equals the input row count (the last batch has 2 rows, the others 20).\n4. The ids are identical to the input ids, in the same order.\n5. Every `type` is one of the four, every `difficulty` one of the two, every\n   `needs_figure` one of the two, every `steps` a whole number 0 or more; no blanks, no\n   extra values.\n6. Every `evidence` has one or two spans, no more than 25 words, and each span is present\n   in that row's question or answer.\n7. Every field with a comma or a quote is quoted, and every inner quote is doubled.\n8. `difficulty` is `advanced` exactly when `steps` >= 3, and `basic` exactly when `steps`\n   is 0, 1 or 2, on every row.\n\nFix and rewrite on failure; your own file from this run is the one file you may\noverwrite. If a check cannot be fixed, report which one failed and stop.\n\n## 8. Report\n\nOne short block: batch and output path, rows in and out, counts per `type`, per\n`difficulty` and per `needs_figure`, the `other/unclear` ids, every row where the\ncodebook was silent or you had to choose, confirmation that the output was absent before\nthe run, and anything you could not label or check.\n\n## 9. Never\n\n- Never write a log file, a note or a second output; you have one file to write.\n- Never touch `courses/<course>/raw/`, `plan.md`, `codebook.md`, `src/`, `courses/<course>/results/`, other batches,\n  or a merged `courses/<course>/derived/labels.csv`.\n- Never fill a field to avoid an empty cell, and never guess a label to finish a batch.\n- Never leave a row out because it is long, garbled or hard. Long items are normal here,\n  and a garbled item is `other/unclear` with the broken words as evidence.\n\n## Changes from v1 (12/01/2026)\n\n1. `steps` added to the output, after `difficulty`: the count from Step B c), so every\n   `difficulty` label can be checked. `difficulty` is `advanced` exactly when\n   `steps` >= 3 (self-check item 8).\n2. Step B rewritten as an explicit count in three parts — a) question side, b) answer\n   side, c) the larger of the two — with the codebook line quoted for each part, a rule\n   for choose-one items (one step, not one per printed option), and \"select all\" boxes\n   counted from the question.\n3. Description widened: the skill now also covers a single item and a quick question\n   about one item's type, difficulty or needs_figure, not only a batch file.\n4. §4: judge only the text of the row you were given; never look the item up in another\n   file.\n\n## Changes from v2 (12/01/2026)\n\n1. Description reworded: all four `type` values are named, not \"recall or compute\" only,\n   and evidence is \"copied word for word from the item\", not \"from codebook.md\". These\n   two phrases were read as instructions by callers handing work to the labeller\n   (mistakes #19).\n2. §2, §6 and §7: \"as given in `labeller.md`\" replaced by \"your own agent instructions\",\n   because a sub-agent receives that file's text as its instructions and cannot open it.\n3. No labelling rule, allowed value or check changed; v2 procedure stands.\n\nBase directory for this skill: C:\\Users\\ogguo\\my-analysis\\.opencode\\skills\\label-items\nRelative paths in this skill (e.g., scripts/, reference/) are relative to this base directory.\nNote: file list is sampled.\n\n<skill_files>\n</skill_files>\n</skill_content>"
+       }
+      ],
+      "metadata": {
+       "name": "Label items",
+       "directory": "C:\\Users\\ogguo\\my-analysis\\.opencode\\skills\\label-items",
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": 1796233061942,
+      "ran": 1796233062135,
+      "completed": 1796233062143
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "7756b80f1226b787e68444785251b64d1037dd36",
+    "end": "7756b80f1226b787e68444785251b64d1037dd36",
+    "files": []
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 4781,
+    "output": 47,
+    "reasoning": 0,
+    "cache": {
+     "read": 0,
+     "write": 0
+    }
+   },
+   "id": "msg_237d55dab0015GsUhqVrgLKDOl",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796233062278,
+    "firstToken": 1796233064636,
+    "streamed": 1796233064921,
+    "completed": 1796233065052
+   },
+   "agent": "labeller",
+   "model": {
+    "id": "deepseek-v4.1-flash",
+    "providerID": "opencode-go",
+    "variant": "label"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "Now read codebook.md in full.",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796233064637,
+      "completed": 1796233064918
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call_9e77a28f810b4b159aa5434e",
+     "name": "read",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "path": "C:\\Users\\ogguo\\my-analysis\\codebook.md"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Read file C:\\Users\\ogguo\\my-analysis\\codebook.md, lines 1-235\n1: # Codebook v1 (frozen) — 11/30/2026. v0 drafted by DeepSeek V4.1 Flash Free from courses/data100/derived/dev_items.csv (30 items) on 11/28/2026; v1 adds three clarifications after the blind check on courses/data100/hand/check_items.csv (20 items). See \"Changes from v0\" at the end.\n2: \n3: Labels for Data 100 exam items and flashcards. Two dimensions: `type` (what the student must do) and `difficulty` (how many steps the answer takes). Every definition is written so that someone who does not know the course can apply it from the question and answer text alone.\n4: \n5: The same labels apply to a flashcard, where the front is the question and the back is the answer. A flashcard has no printed options, so `type` names the underlying task rather than the answer sheet.\n6: \n7: ---\n8: \n9: ## 1. Type — the underlying task\n10: \n11: | label | n of 30 | what the student must do |\n12: |---|---|---|\n13: | `recall` | 14 | state or recognise a definition, property or fact |\n14: | `compute` | 10 | work out a number or a formula |\n15: | `code` | 6 | write or read program text |\n16: | `other/unclear` | 0 | reserved |\n17: \n18: All three working labels clear the ≥5 floor; `other/unclear` stays despite n=0.\n19: \n20: ### `recall`\n21: \n22: **Definition:** The student answers by producing or recognising a definition, a property, or a fact, and the item shows no arithmetic or algebra being carried out.\n23: \n24: **Use when:** the graded answer is a statement of what is true or what something means — including multiple-choice and True/False items whose options can be settled by knowing or recognising a property, including one-sentence free-text answers that define or describe something, and including items whose reasoning is real but whose arithmetic is nowhere shown (see the visible test under `compute`).\n25: \n26: **Do not use when:** the question or the answer/solution shows numbers or symbols being combined (→ `compute`), or the answer is program text (→ `code`). Do not use it as a bin for items you find hard.\n27: \n28: **Positive:** `fa24_q6_e` — \"Evaluate the following statements.\" / \"⃝ True ⃝ False The recall will never decrease.\" Settled by knowing how precision and recall move when the threshold drops; nothing is calculated.\n29: \n30: **Negative:** `fa24_q1_d_ii` — \"What is the number of rows from a full outer join on passport_id?\" It sounds like a fact to recall, but the question prints 92, 53 and 52 and they have to be combined, so it is `compute`.\n31: \n32: ### `compute`\n33: \n34: **Definition:** The student answers by working out a number or a formula, with the combining of numbers or symbols written out in the question or the answer/solution — whether or not the result is then written into a printed option.\n35: \n36: **Use when:** the question or the answer/solution shows numbers or symbols being combined — arithmetic written out, a formula applied, a count, or a numeric result. The calculation has to be visible, not merely implied by the topic.\n37: \n38: **Do not use when:** the answer is settled by recalling a property with no calculation (→ `recall`); or the answer is a query, expression or regex (→ `code`).\n39: \n40: > **Visible test:** label `compute` only if the question or the answer/solution shows numbers or symbols being combined (arithmetic, a formula, a numeric result). If nothing like that is visible, label `recall`.\n41: \n42: **How the test lands on these 30** (it moved two labels to `recall`; three groups sit near the line):\n43: \n44: - Numbers are visible in the question but the answer key shows no work: `fa24_q8_a_i` and `fa24_q8_b_ii` (coordinates and centres given, key is just a label). Under the strict test these are `recall`. The distance work behind them is real, but nothing is shown, and a label has to be readable from the text.\n45: - A formula is visible as context but nothing is combined in the answer: `fa24_q3_f`, `fa24_q3_h`, `sp25_q2_c_i`. Labelled `recall`.\n46: - A numeric result with no arithmetic: `fa24_q7_c_iii` (\"reconstruction loss is 0\"). Labelled `compute` because the test admits \"a numeric result\".\n47: \n48: > **Numeric answers (v1):** an answer that is a number counts as `compute` even when no arithmetic is written out (e.g. `sp23_q1_h`, \"the minimum number of columns to remove is 2\").\n49: \n50: **Positive:** `sp23_q7_c` — \"Compute the variance of B, Var(B).\" The solution writes Var(aX + b) = a²Var(X), then 0.25(225 + 300) = 131.25: the symbols and the numbers are on the page.\n51: \n52: **Negative:** `sp25_q2_c_i` — \"Which of the following options reduces model complexity?\" / \"⃝ Increasing λ.\" A numeric parameter appears, but no numbers are combined; it is a property of the penalty, so `recall`.\n53: \n54: ### `code`\n55: \n56: **Definition:** The student answers by writing or reading program text — a pandas/Python expression, a SQL fragment, or a regular expression.\n57: \n58: **Use when:** the graded answer is source text that would be checked as written; the blanks are code positions.\n59: \n60: **Do not use when:** the answer is a number, formula, or sentence that merely *talks about* data or about a query.\n61: \n62: **Positive:** `fa25_q1_d_ii` — \"Fill in blank (ii):\" → `teams.sport = 'Basketball'`.\n63: \n64: **Negative:** `fa24_q1_d_ii` — \"What is the number of rows from a full outer join on passport_id?\" About joins, but the answer is a count → `compute`.\n65: \n66: ### `other/unclear`\n67: \n68: **Definition:** The item cannot be placed in any label above without guessing — the text is missing or corrupted, or it depends on material that is not in the item.\n69: \n70: **Use when:** after reading question and answer you still cannot say what the student is asked to produce.\n71: \n72: **Do not use when:** you personally do not know the course material but the demand is clear.\n73: \n74: **Positive:** none in these 30 (0 of 30).\n75: \n76: **Negative:** `fa25_q1_b_i` — \"What is the granularity of basketball? Answer in at most one sentence.\" Loose-sounding, but the demand is clear: describe what one row represents → `recall`.\n77: \n78: ### What happened to the old labels\n79: \n80: - **`choose` removed** and replaced by the label of the work needed to pick. The 14 former `choose` items split **13 `recall` / 1 `compute`** (`fa25_q6_c` is the only one that became `compute`).\n81: - **`derive` split** into 9 `compute` + 1 `recall` (`fa25_q1_b_i`, the granularity sentence).\n82: - **`explain/interpret` folded into `recall`**, where it now sits with all other conceptual judgement. This is the weakest join in the codebook: **I am not sure** a future batch will not want a separate `interpret` label for plot-reading items such as `sp24_q9_a`.\n83: - **Borderline type calls**, listed so they can be overruled: `fa24_q7_c_iii` (output is a number, 0, reached by a one-line argument rather than arithmetic); `fa24_q1_c_ii` (asks about α = 0.1/0.5/1.5 but only compares curve smoothness); `fa23_q2_c` (question text corrupted by PDF extraction and referring to an unshown previous part, kept as `recall` because the answer format is unambiguous — the closest item to `other/unclear`).\n84: \n85: ---\n86: \n87: ## 2. Difficulty — same rule for items and cards\n88: \n89: **Rule:** an item or card is `advanced` if answering it takes **3 or more steps**; otherwise `basic`.\n90: \n91: **One step** = one blank filled, one statement judged, or one line of algebra or arithmetic.\n92: \n93: > **Count only steps you can see:** blanks and statements in the question, lines in the answer/solution. Never count work you assume happens in someone's head.\n94: \n95: **Counting procedure.** Count the blanks, the True/False lines or checkboxes, and the numbered sub-parts that each carry their own answer — all visible in the question. Separately count the lines of algebra or arithmetic in the answer or solution. The step count is the larger of the two numbers, so that a blank filled by one line of algebra is one act, not two.\n96: \n97: > **This item only (v1):** count only this item's own blanks, statements and answer lines. Blanks of other sub-parts printed in the same code block do not count (e.g. `fa24_q2_d_iv` fills blank (iv) only: 1 step). If the answer text also contains the solution of another sub-part, ignore those lines (e.g. `fa24_q5_d_ii`: only the lines under \"Subpart (ii)\" count).\n98: >\n99: > **Never add the two counts (v1):** take the larger one. `sp23_q3_a` has 2 answers (θ0, θ1) and 2 answer lines → 2 steps → `basic`.\n100: \n101: **Split on the 30: 9 advanced (30%), 21 basic (70%).**\n102: \n103: | | advanced | basic | total |\n104: |---|---|---|---|\n105: | `recall` | 6 | 8 | 14 |\n106: | `compute` | 2 | 8 | 10 |\n107: | `code` | 1 | 5 | 6 |\n108: | `other/unclear` | 0 | 0 | 0 |\n109: \n110: Advanced: `sp24_q9_a`, `fa23_q1_a`, `fa23_q3_a`, `fa24_q6_e`, `fa24_q8_b_ii`, `sp23_q7_c`, `sp23_q7_e`, `sp25_q3_b`, `sp25_q4_d`.\n111: \n112: **Change from the points rule:** four items drop from advanced to basic — `sp24_q1_a`, `fa23_q3_c`, `fa23_q3_d`, `fa24_q3_c_ii`. Each has one or two answer slots and little visible algebra, so the points they carried no longer count.\n113: \n114: **Borderline items**\n115: \n116: - Two steps, one below the line, and they would flip if the algebra behind each blank were counted separately: `fa23_q3_c` (two blanks, and the solution line \"6+2+2+1 = 11 … 11 - 3 = 8\" holds two arithmetic acts), `fa24_q1_d_ii` (two answers, where the first needs the excluded rows of both tables before they can be combined), `fa24_q7_c_ii` (one blank, two answer lines: the score, then the variance).\n117: - Exactly three, on the line: `fa24_q8_b_ii` (three True/False statements). It is advanced on the count of statements alone; the linkage distances behind each statement are not counted, per the rule above.\n118: \n119: **Known cost of dropping points.** The rule measures how many acts an answer contains, not how hard any one act is. `fa24_q3_c_ii` — a single regex blank, 2 points — is now `basic`, while `fa24_q6_e` — four True/False statements that many students answer by inspection — is `advanced`. **I am not sure** this is the ranking you want; if it is not, the fix is a second clause, not a new label.\n120: \n121: ---\n122: \n123: ## 3. Flashcards\n124: \n125: Same labels, same rule, no special cases. A card has front = question, back = answer, so `recall` and `compute` read off the back directly.\n126: \n127: | card front | card back | type | difficulty |\n128: |---|---|---|---|\n129: | \"What does the granularity of a table mean?\" | \"What one row of the table represents.\" | `recall` | basic (1 statement) |\n130: | \"What is the variance of 0.5Z + 10 when Var(Z) = 525?\" | \"0.25 × 525 = 131.25\" | `compute` | basic (1 arithmetic line) |\n131: | \"Write a pandas line giving the top 5 flavour–crust means.\" | \"pies.groupby(['flavor','crust']).mean().head()\" | `code` | basic (1 blank) |\n132: | \"Compute Var(K̄ − D̄) in terms of σ² and n, m.\" | five algebra lines | `compute` | advanced (≥3 lines) |\n133: \n134: A multiple-choice item converted to a card keeps the label it had as an item: strip the options and the work needed is unchanged. That is the reason `choose` had to go.\n135: \n136: ---\n137: \n138: ## 4. All 30 items labelled\n139: \n140: | item_id | type | difficulty | needs_figure |\n141: |---|---|---|---|\n142: | sp24_q1_a | recall | basic | no |\n143: | sp24_q9_a | recall | advanced | yes |\n144: | fa23_q1_a | recall | advanced | no |\n145: | fa23_q2_c | recall | basic | no |\n146: | fa23_q3_a | code | advanced | no |\n147: | fa23_q3_c | compute | basic | no |\n148: | fa23_q3_d | compute | basic | no |\n149: | fa24_q1_c_ii | recall | basic | yes |\n150: | fa24_q1_d_ii | compute | basic | no |\n151: | fa24_q1_g_i | code | basic | no |\n152: | fa24_q2_b_iii | code | basic | no |\n153: | fa24_q3_c_ii | code | basic | no |\n154: | fa24_q3_f | recall | basic | no |\n155: | fa24_q3_h | recall | basic | no |\n156: | fa24_q6_e | recall | advanced | no |\n157: | fa24_q7_c_i | compute | basic | yes |\n158: | fa24_q7_c_ii | compute | basic | yes |\n159: | fa24_q7_c_iii | compute | basic | yes |\n160: | fa24_q8_a_i | recall | basic | no |\n161: | fa24_q8_b_ii | recall | advanced | no |\n162: | fa25_q1_b_i | recall | basic | no |\n163: | fa25_q1_d_ii | code | basic | no |\n164: | fa25_q1_d_iv | code | basic | no |\n165: | fa25_q6_c | compute | basic | no |\n166: | sp23_q7_c | compute | advanced | no |\n167: | sp23_q7_e | recall | advanced | no |\n168: | sp25_q2_c_i | recall | basic | no |\n169: | sp25_q3_b | compute | advanced | no |\n170: | sp25_q4_c_iii | compute | basic | no |\n171: | sp25_q4_d | recall | advanced | no |\n172: \n173: `needs_figure` rule: `yes` only if the graded answer cannot be produced from the item's text alone — it depends on a plot, diagram, or table image. Mentioning a figure is not enough. Still 5 items: the PCA scatterplots (`sp24_q9_a`), the KDE bandwidth plots (`fa24_q1_c_ii`), and the three PCA-output questions (`fa24_q7_c_i`, `_ii`, `_iii`). Items that say \"shown below\" but are answerable from prose stay `no`.\n174: \n175: > **Cues for `yes` (v1):** label `yes` when the question says \"based on the plot / figure / graph\" (e.g. `sp25_q3_c`), or when the answer needs something that only appears in a missing table or figure, such as column names or values read off a plot (e.g. `fa23_q1_b`: the primary key is a column name, and the columns are only in the missing table).\n176: \n177: ---\n178: \n179: ## 5. Choices made\n180: \n181: 1. `recall` absorbs conceptual judgement, including plot reading with no arithmetic.\n182: 2. `fa24_q7_c_iii` kept as `compute` on the strength of its numeric output.\n183: 3. Steps counted as acts; a blank supported by one arithmetic line is one act, not two.\n184: 4. Step count taken from the larger of the question-side and answer-side counts, so tag-only items are not credited with unseen work.\n185: 5. `needs_figure` judged by the answer's information needs.\n186: \n187: **Provenance.** The counts in this file come from reading `courses/data100/derived/dev_items.csv` (30 rows) directly; no script and no file in `courses/data100/results/` was written, which is a deliberate exception to AGENTS.md rule 3. To make every number reproducible, add `src/01_label_counts.py` and `courses/data100/results/label_counts.csv`.\n188: \n189: ---\n190: \n191: ## 6. Output reminder\n192: \n193: **Allowed labels**\n194: \n195: - `type`: `recall` | `compute` | `code` | `other/unclear`\n196: - `difficulty`: `basic` | `advanced`\n197: - `needs_figure`: `yes` | `no`\n198: \n199: **Output format** — one row per item, no other values, no extra columns:\n200: \n201: ```\n202: item_id, type, difficulty, needs_figure, evidence\n203: ```\n204: \n205: `evidence` = words copied verbatim from the item that justify `type` and `needs_figure`, in quotes, max ~25 words. Example:\n206: \n207: ```\n208: fa25_q1_d_ii, code, basic, no, \"Fill in the blank below\" / \"SELECT ____(i)____ FROM teams WHERE ____(ii)____\"\n209: ```\n210: \n211: Anything you cannot defend from question plus answer alone goes to `other/unclear` with the reason in `evidence`, never to a best guess.\n212: \n213: ---\n214: \n215: ## 7. Changes from v0 (blind check, 11/30/2026)\n216: \n217: Check set: 20 items (`courses/data100/hand/check_items.csv`, seed 44), labelled by me blind with v0 (`courses/data100/hand/check_items_me.csv`, committed before the model ran), then by DeepSeek V4.1 Flash Free with v0 in Plan mode (`check_labels_model.csv`).\n218: \n219: | dimension | agreement | Cohen's kappa |\n220: |---|---|---|\n221: | type | 20/20 | 1.00 |\n222: | difficulty | 18/20 | 0.79 |\n223: | needs_figure | 18/20 | −0.05 (only 1 `yes` each, so kappa is not informative) |\n224: \n225: Computed by Claude (checking assistant) for this check; to be recomputed by `src/07_agreement.py`.\n226: \n227: Disagreements and their cause:\n228: - `fa24_q5_d_ii` (me basic, model advanced): the answer text also holds the solution of sub-part (i); the model counted those lines. → rule \"This item only\".\n229: - `sp23_q3_a` (me basic, model advanced): the model added the answer count and the line count. → rule \"Never add the two counts\".\n230: - `fa23_q1_b` (me yes, model no): the answer is a column name that only appears in the missing table. → cues for `yes`.\n231: - `sp25_q3_c` (me no, model yes): the question says \"Based on the plot\"; my label was wrong. → cues for `yes`.\n232: \n233: Ambiguities the model flagged where we agreed, now written down: blanks of other sub-parts in a shared code block (`fa24_q2_d_iv`); a numeric answer without visible arithmetic (`sp23_q1_h`).\n234: \n235: The labels of the 30 dev items in section 4 are unchanged by these clarifications."
+       }
+      ],
+      "metadata": {
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": 1796233064843,
+      "ran": 1796233064920,
+      "completed": 1796233064926
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "7756b80f1226b787e68444785251b64d1037dd36",
+    "end": "7756b80f1226b787e68444785251b64d1037dd36",
+    "files": []
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 8654,
+    "output": 51,
+    "reasoning": 8,
+    "cache": {
+     "read": 0,
+     "write": 0
+    }
+   },
+   "id": "msg_237d56783001G9Uhw7H36VaQ9t",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796233065065,
+    "firstToken": 1796233066795,
+    "streamed": 1796233067548,
+    "completed": 1796233067680
+   },
+   "agent": "labeller",
+   "model": {
+    "id": "deepseek-v4.1-flash",
+    "providerID": "opencode-go",
+    "variant": "label"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "Now check output absence and read input. Output path: courses/qst101b/derived/labels/batch_006.csv. I need to check it's absent - try read.",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796233066796,
+      "completed": 1796233067544
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call_eaff74f5b9d14016bd87d474",
+     "name": "read",
+     "executed": false,
+     "state": {
+      "status": "error",
+      "input": {
+       "path": "C:\\Users\\ogguo\\my-analysis\\courses\\qst101b\\derived\\labels\\batch_006.csv"
+      },
+      "error": {
+       "type": "tool.execution",
+       "message": "File not found: C:\\Users\\ogguo\\my-analysis\\courses\\qst101b\\derived\\labels\\batch_006.csv\n\nDid you mean one of these?\nC:\\Users\\ogguo\\my-analysis\\courses\\qst101b\\derived\\labels\\batch_001.csv\nC:\\Users\\ogguo\\my-analysis\\courses\\qst101b\\derived\\labels\\batch_002.csv\nC:\\Users\\ogguo\\my-analysis\\courses\\qst101b\\derived\\labels\\batch_003.csv"
+      }
+     },
+     "time": {
+      "created": 1796233067027,
+      "ran": 1796233067546,
+      "completed": 1796233067554
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call_b34f9e74cbca4ed3afb39043",
+     "name": "read",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "path": "C:\\Users\\ogguo\\my-analysis\\courses\\qst101b\\derived\\label_batches\\batch_006.csv"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Read file C:\\Users\\ogguo\\my-analysis\\courses\\qst101b\\derived\\label_batches\\batch_006.csv, lines 1-21\n1: id,kind,question,answer\n2: L05_C21,card,What is a Type I error?,A Type I error occurs if a test rejects a true null hypothesis.\n3: L03_C25,card,When is the complement used to compute P(X ≥ k)?,\"When fewer terms lie below k; for at least two, P(X ≥ 2) = 1 − [P(X = 0) + P(X = 1)].\"\n4: L04_C07,card,\"If the population is normal, for which sample sizes is the sample mean normal under independent sampling?\",For any sample size.\n5: L04_C21,card,\"At fixed confidence and σ, what happens to the confidence interval when n increases?\",Increasing n makes the interval narrower.\n6: 2023_q1_a,exam_item,\"1. Library callback times A campus library records the following callback times, in minutes, for six sampled requests: 2, 4, 4, 6, 9, 11. (a) Define a sample statistic.\",A sample statistic is a numerical summary computed from the observed sample.\n7: L02_C03,card,What is an event?,An event is a set of outcomes.\n8: 2024_q2_c,exam_item,\"2. Extra kits at a workshop Sixty percent of workshop sessions use a supervised station. Of the supervised sessions, 25% request an extra kit. Of the other sessions, 10% request an extra kit. (c) Three sessions are selected independently from sessions with these same rates. Find the probability that at least one of the three requests an extra kit.\",\"A session requests an extra kit with probability 0.60(0.25) + 0.40(0.10) = 0.19. All three have no request with probability 0.81³, so the requested probability is 1 − 0.81³ = 0.468559.\"\n9: 2025_q3_d,exam_item,\"3. Valves needing rework Let X be the number of valves needing rework in a randomly selected small batch. The table gives its probability mass function, but one entry is missing. x 0 1 2 3 P(X = x) 0.20 0.35 0.30 ? (d) Let p3 be the mass found in (a). What probability does this Python code compute, and what is its value? values = [0, 1, 2, 3] masses = [0.20, 0.35, 0.30, p3] result = sum(p for x, p in zip(values, masses) if x >= 2)\",\"The code adds the masses for values 2 and 3. It computes P(X ≥ 2) = 0.30 + 0.15 = 0.45, up to usual floating-point rounding.\"\n10: L02_C24,card,\"A box contains 5 blue and 3 green tokens, and two are drawn in order without replacement. What is the probability that both are blue?\",P(both blue) = (5 / 8) × (4 / 7) = 5 / 14.\n11: 2023_q4_a,exam_item,4. Calibration of a liquid dispenser An independent random sample of 64 fills has a mean volume of 51.2 mL. Fill volumes are normally distributed with known population standard deviation 4 mL. The target mean is 50 mL. You may use Φ(2.40) ≈ 0.9918. (a) Find the standard error of the sample mean.,SE = 4/√64 = 0.5 mL.\n12: L01_C03,card,\"In a survey of 30 commuters at a college, the mean travel time of the 30 surveyed commuters is an example of what kind of numerical summary?\",\"It is a statistic, because it is computed from sample data; the population is all commuters at the college.\"\n13: L05_C18,card,\"In the two-sided test of H₀: μ = 100 with x̄ = 104, σ = 10 and n = 25, what is the z statistic?\",\"SE = 10/√25 = 2, so z = (104 − 100) / 2 = 2.\"\n14: 2024_q3_a,exam_item,3. Theater entry Each of six ticket holders independently has probability 0.20 of arriving in the last five minutes before a performance. Let X be the number of these ticket holders who arrive in that window. (a) Find the expected value of X.,E[X] = n p = 6 × 0.20 = 1.2 ticket holders.\n15: L01_C22,card,How does adding the same constant to every observation affect the mean and the median?,Both the mean and the median shift by that constant.\n16: L05_C03,card,Which alternative hypothesis is used when deviations from the benchmark in either direction matter?,H₁: μ ≠ μ₀.\n17: 2024_q2_b,exam_item,\"2. Extra kits at a workshop Sixty percent of workshop sessions use a supervised station. Of the supervised sessions, 25% request an extra kit. Of the other sessions, 10% request an extra kit. (b) Find the probability that a randomly selected session is supervised and requests an extra kit.\",Multiply the supervised fraction by the conditional request rate: 0.60 × 0.25 = 0.15.\n18: L03_C07,card,How is a single missing mass found in a PMF?,Subtract the sum of the other masses from 1.\n19: L02_C04,card,Between what values does the probability of an event lie?,The probability of an event lies between 0 and 1.\n20: L05_C15,card,When should the significance level α be chosen relative to examining the results?,Before examining the results.\n21: L04_C01,card,What does a sampling distribution describe?,The values a statistic would take over repeated samples of the same size."
+       }
+      ],
+      "metadata": {
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": 1796233067278,
+      "ran": 1796233067548,
+      "completed": 1796233067558
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "7756b80f1226b787e68444785251b64d1037dd36",
+    "end": "7756b80f1226b787e68444785251b64d1037dd36",
+    "files": []
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 4998,
+    "output": 119,
+    "reasoning": 38,
+    "cache": {
+     "read": 8576,
+     "write": 0
+    }
+   },
+   "id": "msg_237d57266001Q1rnPlyBMsaum5",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796233067691,
+    "firstToken": 1796233068790,
+    "streamed": 1796233152616,
+    "completed": 1796233153127
+   },
+   "agent": "labeller",
+   "model": {
+    "id": "deepseek-v4.1-flash",
+    "providerID": "opencode-go",
+    "variant": "label"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "Output absent. 20 rows. Now label each row.\n\nRow 1: L05_C21, card. \"What is a Type I error?\" / \"A Type I error occurs if a test rejects a true null hypothesis.\" → recall, no arithmetic, steps: one statement → 1, basic, needs_figure no. Evidence: \"A Type I error occurs if a test rejects a true null hypothesis.\" (12 words? A(1) Type(2) I(3) error(4) occurs(5) if(6) a(7) test(8) rejects(9) a(10) true(11) null(12) hypothesis(13) = 13 words). Fine.\n\nRow 2: L03_C25, card. \"When is the complement used to compute P(X ≥ k)?\" / \"When fewer terms lie below k; for at least two, P(X ≥ 2) = 1 − [P(X = 0) + P(X = 1)].\" This shows a formula being applied? The answer side: \"P(X ≥ 2) = 1 − [P(X = 0) + P(X = 1)]\" is a formula/equation — symbols combined. This is compute? Hmm. The question asks when the complement is used — a conceptual judgement. But the answer includes a formula showing complement applied with symbols combined. Per codebook visible test, if the answer shows numbers or symbols being combined (a formula applied), then compute. This is a formula written out, symbols combined. It's a general demonstration, not numerical. \"a formula applied\" counts. Hmm, tension: The item's demand is \"when is the complement used\" — a property. The answer states \"When fewer terms lie below k\" plus an illustrative formula. Is that \"a formula applied\"? Yes, it writes out P(X ≥ 2) = 1 − [P(X=0)+P(X=1)], which combines terms. I'd lean compute... but the core demand is recognition of when to use complement, which is recall. The answer's formula is symbolic combination though. Codebook: \"Do not use [recall] when: the question or the answer/solution shows numbers or symbols being combined (→ compute)\". That's fairly strict. The formula 1 − [P(X=0)+P(X=1)] combines symbols. I'll call compute.\n\nSteps: question side: 0 blanks, 1 answer statement? Cards: question-side count — the card has one answer slot; hmm, how to count for a card? For cards, \"one statement judged\" ... For a card whose answer is one statement, it's 1 step. The codebook's card examples: \"What is the variance of 0.5Z + 10...\" → basic (1 arithmetic line). \"Write a pandas line...\" → basic (1 blank). \"What does granularity mean?\" → basic (1 statement). So cards count 1 for a single answer statement / one formula line.\n\nHere answer side: one line, \"P(X ≥ 2) = 1 − [P(X = 0) + P(X = 1)]\". Question side: one statement. steps = 1, basic. Evidence: \"When fewer terms lie below k\" / \"P(X ≥ 2) = 1 − [P(X = 0) + P(X = 1)]\". Count words: span1 = 6 words, span2: P(X(1) ≥(2) 2)(3) =(4) 1(5) −(6) [P(X(7) =(8) 0)(9) +(10) P(X(11) =(12) 1)](13) = 13 words. Total 19. OK. But evidence contains no comma, no quote → bare field. Good.\n\nWait — should this be recall instead? Let me reconsider. The question \"When is the complement used to compute P(X ≥ k)?\" The answer: \"When fewer terms lie below k; for at least two, P(X ≥ 2) = 1 − [P(X = 0) + P(X = 1)].\" The formula is a symbolic combination — an equation rearranged (complement rule applied). Under strict visible test, \"the question or the answer/solution shows numbers or symbols being combined\". Symbols are combined via subtraction and addition of terms. I'll go compute. Hmm, but is a formula that's simply restating the complement rule \"combining\"? The codebook example fa24_q3_f \"A formula is visible as context but nothing is combined in the answer\" → recall. Here the formula in the answer is written as an application to k=2: P(X≥2) = 1 − [P(X=0)+P(X=1)]. That is applying the complement rule to a specific case. I think that counts as a formula applied. compute, 1 step, basic.\n\nRow 3: L04_C07, card. \"If the population is normal, for which sample sizes is the sample mean normal under independent sampling?\" / \"For any sample size.\" → recall, 1 statement, basic, no. Evidence: \"For any sample size.\" (4 words). Or \"the sample mean normal under independent sampling\". Use \"For any sample size.\" Fine.\n\nRow 4: L04_C21, card. \"At fixed confidence and σ, what happens to the confidence interval when n increases?\" / \"Increasing n makes the interval narrower.\" → recall (property, no arithmetic), 1 statement, basic, no. Evidence: \"Increasing n makes the interval narrower.\"\n\nRow 5: 2023_q1_a, exam_item. \"1. Library callback times ... six sampled requests: 2, 4, 4, 6, 9, 11. (a) Define a sample statistic.\" / \"A sample statistic is a numerical summary computed from the observed sample.\" → recall (definition, no arithmetic shown). Steps: question side: 1 sub-part (a) with its own answer → 1. Answer: 1 statement, no algebra. steps=1, basic. needs_figure: no (numbers given in text; no table image needed). evidence: \"Define a sample statistic.\" / \"A sample statistic is a numerical summary computed from the observed sample.\" words: 4 + 12 = 16. No comma. Fine.\n\nRow 6: L02_C03, card. \"What is an event?\" / \"An event is a set of outcomes.\" → recall, 1, basic, no. Evidence: \"An event is a set of outcomes.\"\n\nRow 7: 2024_q2_c, exam_item. Compute: answer shows 0.60(0.25)+0.40(0.10)=0.19, 0.81³, 1−0.81³=0.468559. steps: question side: one sub-part (c) with its own answer → 1. Answer side: lines of arithmetic: \"0.60(0.25) + 0.40(0.10) = 0.19\" (1 line), \"0.81³\" — \"All three have no request with probability 0.81³\" (is that a line of arithmetic? combining 0.81 cubed — it's computing 0.81³; a formula applied, but the value isn't shown), \"so the requested probability is 1 − 0.81³ = 0.468559\" (1 line). Say 2-3 arithmetic lines. Larger of 1 and 3 = 3 → advanced.\n\nHmm careful. Count answer-side lines of algebra/arithmetic: \n1. \"0.60(0.25) + 0.40(0.10) = 0.19\"\n2. \"0.81³\" — this is a numeric expression but prosaic: \"All three have no request with probability 0.81³\". Is that a line that combines numbers? It computes the complement event probability: 0.81 raised to 3. It's a formula applied (independence). Hmm.\n3. \"1 − 0.81³ = 0.468559\" combines.\n\nAt least 2 lines. Is it 3? The middle one is embedded in prose and doesn't show an equals sign, but it's a computation of 0.81³... Actually it just says the probability is 0.81³, which is a symbolic expression (not a computed number). Counting it as an act: multiplying 0.81 three times. I'd count it. So 3 lines → advanced, steps 3.\n\nAlternatively 2 lines → basic. Let's be careful. The rule: \"Count 1 per line that combines numbers or symbols: a fraction worked out, a formula applied, an equation rearranged.\" \"All three have no request with probability 0.81³\" — applying the independence formula 0.81^3. That is a formula applied. Yes, count it. So 3 → advanced, steps 3.\n\nneeds_figure: no. Evidence: \"A session requests an extra kit with probability 0.60(0.25) + 0.40(0.10) = 0.19.\" — Wait that's 15 words? A(1) session(2) requests(3) an(4) extra(5) kit(6) with(7) probability(8) 0.60(0.25)(9) +(10) 0.40(0.10)(11) =(12) 0.19(13) = 13 words. Good, no comma. Good single span carries type and could carry difficulty implicitly. Maybe add second span? Keep one span. Good.\n\nRow 8: 2025_q3_d, exam_item. Question includes a table: \"The table gives its probability mass function, but one entry is missing. x 0 1 2 3 P(X = x) 0.20 0.35 0.30 ?\" — the table is inline text, so no figure needed. Question asks: \"What probability does this Python code compute, and what is its value?\" with Python code. Type: the student reads code (a Python expression) — \"write or read program text\" → code. The graded answer includes \"It computes P(X ≥ 2) = 0.30 + 0.15 = 0.45\" — combination. But type code vs compute: the answer is a description of what the code computes plus a value. Codebook: `code` — \"the graded answer is program text that would be checked as written: a pandas or Python expression, a SQL fragment, a regular expression.\" Here the answer is not program text; it's a description plus a numeric value. Hmm. The student has to read code and compute a probability. Type? The codebook says \"code: write or read program text\". Type definition in codebook §1: \"The student answers by writing or reading program text\". The item asks \"what probability does this Python code compute, and what is its value?\" — so the student reads code. But the answer is a number 0.45. Hmm.\n\n`code` \"Use when: the graded answer is source text that would be checked as written\". The graded answer here is not source text. But the type label's definition also says \"writing or reading program text\". The answer requires reading the code. I'd lean code? But also compute since numeric answer. Which dominates? The skill Step A: \"`code` — the graded answer is program text checked as written... `compute` — the student works out a number or a formula\". The graded answer is a probability value 0.45, plus describing what the code computes. The numerical combining 0.30 + 0.15 = 0.45 is visible.\n\nHmm, tricky. The type dimension asks \"what the student has to produce\". Producing: a statement of what the code computes and a numeric value. So compute? The reading of code is instrumental. But the codebook explicitly includes \"read program text\" under code use. The codebook §1 table: \"code | write or read program text\". That suggests reading code → code.\n\nBut then \"Do not use when: the answer is a number, formula, or sentence that merely talks about data or about a query.\" The answer IS a number. Hmm — that \"do not use\" clause is about the graded answer being a number → not code.\n\nI think compute is defensible: the answer is \"P(X ≥ 2) = 0.30 + 0.15 = 0.45\", arithmetic shown. But the item's demand is to interpret code. The negative example in codebook: \"fa24_q1_d_ii — 'What is the number of rows from a full outer join on passport_id?' About joins, but the answer is a count → compute.\" By analogy: an item that shows code but asks for a number → compute. Here the item shows code and asks \"what probability does this code compute, and what is its value?\" → the answer is a probability. That analogy supports compute.\n\nHmm, but the question asks two things: what probability does the code compute (semantic interpretation of the condition x >= 2) and the value. The semantic interpretation is reading code. Still, the deliverable is a statement + number.\n\nLet me decide: compute. Because the graded answer is a probability (demonstrating the combination 0.30+0.15=0.45) and the answer is not source text. Actually wait — is there a case that the answer is \"P(X ≥ 2)\" which is an interpretation of code — that's like a recall component. But primary: numeric result. I'll go compute.\n\nHmm, let me weigh again. The codebook is the only source. Its `code` definition: \"The student answers by writing or reading program text — a pandas/Python expression, a SQL fragment, or a regular expression.\" The student does read program text here. But \"Use when: the graded answer is source text that would be checked as written; the blanks are code positions.\" Not satisfied. The definition's first sentence though says \"writing or reading program text\" — reading means understanding and stating what it does. The graded answer here is a description + value.\n\nWhich error is worse? A grader checking against a key probably expected... unclear. Both plausible. Hmm.\n\nThink about the type taxonomy: what the student must do. Reading the code and stating what it computes: the student's product is \"P(X ≥ 2) = 0.30 + 0.15 = 0.45\". That's arithmetic on numbers — compute. And the codebook's `compute` \"Do not use when ... the answer is a query, expression or regex (→ code)\" — the answer here is not an expression.\n\nI'll label compute, steps: question side: 1 answer slot (the question asks one thing combined: \"what probability ... and what is its value\" — is that 1 or 2? The answer \"P(X ≥ 2)\" and \"0.45\" — two answers? Hmm. \"What probability does this Python code compute, and what is its value?\" That's two answers: the probability expression and the numeric value. Codebook: \"2 answers (θ0, θ1) and 2 answer lines → 2 steps\" for sp23_q3_a. So question side could be 2.\n\nAnswer side lines: \"It computes P(X ≥ 2) = 0.30 + 0.15 = 0.45\" — one arithmetic line (with two equals). Say 1-2. Take larger: question side 2 → steps 2, basic.\n\nHmm, sp23_q3_a had 2 blanks explicitly. Here there's no printed blank; it's a free-response with two demanded outputs. Counting 2 for question side is reasonable: two answers requested. Answer side: 1 line of arithmetic plus \"the code adds the masses for values 2 and 3\" (no combination). So max(2,1)=2 → basic.\n\nAlternatively question side 1 (one compound answer) → steps 1. Either way basic.\n\nneeds_figure: The table is inline text with ? entry; p3 found in (a) — \"Let p3 be the mass found in (a)\" — that depends on material not in the item? p3 is the missing mass; the answer says 0.15, computed from 1 − 0.80. But the item references (a) which is not in the item — \"the mass found in (a)\". Is that material \"not in the item\"? The table is in the item, so p3 = 1 − (0.20+0.35+0.30) = 0.15 is derivable from the item's own table. So the demand is clear-enough; the answer text supplies 0.15. So type is computable. No figure needed (table is text). \n\nBut wait, is it other/unclear because p3 depends on part (a)? No — the table is shown with the missing entry, so p3 is determined by the item. Fine.\n\nEvidence: \"The code adds the masses for values 2 and 3.\" / \"It computes P(X ≥ 2) = 0.30 + 0.15 = 0.45\" — words: span1: The(1) code(2) adds(3) the(4) masses(5) for(6) values(7) 2(8) and(9) 3(10) = 10; span2: It(1) computes(2) P(X(3) ≥(4) 2)(5) =(6) 0.30(7) +(8) 0.15(9) =(10) 0.45(11) = 11. Total 21. No comma. Good.\n\nHmm, does that evidence justify type compute? Yes, arithmetic shown. Could also quote \"What probability does this Python code compute, and what is its value?\" — but that has a comma, requiring quoting. Evidence field quoting is fine but simpler without. Actually the first span should carry type. \"It computes P(X ≥ 2) = 0.30 + 0.15 = 0.45\" alone carries compute. I'll use that single span maybe. Use one span: \"0.30 + 0.15 = 0.45\" — short. But better full. I'll use \"It computes P(X ≥ 2) = 0.30 + 0.15 = 0.45\" as single span.\n\nHmm, but the type decision (code vs compute) hinge on reading code; evidence for compute is the arithmetic. Fine.\n\nRow 9: L02_C24, card. \"A box contains 5 blue and 3 green tokens, and two are drawn in order without replacement. What is the probability that both are blue?\" / \"P(both blue) = (5 / 8) × (4 / 7) = 5 / 14.\" → compute. Steps: question side 1 answer; answer side 1 arithmetic line → 1, basic, no figure. Evidence: \"P(both blue) = (5 / 8) × (4 / 7) = 5 / 14.\" — careful: contains \" / \" ! The evidence check splits on \" / \". The span contains \"/\" with spaces: \"(5 / 8)\" — that is \" / \" with spaces! Yes \"(5 / 8)\" has spaces around slash. That would break the split. So use a different span: \"two are drawn in order without replacement\" — hmm, that carries neither compute. Or \"What is the probability that both are blue?\" (8 words) — carries the numeric demand? Weak but okay. Or the answer's \"= 5 / 14\" also has \" / \". Hmm.\n\nBetter: span from question \"two are drawn in order without replacement\" — no arithmetic. The type is compute due to the answer's multiplication. Need a span that justifies compute without \" / \".\n\nOptions: \"two are drawn in order without replacement\" (7 words) + ... any arithmetic fragment without \" / \"? \"(5 / 8) × (4 / 7)\" has slashes with spaces. \"P(both blue)\" no.\n\nHmm. Could quote \"What is the probability that both are blue?\" and \"×\" — \"×\" alone? A span must be character for character present; \"× (4 / 7)\" contains \" / \".\n\nAlternative: \"A box contains 5 blue and 3 green tokens\" (9 words) — numbers present but not combined.\n\nHmm, the requirement: \"The first span should carry type.\" A span citing the drawn numbers plus probability question. \"two are drawn in order without replacement\" — indicates multiplication by ordering. Weak.\n\nWhat about \"P(both blue) = (5 / 8) × (4 / 7) = 5 / 14.\" — the check splits evidence on \" / \". So a span must not itself contain \" / \". So excluded.\n\nIs there any way? \"What is the probability that both are blue?\" plus \"A box contains 5 blue and 3 green tokens\" — 8 + 9 = 17 words. That at least shows the numbers and the probability demand. Type compute is justified by the answer's product, but we can't quote a slash-free arithmetic fragment.\n\nWait: could count as words including tokens \"5\" etc. Let me choose: span1 \"What is the probability that both are blue?\" (8 words), span2 \"A box contains 5 blue and 3 green tokens\" (9). Total 17 words. Both present in question. That's acceptable though it doesn't show combining. Hmm.\n\nAlternatively quote from answer: \"= 5 / 14.\" no. \"P(both blue)\" — no.\n\nI think using the question numbers + the probability demand is the best defensible. Actually, maybe single span \"What is the probability that both are blue?\" is enough? It doesn't justify compute. Combined with \"5 blue and 3 green tokens\" shows numbers. I'll use two spans: \"A box contains 5 blue and 3 green tokens\" / \"What is the probability that both are blue?\"\n\nHmm order: first span should carry type. Either order fine. I'll put numbers first then demand.\n\nRow 10: 2023_q4_a, exam_item. \"4. Calibration of a liquid dispenser An independent random sample of 64 fills ... (a) Find the standard error of the sample mean.\" / \"SE = 4/√64 = 0.5 mL.\" → compute. Steps: question side 1 sub-part; answer side 1 arithmetic line → 1, basic. needs_figure: no. Evidence: \"Find the standard error of the sample mean.\" (8 words) — or \"SE = 4/√64 = 0.5 mL.\" note no spaces around slash: \"4/√64\" — that's \"4/√64\", not \" / \". The check splits on \" / \" with spaces; \"4/√64\" has no spaces, so safe. Good. Use \"SE = 4/√64 = 0.5 mL.\" single span — carries compute. Words: SE(1) =(2) 4/√64(3) =(4) 0.5(5) mL.(6) = 6. Good.\n\nRow 11: L01_C03, card. \"In a survey of 30 commuters at a college, the mean travel time of the 30 surveyed commuters is an example of what kind of numerical summary?\" / \"It is a statistic, because it is computed from sample data; the population is all commuters at the college.\" → recall (definition/classification, no arithmetic). steps 1, basic, no. Evidence: \"It is a statistic, because it is computed from sample data\" — contains comma → quote the field. Words: It(1) is(2) a(3) statistic(4) because(5) it(6) is(7) computed(8) from(9) sample(10) data(11) = 11. Hmm, the exact text has \"statistic, because\" with comma. I must copy exactly: \"It is a statistic, because it is computed from sample data\" — up to \"data\" (no semicolon). Check substring: \"It is a statistic, because it is computed from sample data; the population is all commuters at the college.\" Yes substring present.\n\nField must be quoted: `\"It is a statistic, because it is computed from sample data\"`.\n\nRow 12: L05_C18, card. \"In the two-sided test of H₀: μ = 100 with x̄ = 104, σ = 10 and n = 25, what is the z statistic?\" / \"SE = 10/√25 = 2, so z = (104 − 100) / 2 = 2.\" → compute. Steps: question 1, answer: lines: \"SE = 10/√25 = 2\" (1), \"z = (104 − 100) / 2 = 2\" (1) → 2 lines. steps 2, basic. needs_figure no.\n\nEvidence: need spans without \" / \". \"SE = 10/√25 = 2\" contains \"10/√25\" no spaces — safe. \"z = (104 − 100) / 2 = 2\" contains \" / \" — unsafe. So use \"SE = 10/√25 = 2\" plus maybe \"what is the z statistic?\" Hmm. \"SE = 10/√25 = 2\" (words: SE(1) =(2) 10/√25(3) =(4) 2,(5) = 5 words). Two spans: \"what is the z statistic?\" / \"SE = 10/√25 = 2\" → 5+4... \"what is the z statistic?\" = 5 words. Total 10. Good.\n\nHmm, type evidence: \"SE = 10/√25 = 2\" shows arithmetic. Good, single span suffices. But then the comma? \"SE = 10/√25 = 2,\" ending at \"2\" avoids comma. Substring \"SE = 10/√25 = 2\" present. Good, bare field.\n\nRow 13: 2024_q3_a, exam_item. \"3. Theater entry ... (a) Find the expected value of X.\" / \"E[X] = n p = 6 × 0.20 = 1.2 ticket holders.\" → compute. Steps: question 1; answer 1 arithmetic line → 1, basic. no figure. Evidence: \"E[X] = n p = 6 × 0.20 = 1.2 ticket holders.\" (words: E[X](1) =(2) n(3) p(4) =(5) 6(6) ×(7) 0.20(8) =(9) 1.2(10) ticket(11) holders.(12) = 12). No comma/quote. Good.\n\nRow 14: L01_C22, card. \"How does adding the same constant to every observation affect the mean and the median?\" / \"Both the mean and the median shift by that constant.\" → recall (property). steps 1, basic, no. Evidence: \"Both the mean and the median shift by that constant.\"\n\nRow 15: L05_C03, card. \"Which alternative hypothesis is used when deviations from the benchmark in either direction matter?\" / \"H₁: μ ≠ μ₀.\" → recall. steps 1, basic, no. Evidence: \"Which alternative hypothesis is used when deviations from the benchmark in either direction matter?\" (12 words) — good.\n\nRow 16: 2024_q2_b, exam_item. \"Find the probability that a randomly selected session is supervised and requests an extra kit.\" / \"Multiply the supervised fraction by the conditional request rate: 0.60 × 0.25 = 0.15.\" → compute. Steps: question 1; answer 1 line → 1, basic. no. Evidence: \"0.60 × 0.25 = 0.15.\" — substring present \"0.60 × 0.25 = 0.15.\" yes ending period. Use \"Multiply the supervised fraction by the conditional request rate\" / \"0.60 × 0.25 = 0.15\" → 9 + 5 = 14 words. Or single span \"0.60 × 0.25 = 0.15\". I'll use two: first carries type (multiply + arithmetic). Actually \"Multiply the supervised fraction by the conditional request rate\" doesn't itself show numbers but \"Multiply\" indicates compute. Fine. Keep it simple: single span \"0.60 × 0.25 = 0.15\". No comma. Good.\n\nRow 17: L03_C07, card. \"How is a single missing mass found in a PMF?\" / \"Subtract the sum of the other masses from 1.\" → recall? The answer describes a procedure: \"Subtract the sum of the other masses from 1.\" No numbers combined; it's a rule/property. No arithmetic shown with actual numbers. Under visible test → recall. steps 1, basic, no. Evidence: \"Subtract the sum of the other masses from 1.\" Good.\n\nRow 18: L02_C04, card. \"Between what values does the probability of an event lie?\" / \"The probability of an event lies between 0 and 1.\" → recall, 1, basic, no. Evidence: \"The probability of an event lies between 0 and 1.\"\n\nRow 19: L05_C15, card. \"When should the significance level α be chosen relative to examining the results?\" / \"Before examining the results.\" → recall, 1, basic, no. Evidence: \"Before examining the results.\"\n\nRow 20: L04_C01, card. \"What does a sampling distribution describe?\" / \"The values a statistic would take over repeated samples of the same size.\" → recall, 1, basic, no. Evidence: \"The values a statistic would take over repeated samples of the same size.\"\n\nNow reconsider row 8 type (2025_q3_d) more. Hmm. Let me think about what a careful grader would say. The item: \"What probability does this Python code compute, and what is its value?\" Student must read code `sum(p for x, p in zip(values, masses) if x >= 2)` and say it computes P(X ≥ 2) and its value 0.45. There are two products: an interpretation (reading code) and a number.\n\nCodebook `code`: \"The student answers by writing or reading program text\". This is quite direct: reading program text. But \"Use when: the graded answer is source text that would be checked as written\". Conflict within the codebook. The type definition sentence is the first thing; \"Use when\" narrows to source-text answers.\n\nThe negative example for code (fa24_q1_d_ii) is about a query topic with a count answer → compute. Here the code is present and must be interpreted; the answer includes no source text.\n\nGiven `type` = \"what the student must produce\", the produced answer is \"P(X ≥ 2) = 0.30 + 0.15 = 0.45\". Numeric result → compute. I'll go compute and note this as a choice in the report.\n\nSteps for row 8: question side: two demanded outputs (what probability, what value) → 2. Answer side: 1-2 arithmetic lines. steps = 2, basic.\n\nHmm, but wait — could question side count as 1 (one compound question)? sp23_q3_a precedent: 2 answers → 2. Here \"what probability ... and what is its value\" — two answers. I'll use 2 → basic either way.\n\nNow reconsider row 2 (L03_C25) → compute at steps 1. Let me double check against codebook's negative example fa24_q3_f \"A formula is visible as context but nothing is combined in the answer: recall.\" Here the answer writes \"P(X ≥ 2) = 1 − [P(X = 0) + P(X = 1)]\" — an equation showing the complement applied to a specific k. That's combining symbols (addition inside brackets, subtraction from 1). I'll keep compute.\n\nAlternatively the item's demand is \"when is the complement used\" → a property → recall, with the formula illustrative. Hmm. The strict test says label compute only if question or answer shows numbers/symbols being combined. Symbols are combined: \"1 − [P(X = 0) + P(X = 1)]\". Yes. compute.\n\nNow row 5: 2023_q1_a — \"Define a sample statistic\" answer a definition → recall. Fine. The question prints numbers 2,4,4,6,9,11 but the answer does no work → recall per visible test.\n\nRow 10, 13: fine.\n\nRow 7 (2024_q2_c) type compute, steps 3 → advanced. Let me double check question side count: \"(c) Three sessions are selected independently ... Find the probability that at least one of the three requests an extra kit.\" One sub-part → 1. Answer side: count arithmetic lines:\n- \"0.60(0.25) + 0.40(0.10) = 0.19\" (line 1)\n- \"0.81³\" (line 2: computing no-request prob 0.81^3 — formula applied). Hmm is it \"combining numbers\"? 0.81³ is a power applied to a number. I'd count.\n- \"1 − 0.81³ = 0.468559\" (line 3)\n3 → advanced.\n\nIf one doesn't count 0.81³, it's 2 → basic. This is a borderline. The codebook's borderline discussion: \"fa24_q7_c_ii (one blank, two answer lines: the score, then the variance)\" counted 2. And \"fa23_q3_c (two blanks, and the solution line '6+2+2+1 = 11 … 11 - 3 = 8' holds two arithmetic acts)\" counted 2 (larger of 2 blanks/2 lines... they said steps 2). So counting per arithmetic act within a line.\n\nFor row 7: 0.19 computed, 0.81^3 computed, 1−0.81³ computed → 3 acts → advanced. I'm reasonably confident 3.\n\nLet me count 0.81³ as it is the complement probability raised to third power — yes, a formula applied (independence). Advanced.\n\nNow check evidence for row 7: \"A session requests an extra kit with probability 0.60(0.25) + 0.40(0.10) = 0.19.\" Hmm, the exact text: \"A session requests an extra kit with probability 0.60(0.25) + 0.40(0.10) = 0.19.\" Yes. Words count 13 as computed? Let me recount tokens: A(1) session(2) requests(3) an(4) extra(5) kit(6) with(7) probability(8) 0.60(0.25)(9) +(10) 0.40(0.10)(11) =(12) 0.19.(13). 13 ≤ 25. No commas/quotes. Good.\n\nMaybe better evidence for advanced: add second span \"= 1 − 0.81³ = 0.468559\" — but \"1 − 0.81³\" separate; the sentence \"so the requested probability is 1 − 0.81³ = 0.468559.\" Adding it: words 13 + 9 = 22. Two spans: first \"A session requests an extra kit with probability 0.60(0.25) + 0.40(0.10) = 0.19.\" second \"the requested probability is 1 − 0.81³ = 0.468559\". Hmm, the second span carries the difficulty? Not really. It's fine with one span. Keep single span for cleanliness. But difficulty advanced needs some justification... evidence rule: \"The first span should carry type. The second, when you need one, carries difficulty or needs_figure.\" Optional. I'll include second span showing the second line: \"All three have no request with probability 0.81³\" — words: All(1) three(2) have(3) no(4) request(5) with(6) probability(7) 0.81³(8) = 8. Total 21 ≤ 25. This shows multiple acts. I'll include it.\n\nCareful: \"0.81³\" — exact characters. Yes from text \"0.81³,\".\n\nNow row 8 evidence: \"It computes P(X ≥ 2) = 0.30 + 0.15 = 0.45\" — check exact: \"It computes P(X ≥ 2) = 0.30 + 0.15 = 0.45, up to usual floating-point rounding.\" Span ends at \"0.45\" fine. Words: It(1) computes(2) P(X(3) ≥(4) 2)(5) =(6) 0.30(7) +(8) 0.15(9) =(10) 0.45(11) = 11. Good.\n\nHmm, but does that justify compute alone? Yes.\n\nRow 9 evidence check: \"A box contains 5 blue and 3 green tokens\" — appears in question: \"A box contains 5 blue and 3 green tokens, and two are drawn in order without replacement.\" Yes. And \"What is the probability that both are blue?\" exact. Yes.\n\nRow counts: 20 rows.\n\nLet me also double check row 3's answer text: \"For any sample size.\" exact.\n\nRow 4: \"Increasing n makes the interval narrower.\" exact.\n\nRow 6: \"An event is a set of outcomes.\" exact.\n\nRow 11: exact substring check: answer \"It is a statistic, because it is computed from sample data; the population is all commuters at the college.\" My span \"It is a statistic, because it is computed from sample data\" — ends at \"data\" before \";\". Yes substring.\n\nRow 14: \"Both the mean and the median shift by that constant.\" exact.\n\nRow 15: \"Which alternative hypothesis is used when deviations from the benchmark in either direction matter?\" exact (12 words? Which1 alternative2 hypothesis3 is4 used5 when6 deviations7 from8 the9 benchmark10 in11 either12 direction13 matter14 = 14 words). Fine.\n\nRow 17: \"Subtract the sum of the other masses from 1.\" exact.\n\nRow 18: \"The probability of an event lies between 0 and 1.\" exact.\n\nRow 19: \"Before examining the results.\" exact.\n\nRow 20: \"The values a statistic would take over repeated samples of the same size.\" exact (14 words).\n\nRow 1: \"A Type I error occurs if a test rejects a true null hypothesis.\" exact — from answer. Yes.\n\nRow 2: spans: \"When fewer terms lie below k\" (exact from answer start: \"When fewer terms lie below k; for at least two,\") and \"P(X ≥ 2) = 1 − [P(X = 0) + P(X = 1)]\" — exact from answer \"P(X ≥ 2) = 1 − [P(X = 0) + P(X = 1)].\" Yes. Words 6 + 13 = 19. Good. Field: no comma, no quote → bare. But wait, span 2 contains no comma; spans joined by \" / \" — that's the join, fine.\n\nRow 5: \"Define a sample statistic.\" exact from question: \"(a) Define a sample statistic.\" Yes. Second: \"A sample statistic is a numerical summary computed from the observed sample.\" exact. Words 4+12=16.\n\nRow 10: \"SE = 4/√64 = 0.5 mL.\" exact.\n\nRow 12: \"SE = 10/√25 = 2\" — exact from \"SE = 10/√25 = 2, so z = ...\". Yes.\n\nRow 13: \"E[X] = n p = 6 × 0.20 = 1.2 ticket holders.\" exact.\n\nRow 16: \"0.60 × 0.25 = 0.15\" — exact from \"0.60 × 0.25 = 0.15.\" Yes.\n\nNow think about needs_figure for row 8: the table is in text form inline, so no. Row 10: 2023_q4_a mentions Φ(2.40)≈0.9918 but not needed for (a). no.\n\nCommas in evidence fields:\n- Row 1: no comma. \"A Type I error occurs if a test rejects a true null hypothesis.\" no comma.\n- Row 2: no comma. But \"−\" fine.\n- Row 3: none.\n- Row 4: none.\n- Row 5: \"Define a sample statistic.\" no comma; answer span no comma.\n- Row 6: none.\n- Row 7: \"A session requests an extra kit with probability 0.60(0.25) + 0.40(0.10) = 0.19.\" no comma. \"All three have no request with probability 0.81³\" no comma.\n- Row 8: none.\n- Row 9: none.\n- Row 10: none.\n- Row 11: has comma → quote.\n- Row 12: none.\n- Row 13: none.\n- Row 14: none.\n- Row 15: none.\n- Row 16: none.\n- Row 17: none.\n- Row 18: none.\n- Row 19: none.\n- Row 20: none.\n\nWait row 15 evidence \"Which alternative hypothesis is used when deviations from the benchmark in either direction matter?\" — no comma. Fine.\n\nNow difficulty check: all rows steps: \n1:1 basic\n2:1 basic\n3:1 basic\n4:1 basic\n5:1 basic\n6:1 basic\n7:3 advanced\n8:2 basic\n9:1 basic\n10:1 basic\n11:1 basic\n12:2 basic\n13:1 basic\n14:1 basic\n15:1 basic\n16:1 basic\n17:1 basic\n18:1 basic\n19:1 basic\n20:1 basic\n\nCounts: type: recall: rows 1,3,4,5,6,11,14,15,17,18,19,20 = 12. compute: 2,7,8,9,10,12,13,16 = 8. code 0. other 0.\n\ndifficulty: advanced 1 (row 7), basic 19.\n\nneeds_figure: all no → 20 no.\n\nother/unclear: none.\n\nRows where codebook silent / had to choose:\n- L03_C25 (row 2): compute vs recall — the answer writes the complement formula for a specific k; chose compute, steps 1.\n- 2025_q3_d (row 8): code vs compute — question presents Python code but the graded answer is a probability value; chose compute, steps 2 (two demanded answers).\n- 2024_q2_c (row 7): answer lines counted as 3 including the \"0.81³\" statement.\n\nNow write file. Path: courses/qst101b/derived/labels/batch_006.csv.\n\nUTF-8, LF, no BOM, trailing newline.\n\nLine for row 11: `L01_C03,recall,basic,1,no,\"It is a statistic, because it is computed from sample data\"`.\n\nLet me write.",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796233068791,
+      "completed": 1796233152605
+     }
+    },
+    {
+     "type": "text",
+     "text": "Output absent; 20 input rows read. Writing the labels file."
+    },
+    {
+     "type": "tool",
+     "id": "call_9d9b27a9627e4f60bc3d1730",
+     "name": "write",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "path": "C:\\Users\\ogguo\\my-analysis\\courses\\qst101b\\derived\\labels\\batch_006.csv",
+       "content": "id,type,difficulty,steps,needs_figure,evidence\nL05_C21,recall,basic,1,no,A Type I error occurs if a test rejects a true null hypothesis.\nL03_C25,compute,basic,1,no,When fewer terms lie below k / P(X ≥ 2) = 1 − [P(X = 0) + P(X = 1)]\nL04_C07,recall,basic,1,no,For any sample size.\nL04_C21,recall,basic,1,no,Increasing n makes the interval narrower.\n2023_q1_a,recall,basic,1,no,Define a sample statistic. / A sample statistic is a numerical summary computed from the observed sample.\nL02_C03,recall,basic,1,no,An event is a set of outcomes.\n2024_q2_c,compute,advanced,3,no,A session requests an extra kit with probability 0.60(0.25) + 0.40(0.10) = 0.19. / All three have no request with probability 0.81³\n2025_q3_d,compute,basic,2,no,It computes P(X ≥ 2) = 0.30 + 0.15 = 0.45\nL02_C24,compute,basic,1,no,A box contains 5 blue and 3 green tokens / What is the probability that both are blue?\n2023_q4_a,compute,basic,1,no,SE = 4/√64 = 0.5 mL.\nL01_C03,recall,basic,1,no,\"It is a statistic, because it is computed from sample data\"\nL05_C18,compute,basic,2,no,what is the z statistic? / SE = 10/√25 = 2\n2024_q3_a,compute,basic,1,no,E[X] = n p = 6 × 0.20 = 1.2 ticket holders.\nL01_C22,recall,basic,1,no,Both the mean and the median shift by that constant.\nL05_C03,recall,basic,1,no,Which alternative hypothesis is used when deviations from the benchmark in either direction matter?\n2024_q2_b,compute,basic,1,no,0.60 × 0.25 = 0.15\nL03_C07,recall,basic,1,no,Subtract the sum of the other masses from 1.\nL02_C04,recall,basic,1,no,The probability of an event lies between 0 and 1.\nL05_C15,recall,basic,1,no,Before examining the results.\nL04_C01,recall,basic,1,no,The values a statistic would take over repeated samples of the same size.\n"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Created file successfully: courses/qst101b/derived/labels/batch_006.csv"
+       }
+      ],
+      "metadata": {
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": 1796233148777,
+      "ran": 1796233152614,
+      "completed": 1796233152624
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "7756b80f1226b787e68444785251b64d1037dd36",
+    "end": "1fc7cdbf0bf46b3315b1895902d35ff80829a69b",
+    "files": [
+     "courses/qst101b/derived/labels/batch_006.csv"
+    ]
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 1661,
+    "output": 709,
+    "reasoning": 9512,
+    "cache": {
+     "read": 13568,
+     "write": 0
+    }
+   },
+   "id": "msg_237d57ca8001hiYJVdjm0i8Hbr",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796233153141,
+    "firstToken": 1796233154722,
+    "streamed": 1796233155050,
+    "completed": 1796233155176
+   },
+   "agent": "labeller",
+   "model": {
+    "id": "deepseek-v4.1-flash",
+    "providerID": "opencode-go",
+    "variant": "label"
+   },
+   "content": [
+    {
+     "type": "tool",
+     "id": "call_2e23c80a34c34b69af906a96",
+     "name": "read",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "path": "C:\\Users\\ogguo\\my-analysis\\courses\\qst101b\\derived\\labels\\batch_006.csv"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Read file C:\\Users\\ogguo\\my-analysis\\courses\\qst101b\\derived\\labels\\batch_006.csv, lines 1-21\n1: id,type,difficulty,steps,needs_figure,evidence\n2: L05_C21,recall,basic,1,no,A Type I error occurs if a test rejects a true null hypothesis.\n3: L03_C25,compute,basic,1,no,When fewer terms lie below k / P(X ≥ 2) = 1 − [P(X = 0) + P(X = 1)]\n4: L04_C07,recall,basic,1,no,For any sample size.\n5: L04_C21,recall,basic,1,no,Increasing n makes the interval narrower.\n6: 2023_q1_a,recall,basic,1,no,Define a sample statistic. / A sample statistic is a numerical summary computed from the observed sample.\n7: L02_C03,recall,basic,1,no,An event is a set of outcomes.\n8: 2024_q2_c,compute,advanced,3,no,A session requests an extra kit with probability 0.60(0.25) + 0.40(0.10) = 0.19. / All three have no request with probability 0.81³\n9: 2025_q3_d,compute,basic,2,no,It computes P(X ≥ 2) = 0.30 + 0.15 = 0.45\n10: L02_C24,compute,basic,1,no,A box contains 5 blue and 3 green tokens / What is the probability that both are blue?\n11: 2023_q4_a,compute,basic,1,no,SE = 4/√64 = 0.5 mL.\n12: L01_C03,recall,basic,1,no,\"It is a statistic, because it is computed from sample data\"\n13: L05_C18,compute,basic,2,no,what is the z statistic? / SE = 10/√25 = 2\n14: 2024_q3_a,compute,basic,1,no,E[X] = n p = 6 × 0.20 = 1.2 ticket holders.\n15: L01_C22,recall,basic,1,no,Both the mean and the median shift by that constant.\n16: L05_C03,recall,basic,1,no,Which alternative hypothesis is used when deviations from the benchmark in either direction matter?\n17: 2024_q2_b,compute,basic,1,no,0.60 × 0.25 = 0.15\n18: L03_C07,recall,basic,1,no,Subtract the sum of the other masses from 1.\n19: L02_C04,recall,basic,1,no,The probability of an event lies between 0 and 1.\n20: L05_C15,recall,basic,1,no,Before examining the results.\n21: L04_C01,recall,basic,1,no,The values a statistic would take over repeated samples of the same size."
+       }
+      ],
+      "metadata": {
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": 1796233154723,
+      "ran": 1796233155049,
+      "completed": 1796233155055
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "1fc7cdbf0bf46b3315b1895902d35ff80829a69b",
+    "end": "1fc7cdbf0bf46b3315b1895902d35ff80829a69b",
+    "files": []
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 10376,
+    "output": 64,
+    "reasoning": 0,
+    "cache": {
+     "read": 15104,
+     "write": 0
+    }
+   },
+   "id": "msg_237d6ca72001X7529VUWOtKaMj",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796233155189,
+    "firstToken": 1796233156533,
+    "streamed": 1796233167928,
+    "completed": 1796233168058
+   },
+   "agent": "labeller",
+   "model": {
+    "id": "deepseek-v4.1-flash",
+    "providerID": "opencode-go",
+    "variant": "label"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "Checks:\n1. Path correct: courses/qst101b/derived/labels/batch_006.csv. Yes.\n2. Header exact. Yes.\n3. 20 rows + header = 21 lines. Yes.\n4. ids match input order: L05_C21, L03_C25, L04_C07, L04_C21, 2023_q1_a, L02_C03, 2024_q2_c, 2025_q3_d, L02_C24, 2023_q4_a, L01_C03, L05_C18, 2024_q3_a, L01_C22, L05_C03, 2024_q2_b, L03_C07, L02_C04, L05_C15, L04_C01. Input order: L05_C21, L03_C25, L04_C07, L04_C21, 2023_q1_a, L02_C03, 2024_q2_c, 2025_q3_d, L02_C24, 2023_q4_a, L01_C03, L05_C18, 2024_q3_a, L01_C22, L05_C03, 2024_q2_b, L03_C07, L02_C04, L05_C15, L04_C01. Matches.\n\nWait — input order from the read: line2 L05_C21, line3 L03_C25, line4 L04_C07, line5 L04_C21, line6 2023_q1_a, line7 L02_C03, line8 2024_q2_c, line9 2025_q3_d, line10 L02_C24, line11 2023_q4_a, line12 L01_C03, line13 L05_C18, line14 2024_q3_a, line15 L01_C22, line16 L05_C03, line17 2024_q2_b, line18 L03_C07, line19 L02_C04, line20 L05_C15, line21 L04_C01. Good.\n\n5. Allowed values; steps whole.\n6. Evidence spans: check each ≤2 spans, ≤25 words, present verbatim.\n\nRow 6 evidence: \"Define a sample statistic. / A sample statistic is a numerical summary computed from the observed sample.\" words 4+12=16. Present? \"Define a sample statistic.\" in question: \"(a) Define a sample statistic.\" yes. Second present in answer yes.\n\nRow 12 quoted field with comma. Good — no inner quotes. No other field has a comma? Check row 8: \"A session requests an extra kit with probability 0.60(0.25) + 0.40(0.10) = 0.19.\" no comma. Row 9 no comma. Row 16 \"0.60 × 0.25 = 0.15\" no comma.\n\nWait — row 18 \"Subtract the sum of the other masses from 1.\" fine.\n\nRow 3's second span: does it contain a comma? no.\n\n7. Quoting: only row 12 quoted. Any double quotes elsewhere? No.\n\n8. difficulty vs steps consistent.\n\nAlso verify evidence spans present verbatim. Row 13: \"what is the z statistic?\" — input: \"with x̄ = 104, σ = 10 and n = 25, what is the z statistic?\" yes. \"SE = 10/√25 = 2\" yes.\n\nRow 10: \"A box contains 5 blue and 3 green tokens\" yes; \"What is the probability that both are blue?\" yes.\n\nRow 11: \"SE = 4/√64 = 0.5 mL.\" yes from answer.\n\nRow 14: \"E[X] = n p = 6 × 0.20 = 1.2 ticket holders.\" yes.\n\nRow 16: \"0.60 × 0.25 = 0.15\" yes.\n\nRow 3: \"When fewer terms lie below k\" yes; \"P(X ≥ 2) = 1 − [P(X = 0) + P(X = 1)]\" yes.\n\nRow 8: \"It computes P(X ≥ 2) = 0.30 + 0.15 = 0.45\" yes; \"All three have no request with probability 0.81³\" yes.\n\nWord counts all ≤25.\n\nOne concern: the file line endings are LF? The write tool wrote content with \\n; should be fine. No BOM.\n\nDone. Report.",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796233156533,
+      "completed": 1796233167925
+     }
+    },
+    {
+     "type": "text",
+     "text": "Re-read and checked all 8 items: path, header, 20 rows in input order, allowed values, verbatim spans (≤2 spans, ≤25 words), quoting (only the field with a comma is quoted), and difficulty/steps consistency.\n\n**Report**\n\n- Input: `courses/qst101b/derived/label_batches/batch_006.csv` → Output: `courses/qst101b/derived/labels/batch_006.csv`\n- Rows: 20 in, 20 out.\n- `type`: recall 12, compute 8, code 0, other/unclear 0.\n- `difficulty`: basic 19, advanced 1 (steps: 1×17, 2×2, 3×1).\n- `needs_figure`: yes 0, no 20.\n- `other/unclear` rows: none.\n- Rows where I had to choose:\n  - `L03_C25` — the question asks when the complement is used (property-like), but the answer writes the formula out for a specific k (`P(X ≥ 2) = 1 − [P(X = 0) + P(X = 1)]`); chose `compute`, steps 1.\n  - `2025_q3_d` — the question prints Python code, but the graded answer is a probability, not source text, so chose `compute` over `code`; counted 2 steps for the two demanded outputs (what it computes, and its value).\n  - `2024_q2_c` — counted three answer-side acts (0.19, 0.81³, 1 − 0.81³), not two, giving steps 3 → `advanced`.\n  - `L04_C21`, `L05_C18` — evidence spans were chosen to avoid any ` / ` inside a span (the z line and the fraction `(5 / 8) × (4 / 7)` could not be quoted as written).\n- The output file did not exist before the run (read returned \"File not found\"; the folder held only batches 001–003).\n- Nothing left unlabelled; all checks passed."
+    }
+   ],
+   "snapshot": {
+    "start": "1fc7cdbf0bf46b3315b1895902d35ff80829a69b",
+    "end": "1fc7cdbf0bf46b3315b1895902d35ff80829a69b",
+    "files": []
+   },
+   "finish": "stop",
+   "rawFinish": "stop",
+   "cost": 0,
+   "tokens": {
+    "input": 783,
+    "output": 461,
+    "reasoning": 976,
+    "cache": {
+     "read": 25472,
+     "write": 0
+    }
+   },
+   "id": "msg_237d6d2720019p5pvXjmDCFTEY",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796233168064
+   },
+   "outcome": "succeeded",
+   "id": "msg_237d704c0001uVA94lyHTT2ycL",
+   "type": "idle"
+  }
+ ]
+}

@@ -37,6 +37,41 @@ The same result came out on a second course, a synthetic statistics course (QST1
 | `courses/data100_run3/` | run 3: Data 100 from zero with the one command; stopped at the coverage stage by a rule fixed in advance |
 | `courses/qst101_run4/` | run 4: QST101 with a larger model for the agents (DeepSeek V4 Pro; the model lines are on the git branch `strong-model`) |
 
+## The three taxonomies
+
+The agents choose only from fixed lists of labels, each with a definition, so the same item gets the same label and the labels can be counted and checked against mine.
+
+**1. Labels for cards and exam items** (`codebook.md`, frozen before any real labelling; used by the labeller)
+
+| Field | Labels | Rule |
+|---|---|---|
+| type | `recall` | state or recognise a definition, property or fact |
+| | `compute` | work out a number or a formula: numbers or symbols are visibly combined, or the answer is a number |
+| | `code` | write or read program text |
+| | `other/unclear` | cannot be placed without guessing (text missing or corrupted) |
+| difficulty | `basic` / `advanced` | `advanced` exactly when answering takes 3 or more steps |
+| needs_figure | `yes` / `no` | `yes` only if the answer cannot be produced from the text alone (it depends on a plot, diagram or table image) |
+
+**2. Coverage levels** (`coverage.md`, written before my hand judgements; used by the examiner)
+
+| Level | Definition |
+|---|---|
+| `full` | up to 3 cards together state everything the graded answer depends on: every blank, line or statement |
+| `partial` | the cards cover some of what the answer needs, but not all |
+| `none` | no card states anything the answer needs; shared words alone are not coverage |
+
+**3. Error types in `mistakes.md`** (the course's five types, plus two I added when rows fitted none of them)
+
+| Type | Meaning | Rows |
+|---|---|---|
+| Wrong method | a step done the wrong way: wrong rule, count, check or code | 28 |
+| Design (added) | what we wrote could not work, while the agent did what it was told | 8 |
+| Overclaiming | a report that says more than the files or evidence show | 6 |
+| Data changed without telling you | a file or value changed with no notice | 5 |
+| Process (added) | a workflow rule skipped, with no wrong data | 5 |
+| Invented number | a number with no source in the files | 0 |
+| Cannot be rerun | a result that cannot be reproduced | 0 |
+
 ## Main results (each from a file in `courses/*/results/`)
 
 | Check | Result | File |

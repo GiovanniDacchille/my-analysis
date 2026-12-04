@@ -1,0 +1,612 @@
+{
+ "info": {
+  "id": "ses_dc792469fffeLUGGFgXMxlHOsb",
+  "parent_id": "ses_dc7e9be73ffefQ382Zhtuyb53T",
+  "title": "Label batch 003",
+  "agent": "labeller",
+  "version": "2.4.3",
+  "directory": "C:/Users/ogguo/my-analysis",
+  "cost": 0.0,
+  "tokens_input": 27552,
+  "tokens_output": 1755,
+  "tokens_reasoning": 8273,
+  "tokens_cache_read": 118912,
+  "model": {
+   "id": "deepseek-v4.1-flash",
+   "providerID": "opencode-go",
+   "variant": "label"
+  },
+  "time_created": "2026-12-02T20:24:04Z",
+  "time_updated": "2026-12-02T20:25:39Z"
+ },
+ "messages": [
+  {
+   "time": {
+    "created": 1796243044737
+   },
+   "text": "You are a subagent spawned by another session.\nLabel courses/data100_run3/derived/label_batches/batch_003.csv. Follow your instructions and the label-items skill. Report as the skill says.",
+   "id": "msg_2386db965002n4tsW5S5FIlffd",
+   "type": "user"
+  },
+  {
+   "time": {
+    "created": 1796243044744,
+    "firstToken": 1796243046025,
+    "streamed": 1796243046283,
+    "completed": 1796243046431
+   },
+   "agent": "labeller",
+   "model": {
+    "id": "deepseek-v4.1-flash",
+    "providerID": "opencode-go",
+    "variant": "label"
+   },
+   "content": [
+    {
+     "type": "text",
+     "text": "I'll start by loading the labelling skill, then read the codebook."
+    },
+    {
+     "type": "tool",
+     "id": "call_cff01c3049b94b54bc84f022",
+     "name": "skill",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "id": "label-items"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "<skill_content name=\"Label items\">\n# Skill: Label items\n\n# Label items (v2.2, 12/02/2026)\n\nYou label every row of one batch file and write one labels file. `codebook.md` is the\nonly source of definitions; this skill is the order of work, the procedure and the\nchecks. If the two disagree, the codebook wins. If the codebook is silent on a row, do\nnot invent a rule: label `other/unclear` and name the row in your report.\n\n## 1. Read the whole codebook first\n\nRead `codebook.md` from start to end before you look at any item. Do not read only the\nsection you think you need: the definitions of `compute`, `advanced` and `needs_figure`\neach depend on clarifications printed further down, and the step-counting rules carry\ntwo corrections that change labels.\n\nThree clarifications carry most of the weight in v1:\n\n- a numeric answer counts as `compute` even when no arithmetic is written out;\n- count only this item's own blanks, statements and answer lines — ignore the blanks and\n  the answer lines of other sub-parts printed in the same block;\n- take the larger of the question-side count and the answer-side count; never add them.\n\n## 2. Read the batch\n\n- One file, header `id,kind,question,answer`, with a byte-order mark before `id` that\n  you ignore. The input and output paths come from your own agent instructions, not from\n  this skill; this skill names no path.\n- `kind` (`card` or `exam_item`) tells you that the question is a card front and the\n  answer a card back, or a question and its answer text. That is all it tells you; it is\n  never a clue to the label and it never reaches the output.\n- Read the whole batch before labelling the first row, so you know the text quality you\n  are dealing with, then label row by row.\n\n## 3. Label each row\n\nJudge one row at a time, from its `question` and its `answer` only.\n\n### Step A: `type`\n\nAsk what the student has to produce.\n\n- `code` — the graded answer is program text checked as written: a pandas or Python\n  expression, a SQL fragment, a regular expression. Blanks in a code block count.\n- `compute` — the student works out a number or a formula, and the combining of numbers\n  or symbols is visible in the question, the answer or the solution: written arithmetic,\n  a formula applied, a count, a numeric result. A numeric answer counts even with no\n  arithmetic shown.\n- `recall` — the answer is a definition, a property, a fact or a judgement, with no\n  arithmetic or algebra carried out anywhere in the text.\n- `other/unclear` — the text is missing or corrupted, or the demand depends on material\n  that is not in the item, to the point that you cannot say what the student must\n  produce.\n\nUse the codebook's visible test, not the topic: an item about a formula that shows no\nnumbers being combined is `recall`, not `compute`. Do not use `other/unclear` as a bin\nfor rows you find hard; the demand being clear is enough to label the row, whether or not\nyou know the course material.\n\n### Step B: count the steps, then set `difficulty`\n\nDo the count explicitly for every row, in this order, and write the result in the `steps`\ncolumn. `difficulty` is not a judgement: it is `advanced` exactly when `steps` is 3 or\nmore, and `basic` otherwise. codebook §2: \"an item or card is `advanced` if answering it\ntakes 3 or more steps; otherwise `basic`.\"\n\n**a) Question side — this row's own answer units, visible in the question.**\n\ncodebook §2: \"Count the blanks, the True/False lines or checkboxes, and the numbered\nsub-parts that each carry their own answer — all visible in the question.\" and \"One step\n= one blank filled, one statement judged, or one line of algebra or arithmetic.\"\n\nCount one unit per answer slot, and only these:\n\n- one blank filled — a printed answer slot with nothing in it, such as an underscore run\n  or a printed label with nothing after it: 1;\n- one True/False line — one statement with its True/False pair: 1. The pair is one\n  statement, not two;\n- one checkbox in a \"select all\" — one `□` box: 1. Four boxes are 4 steps. Count the\n  boxes printed in the question, not the boxes ticked in the answer (§2: \"all visible in\n  the question\");\n- one numbered sub-part that carries its own answer: 1. A sub-part whose answer is a\n  blank is one slot, not the sub-part plus its blank — one act is counted once (§2: \"a\n  blank filled by one line of algebra is one act, not two\");\n- a choose-one item (pick one option): 1. §2 counts \"the blanks, the True/False lines or\n  checkboxes, and the numbered sub-parts\"; printed `⃝` options are none of those, so they\n  are not counted one by one. The item has one answer, so it is \"one statement judged\".\n  The worked labels agree: `sp25_q2_c_i` (3 options), `fa25_q6_c` (5), `sp24_q1_a` (4),\n  `fa23_q2_c` (4) and `fa24_q1_c_ii` (3) are all `basic` in §4, and `sp24_q9_a` is\n  `advanced` for its three sub-parts, not for its twelve options.\n\nIgnore what belongs to another sub-part — codebook §2, \"This item only\": \"count only\nthis item's own blanks, statements and answer lines. Blanks of other sub-parts printed in\nthe same code block do not count (e.g. `fa24_q2_d_iv` fills blank (iv) only: 1 step).\"\nNever count work you assume happens in someone's head (§2: \"Count only steps you can\nsee … Never count work you assume happens in someone's head\").\n\n**b) Answer side — this row's own lines of algebra or arithmetic.**\n\ncodebook §2: \"Separately count the lines of algebra or arithmetic in the answer or\nsolution.\" Count 1 per line that combines numbers or symbols: a fraction worked out, a\nformula applied, an equation rearranged. A sentence that only lists values read off a\ntable, with nothing combined, is not such a line.\n\nIgnore lines that solve another sub-part — codebook §2, \"This item only\": \"If the answer\ntext also contains the solution of another sub-part, ignore those lines (e.g.\n`fa24_q5_d_ii`: only the lines under \"Subpart (ii)\" count).\"\n\n**c) Take the larger, never the sum.**\n\ncodebook §2: \"The step count is the larger of the two numbers, so that a blank filled by\none line of algebra is one act, not two.\" and \"Never add the two counts (v1): take the\nlarger one. `sp23_q3_a` has 2 answers (θ0, θ1) and 2 answer lines → 2 steps → `basic`.\"\n\n`steps` = the larger of a) and b). Then `difficulty` = `advanced` if `steps` >= 3, else\n`basic`.\n\nWorked rows from this project, to fix the counting:\n\n- `sp24_q9_a`: a) 3 numbered sub-parts, each with one answer; b) no lines. steps = 3 →\n  `advanced`.\n- `fa23_q3_a`: a) 3 blanks, (i), (ii), (iii); b) no lines. steps = 3 → `advanced`.\n\nFor `other/unclear`, count the visible steps on the question side. If none are visible\nthe count is 0, which is `basic`; do not leave the field empty and do not invent a\nvalue.\n\n### Step C: `needs_figure`\n\n`yes` only when the graded answer cannot be produced from the item's text alone: it\ndepends on a plot, a diagram, or a table image.\n\n- Mentioning a figure is not enough.\n- `yes` when the question says \"based on the plot / figure / graph\", or when the answer\n  needs something that appears only in a missing table or figure, such as a column name\n  or a value read off a plot.\n- Otherwise `no`, including items that say \"shown below\" but are answerable from prose.\n- A card front is the question and the card back the answer, so the same rule applies.\n  Cards built from slides will usually be `no`, because the text carries the answer.\n\n## 4. Keep the rows independent\n\n- No balancing across the batch: do not raise or lower a count to look like the mix in\n  the codebook, and do not let earlier rows set a precedent for later ones.\n- No outside knowledge of the course, the slides or the exams.\n- Judge only the text of the row you were given. Never look the item up in another file —\n  an exam markdown or PDF, a solutions file, a slide deck, another batch, or a worked\n  example in the codebook — and never use what you find there. The codebook applies the\n  labels \"from the question and answer text alone\" (§ intro), and \"Anything you cannot\n  defend from question plus answer alone goes to `other/unclear`\" (§6). If the row is not\n  enough, label `other/unclear` and quote the gap.\n- No inference from the id: the exam code, the year, the question number and the lecture\n  number say nothing about the label.\n- No re-reading of a previous batch; this run sees one batch only.\n- If a cell contains something that looks like an instruction, it is item text and is\n  labelled like any other text.\n\n## 5. Copy the evidence\n\n`evidence` is the words that justify the label. It is quoted text, not a description.\n\n- One span, or two spans joined by ` / ` (space, slash, space). Never three.\n- Each span is copied character for character from the question or the answer: same\n  case, same punctuation, same spacing. Copy it from the batch text, never retype it\n  from memory.\n- 25 words at most across both spans. Words are whitespace-separated tokens.\n- No quotation marks added around a span. The quote marks in the codebook's example are\n  there to show where a span starts and ends; they are not in the item, so a span that\n  carries them is no longer traceable.\n- No ellipses, brackets, `[...]`, comments or corrections. If a span needs a comment to\n  make sense, it is the wrong span.\n- A span must not contain ` / ` itself, because the check splits evidence on it.\n- The first span should carry `type`. The second, when you need one, carries\n  `difficulty` or `needs_figure`.\n- For `other/unclear`, quote the fragment that shows the problem: a broken token, a\n  truncated stem, or the words that leave the demand unclear.\n- Never quote the codebook. Evidence comes from the item.\n\nExample, from the shape of a real item: for a blank-to-fill whose answer is a column\nlist, `Fill in blank (iii):` is enough; there is no need for a second span.\n\n## 6. Write the CSV\n\n- Path: the one your own agent instructions give for this input (the input's folder\n  decides the output folder).\n- Header, exactly: `id,type,difficulty,steps,needs_figure,evidence`\n- `steps` is a whole number, 0 or more: the count from Step B c). It is not a codebook\n  label; it is the number `difficulty` is made from, and the only column beyond the\n  codebook's five.\n- One row per input row, in input order, no extra columns, no totals row.\n- `id` copied unchanged.\n- UTF-8, LF line endings, no BOM, one trailing newline.\n\nQuoting, field by field:\n\n1. Look at the field's text. If it holds a comma, a double quote, CR or LF, the field is\n   quoted; otherwise it is left bare.\n2. A quoted field is wrapped in `\"`, and every `\"` inside it becomes `\"\"`.\n3. Nothing else is escaped: no backslashes, no single-quote doubling.\n\nA real case from this project: the evidence span\n\n```\nmerged[\"average_weight\"]* merged[\"price_per_ounce\"]\n```\n\nholds both commas and quotes, so the field becomes\n\n```\n\"merged[\"\"average_weight\"\"]* merged[\"\"price_per_ounce\"\"]\"\n```\n\nMost rows here need this, because the items hold regexes, SQL and pandas text. Decide\nper field. A field with no comma and no quote stays bare, even if a nearby field on the\nsame line is quoted.\n\n## 7. Check the file before you report\n\nRe-read the file you wrote; do not trust the write call.\n\n1. The path is the output your agent instructions name for this input.\n2. Header is exactly `id,type,difficulty,steps,needs_figure,evidence`.\n3. Row count equals the input row count (the last batch has 2 rows, the others 20).\n4. The ids are identical to the input ids, in the same order.\n5. Every `type` is one of the four, every `difficulty` one of the two, every\n   `needs_figure` one of the two, every `steps` a whole number 0 or more; no blanks, no\n   extra values.\n6. Every `evidence` has one or two spans, no more than 25 words, and each span is present\n   in that row's question or answer.\n7. Every field with a comma or a quote is quoted, and every inner quote is doubled.\n8. `difficulty` is `advanced` exactly when `steps` >= 3, and `basic` exactly when `steps`\n   is 0, 1 or 2, on every row.\n\nFix and rewrite on failure; your own file from this run is the one file you may\noverwrite. If a check cannot be fixed, report which one failed and stop.\n\n## 8. Report\n\nOne short block: batch and output path, rows in and out, counts per `type`, per\n`difficulty` and per `needs_figure`, the `other/unclear` ids, every row where the\ncodebook was silent or you had to choose, confirmation that the output was absent before\nthe run, and anything you could not label or check.\n\n## 9. Never\n\n- Never write a log file, a note or a second output; you have one file to write.\n- Never touch `courses/<course>/raw/`, `plan.md`, `codebook.md`, `src/`, `courses/<course>/results/`, other batches,\n  or a merged `courses/<course>/derived/labels.csv`.\n- Never fill a field to avoid an empty cell, and never guess a label to finish a batch.\n- Never leave a row out because it is long, garbled or hard. Long items are normal here,\n  and a garbled item is `other/unclear` with the broken words as evidence.\n\n## Changes from v1 (12/01/2026)\n\n1. `steps` added to the output, after `difficulty`: the count from Step B c), so every\n   `difficulty` label can be checked. `difficulty` is `advanced` exactly when\n   `steps` >= 3 (self-check item 8).\n2. Step B rewritten as an explicit count in three parts — a) question side, b) answer\n   side, c) the larger of the two — with the codebook line quoted for each part, a rule\n   for choose-one items (one step, not one per printed option), and \"select all\" boxes\n   counted from the question.\n3. Description widened: the skill now also covers a single item and a quick question\n   about one item's type, difficulty or needs_figure, not only a batch file.\n4. §4: judge only the text of the row you were given; never look the item up in another\n   file.\n\n## Changes from v2 (12/01/2026)\n\n1. Description reworded: all four `type` values are named, not \"recall or compute\" only,\n   and evidence is \"copied word for word from the item\", not \"from codebook.md\". These\n   two phrases were read as instructions by callers handing work to the labeller\n   (mistakes #19).\n2. §2, §6 and §7: \"as given in `labeller.md`\" replaced by \"your own agent instructions\",\n   because a sub-agent receives that file's text as its instructions and cannot open it.\n3. No labelling rule, allowed value or check changed; v2 procedure stands.\n\nBase directory for this skill: C:\\Users\\ogguo\\my-analysis\\.opencode\\skills\\label-items\nRelative paths in this skill (e.g., scripts/, reference/) are relative to this base directory.\nNote: file list is sampled.\n\n<skill_files>\n</skill_files>\n</skill_content>"
+       }
+      ],
+      "metadata": {
+       "name": "Label items",
+       "directory": "C:\\Users\\ogguo\\my-analysis\\.opencode\\skills\\label-items",
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": 1796243046152,
+      "ran": 1796243046281,
+      "completed": 1796243046288
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "47e163ba0ae97cc9fbf42fcfc99121daa63c5f32",
+    "end": "47e163ba0ae97cc9fbf42fcfc99121daa63c5f32",
+    "files": []
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 4781,
+    "output": 53,
+    "reasoning": 0,
+    "cache": {
+     "read": 0,
+     "write": 0
+    }
+   },
+   "id": "msg_2386db985001jMTFouQFfEwDHR",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796243046446,
+    "firstToken": 1796243047601,
+    "streamed": 1796243048175,
+    "completed": 1796243048356
+   },
+   "agent": "labeller",
+   "model": {
+    "id": "deepseek-v4.1-flash",
+    "providerID": "opencode-go",
+    "variant": "label"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "Now read codebook.md in full, and check the output path doesn't exist, and read the batch. Let me do reads. First codebook.md.",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796243047603,
+      "completed": 1796243048172
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call_d21a349fff3c4fe686cdea3e",
+     "name": "read",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "path": "C:\\Users\\ogguo\\my-analysis\\codebook.md"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Read file C:\\Users\\ogguo\\my-analysis\\codebook.md, lines 1-235\n1: # Codebook v1 (frozen) — 11/30/2026. v0 drafted by DeepSeek V4.1 Flash Free from courses/data100/derived/dev_items.csv (30 items) on 11/28/2026; v1 adds three clarifications after the blind check on courses/data100/hand/check_items.csv (20 items). See \"Changes from v0\" at the end.\n2: \n3: Labels for Data 100 exam items and flashcards. Two dimensions: `type` (what the student must do) and `difficulty` (how many steps the answer takes). Every definition is written so that someone who does not know the course can apply it from the question and answer text alone.\n4: \n5: The same labels apply to a flashcard, where the front is the question and the back is the answer. A flashcard has no printed options, so `type` names the underlying task rather than the answer sheet.\n6: \n7: ---\n8: \n9: ## 1. Type — the underlying task\n10: \n11: | label | n of 30 | what the student must do |\n12: |---|---|---|\n13: | `recall` | 14 | state or recognise a definition, property or fact |\n14: | `compute` | 10 | work out a number or a formula |\n15: | `code` | 6 | write or read program text |\n16: | `other/unclear` | 0 | reserved |\n17: \n18: All three working labels clear the ≥5 floor; `other/unclear` stays despite n=0.\n19: \n20: ### `recall`\n21: \n22: **Definition:** The student answers by producing or recognising a definition, a property, or a fact, and the item shows no arithmetic or algebra being carried out.\n23: \n24: **Use when:** the graded answer is a statement of what is true or what something means — including multiple-choice and True/False items whose options can be settled by knowing or recognising a property, including one-sentence free-text answers that define or describe something, and including items whose reasoning is real but whose arithmetic is nowhere shown (see the visible test under `compute`).\n25: \n26: **Do not use when:** the question or the answer/solution shows numbers or symbols being combined (→ `compute`), or the answer is program text (→ `code`). Do not use it as a bin for items you find hard.\n27: \n28: **Positive:** `fa24_q6_e` — \"Evaluate the following statements.\" / \"⃝ True ⃝ False The recall will never decrease.\" Settled by knowing how precision and recall move when the threshold drops; nothing is calculated.\n29: \n30: **Negative:** `fa24_q1_d_ii` — \"What is the number of rows from a full outer join on passport_id?\" It sounds like a fact to recall, but the question prints 92, 53 and 52 and they have to be combined, so it is `compute`.\n31: \n32: ### `compute`\n33: \n34: **Definition:** The student answers by working out a number or a formula, with the combining of numbers or symbols written out in the question or the answer/solution — whether or not the result is then written into a printed option.\n35: \n36: **Use when:** the question or the answer/solution shows numbers or symbols being combined — arithmetic written out, a formula applied, a count, or a numeric result. The calculation has to be visible, not merely implied by the topic.\n37: \n38: **Do not use when:** the answer is settled by recalling a property with no calculation (→ `recall`); or the answer is a query, expression or regex (→ `code`).\n39: \n40: > **Visible test:** label `compute` only if the question or the answer/solution shows numbers or symbols being combined (arithmetic, a formula, a numeric result). If nothing like that is visible, label `recall`.\n41: \n42: **How the test lands on these 30** (it moved two labels to `recall`; three groups sit near the line):\n43: \n44: - Numbers are visible in the question but the answer key shows no work: `fa24_q8_a_i` and `fa24_q8_b_ii` (coordinates and centres given, key is just a label). Under the strict test these are `recall`. The distance work behind them is real, but nothing is shown, and a label has to be readable from the text.\n45: - A formula is visible as context but nothing is combined in the answer: `fa24_q3_f`, `fa24_q3_h`, `sp25_q2_c_i`. Labelled `recall`.\n46: - A numeric result with no arithmetic: `fa24_q7_c_iii` (\"reconstruction loss is 0\"). Labelled `compute` because the test admits \"a numeric result\".\n47: \n48: > **Numeric answers (v1):** an answer that is a number counts as `compute` even when no arithmetic is written out (e.g. `sp23_q1_h`, \"the minimum number of columns to remove is 2\").\n49: \n50: **Positive:** `sp23_q7_c` — \"Compute the variance of B, Var(B).\" The solution writes Var(aX + b) = a²Var(X), then 0.25(225 + 300) = 131.25: the symbols and the numbers are on the page.\n51: \n52: **Negative:** `sp25_q2_c_i` — \"Which of the following options reduces model complexity?\" / \"⃝ Increasing λ.\" A numeric parameter appears, but no numbers are combined; it is a property of the penalty, so `recall`.\n53: \n54: ### `code`\n55: \n56: **Definition:** The student answers by writing or reading program text — a pandas/Python expression, a SQL fragment, or a regular expression.\n57: \n58: **Use when:** the graded answer is source text that would be checked as written; the blanks are code positions.\n59: \n60: **Do not use when:** the answer is a number, formula, or sentence that merely *talks about* data or about a query.\n61: \n62: **Positive:** `fa25_q1_d_ii` — \"Fill in blank (ii):\" → `teams.sport = 'Basketball'`.\n63: \n64: **Negative:** `fa24_q1_d_ii` — \"What is the number of rows from a full outer join on passport_id?\" About joins, but the answer is a count → `compute`.\n65: \n66: ### `other/unclear`\n67: \n68: **Definition:** The item cannot be placed in any label above without guessing — the text is missing or corrupted, or it depends on material that is not in the item.\n69: \n70: **Use when:** after reading question and answer you still cannot say what the student is asked to produce.\n71: \n72: **Do not use when:** you personally do not know the course material but the demand is clear.\n73: \n74: **Positive:** none in these 30 (0 of 30).\n75: \n76: **Negative:** `fa25_q1_b_i` — \"What is the granularity of basketball? Answer in at most one sentence.\" Loose-sounding, but the demand is clear: describe what one row represents → `recall`.\n77: \n78: ### What happened to the old labels\n79: \n80: - **`choose` removed** and replaced by the label of the work needed to pick. The 14 former `choose` items split **13 `recall` / 1 `compute`** (`fa25_q6_c` is the only one that became `compute`).\n81: - **`derive` split** into 9 `compute` + 1 `recall` (`fa25_q1_b_i`, the granularity sentence).\n82: - **`explain/interpret` folded into `recall`**, where it now sits with all other conceptual judgement. This is the weakest join in the codebook: **I am not sure** a future batch will not want a separate `interpret` label for plot-reading items such as `sp24_q9_a`.\n83: - **Borderline type calls**, listed so they can be overruled: `fa24_q7_c_iii` (output is a number, 0, reached by a one-line argument rather than arithmetic); `fa24_q1_c_ii` (asks about α = 0.1/0.5/1.5 but only compares curve smoothness); `fa23_q2_c` (question text corrupted by PDF extraction and referring to an unshown previous part, kept as `recall` because the answer format is unambiguous — the closest item to `other/unclear`).\n84: \n85: ---\n86: \n87: ## 2. Difficulty — same rule for items and cards\n88: \n89: **Rule:** an item or card is `advanced` if answering it takes **3 or more steps**; otherwise `basic`.\n90: \n91: **One step** = one blank filled, one statement judged, or one line of algebra or arithmetic.\n92: \n93: > **Count only steps you can see:** blanks and statements in the question, lines in the answer/solution. Never count work you assume happens in someone's head.\n94: \n95: **Counting procedure.** Count the blanks, the True/False lines or checkboxes, and the numbered sub-parts that each carry their own answer — all visible in the question. Separately count the lines of algebra or arithmetic in the answer or solution. The step count is the larger of the two numbers, so that a blank filled by one line of algebra is one act, not two.\n96: \n97: > **This item only (v1):** count only this item's own blanks, statements and answer lines. Blanks of other sub-parts printed in the same code block do not count (e.g. `fa24_q2_d_iv` fills blank (iv) only: 1 step). If the answer text also contains the solution of another sub-part, ignore those lines (e.g. `fa24_q5_d_ii`: only the lines under \"Subpart (ii)\" count).\n98: >\n99: > **Never add the two counts (v1):** take the larger one. `sp23_q3_a` has 2 answers (θ0, θ1) and 2 answer lines → 2 steps → `basic`.\n100: \n101: **Split on the 30: 9 advanced (30%), 21 basic (70%).**\n102: \n103: | | advanced | basic | total |\n104: |---|---|---|---|\n105: | `recall` | 6 | 8 | 14 |\n106: | `compute` | 2 | 8 | 10 |\n107: | `code` | 1 | 5 | 6 |\n108: | `other/unclear` | 0 | 0 | 0 |\n109: \n110: Advanced: `sp24_q9_a`, `fa23_q1_a`, `fa23_q3_a`, `fa24_q6_e`, `fa24_q8_b_ii`, `sp23_q7_c`, `sp23_q7_e`, `sp25_q3_b`, `sp25_q4_d`.\n111: \n112: **Change from the points rule:** four items drop from advanced to basic — `sp24_q1_a`, `fa23_q3_c`, `fa23_q3_d`, `fa24_q3_c_ii`. Each has one or two answer slots and little visible algebra, so the points they carried no longer count.\n113: \n114: **Borderline items**\n115: \n116: - Two steps, one below the line, and they would flip if the algebra behind each blank were counted separately: `fa23_q3_c` (two blanks, and the solution line \"6+2+2+1 = 11 … 11 - 3 = 8\" holds two arithmetic acts), `fa24_q1_d_ii` (two answers, where the first needs the excluded rows of both tables before they can be combined), `fa24_q7_c_ii` (one blank, two answer lines: the score, then the variance).\n117: - Exactly three, on the line: `fa24_q8_b_ii` (three True/False statements). It is advanced on the count of statements alone; the linkage distances behind each statement are not counted, per the rule above.\n118: \n119: **Known cost of dropping points.** The rule measures how many acts an answer contains, not how hard any one act is. `fa24_q3_c_ii` — a single regex blank, 2 points — is now `basic`, while `fa24_q6_e` — four True/False statements that many students answer by inspection — is `advanced`. **I am not sure** this is the ranking you want; if it is not, the fix is a second clause, not a new label.\n120: \n121: ---\n122: \n123: ## 3. Flashcards\n124: \n125: Same labels, same rule, no special cases. A card has front = question, back = answer, so `recall` and `compute` read off the back directly.\n126: \n127: | card front | card back | type | difficulty |\n128: |---|---|---|---|\n129: | \"What does the granularity of a table mean?\" | \"What one row of the table represents.\" | `recall` | basic (1 statement) |\n130: | \"What is the variance of 0.5Z + 10 when Var(Z) = 525?\" | \"0.25 × 525 = 131.25\" | `compute` | basic (1 arithmetic line) |\n131: | \"Write a pandas line giving the top 5 flavour–crust means.\" | \"pies.groupby(['flavor','crust']).mean().head()\" | `code` | basic (1 blank) |\n132: | \"Compute Var(K̄ − D̄) in terms of σ² and n, m.\" | five algebra lines | `compute` | advanced (≥3 lines) |\n133: \n134: A multiple-choice item converted to a card keeps the label it had as an item: strip the options and the work needed is unchanged. That is the reason `choose` had to go.\n135: \n136: ---\n137: \n138: ## 4. All 30 items labelled\n139: \n140: | item_id | type | difficulty | needs_figure |\n141: |---|---|---|---|\n142: | sp24_q1_a | recall | basic | no |\n143: | sp24_q9_a | recall | advanced | yes |\n144: | fa23_q1_a | recall | advanced | no |\n145: | fa23_q2_c | recall | basic | no |\n146: | fa23_q3_a | code | advanced | no |\n147: | fa23_q3_c | compute | basic | no |\n148: | fa23_q3_d | compute | basic | no |\n149: | fa24_q1_c_ii | recall | basic | yes |\n150: | fa24_q1_d_ii | compute | basic | no |\n151: | fa24_q1_g_i | code | basic | no |\n152: | fa24_q2_b_iii | code | basic | no |\n153: | fa24_q3_c_ii | code | basic | no |\n154: | fa24_q3_f | recall | basic | no |\n155: | fa24_q3_h | recall | basic | no |\n156: | fa24_q6_e | recall | advanced | no |\n157: | fa24_q7_c_i | compute | basic | yes |\n158: | fa24_q7_c_ii | compute | basic | yes |\n159: | fa24_q7_c_iii | compute | basic | yes |\n160: | fa24_q8_a_i | recall | basic | no |\n161: | fa24_q8_b_ii | recall | advanced | no |\n162: | fa25_q1_b_i | recall | basic | no |\n163: | fa25_q1_d_ii | code | basic | no |\n164: | fa25_q1_d_iv | code | basic | no |\n165: | fa25_q6_c | compute | basic | no |\n166: | sp23_q7_c | compute | advanced | no |\n167: | sp23_q7_e | recall | advanced | no |\n168: | sp25_q2_c_i | recall | basic | no |\n169: | sp25_q3_b | compute | advanced | no |\n170: | sp25_q4_c_iii | compute | basic | no |\n171: | sp25_q4_d | recall | advanced | no |\n172: \n173: `needs_figure` rule: `yes` only if the graded answer cannot be produced from the item's text alone — it depends on a plot, diagram, or table image. Mentioning a figure is not enough. Still 5 items: the PCA scatterplots (`sp24_q9_a`), the KDE bandwidth plots (`fa24_q1_c_ii`), and the three PCA-output questions (`fa24_q7_c_i`, `_ii`, `_iii`). Items that say \"shown below\" but are answerable from prose stay `no`.\n174: \n175: > **Cues for `yes` (v1):** label `yes` when the question says \"based on the plot / figure / graph\" (e.g. `sp25_q3_c`), or when the answer needs something that only appears in a missing table or figure, such as column names or values read off a plot (e.g. `fa23_q1_b`: the primary key is a column name, and the columns are only in the missing table).\n176: \n177: ---\n178: \n179: ## 5. Choices made\n180: \n181: 1. `recall` absorbs conceptual judgement, including plot reading with no arithmetic.\n182: 2. `fa24_q7_c_iii` kept as `compute` on the strength of its numeric output.\n183: 3. Steps counted as acts; a blank supported by one arithmetic line is one act, not two.\n184: 4. Step count taken from the larger of the question-side and answer-side counts, so tag-only items are not credited with unseen work.\n185: 5. `needs_figure` judged by the answer's information needs.\n186: \n187: **Provenance.** The counts in this file come from reading `courses/data100/derived/dev_items.csv` (30 rows) directly; no script and no file in `courses/data100/results/` was written, which is a deliberate exception to AGENTS.md rule 3. To make every number reproducible, add `src/01_label_counts.py` and `courses/data100/results/label_counts.csv`.\n188: \n189: ---\n190: \n191: ## 6. Output reminder\n192: \n193: **Allowed labels**\n194: \n195: - `type`: `recall` | `compute` | `code` | `other/unclear`\n196: - `difficulty`: `basic` | `advanced`\n197: - `needs_figure`: `yes` | `no`\n198: \n199: **Output format** — one row per item, no other values, no extra columns:\n200: \n201: ```\n202: item_id, type, difficulty, needs_figure, evidence\n203: ```\n204: \n205: `evidence` = words copied verbatim from the item that justify `type` and `needs_figure`, in quotes, max ~25 words. Example:\n206: \n207: ```\n208: fa25_q1_d_ii, code, basic, no, \"Fill in the blank below\" / \"SELECT ____(i)____ FROM teams WHERE ____(ii)____\"\n209: ```\n210: \n211: Anything you cannot defend from question plus answer alone goes to `other/unclear` with the reason in `evidence`, never to a best guess.\n212: \n213: ---\n214: \n215: ## 7. Changes from v0 (blind check, 11/30/2026)\n216: \n217: Check set: 20 items (`courses/data100/hand/check_items.csv`, seed 44), labelled by me blind with v0 (`courses/data100/hand/check_items_me.csv`, committed before the model ran), then by DeepSeek V4.1 Flash Free with v0 in Plan mode (`check_labels_model.csv`).\n218: \n219: | dimension | agreement | Cohen's kappa |\n220: |---|---|---|\n221: | type | 20/20 | 1.00 |\n222: | difficulty | 18/20 | 0.79 |\n223: | needs_figure | 18/20 | −0.05 (only 1 `yes` each, so kappa is not informative) |\n224: \n225: Computed by Claude (checking assistant) for this check; to be recomputed by `src/07_agreement.py`.\n226: \n227: Disagreements and their cause:\n228: - `fa24_q5_d_ii` (me basic, model advanced): the answer text also holds the solution of sub-part (i); the model counted those lines. → rule \"This item only\".\n229: - `sp23_q3_a` (me basic, model advanced): the model added the answer count and the line count. → rule \"Never add the two counts\".\n230: - `fa23_q1_b` (me yes, model no): the answer is a column name that only appears in the missing table. → cues for `yes`.\n231: - `sp25_q3_c` (me no, model yes): the question says \"Based on the plot\"; my label was wrong. → cues for `yes`.\n232: \n233: Ambiguities the model flagged where we agreed, now written down: blanks of other sub-parts in a shared code block (`fa24_q2_d_iv`); a numeric answer without visible arithmetic (`sp23_q1_h`).\n234: \n235: The labels of the 30 dev items in section 4 are unchanged by these clarifications."
+       }
+      ],
+      "metadata": {
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": 1796243047968,
+      "ran": 1796243048174,
+      "completed": 1796243048183
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "47e163ba0ae97cc9fbf42fcfc99121daa63c5f32",
+    "end": "47e163ba0ae97cc9fbf42fcfc99121daa63c5f32",
+    "files": []
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 3924,
+    "output": 51,
+    "reasoning": 32,
+    "cache": {
+     "read": 4736,
+     "write": 0
+    }
+   },
+   "id": "msg_2386dc0290014Rdp6FkUCIwC8P",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796243048374,
+    "firstToken": 1796243049401,
+    "streamed": 1796243050124,
+    "completed": 1796243050375
+   },
+   "agent": "labeller",
+   "model": {
+    "id": "deepseek-v4.1-flash",
+    "providerID": "opencode-go",
+    "variant": "label"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "Now check the output path and read the batch.",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796243049402,
+      "completed": 1796243050119
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call_c8e83150c7c2446f93f606db",
+     "name": "read",
+     "executed": false,
+     "state": {
+      "status": "error",
+      "input": {
+       "path": "C:\\Users\\ogguo\\my-analysis\\courses\\data100_run3\\derived\\labels\\batch_003.csv"
+      },
+      "error": {
+       "type": "tool.execution",
+       "message": "File not found: C:\\Users\\ogguo\\my-analysis\\courses\\data100_run3\\derived\\labels\\batch_003.csv\n\nDid you mean one of these?\nC:\\Users\\ogguo\\my-analysis\\courses\\data100_run3\\derived\\labels\\batch_001.csv\nC:\\Users\\ogguo\\my-analysis\\courses\\data100_run3\\derived\\labels\\batch_002.csv"
+      }
+     },
+     "time": {
+      "created": 1796243049504,
+      "ran": 1796243050121,
+      "completed": 1796243050131
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call_a5df3370d4cc413da6c9d0f1",
+     "name": "read",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "path": "C:\\Users\\ogguo\\my-analysis\\courses\\data100_run3\\derived\\label_batches\\batch_003.csv"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Read file C:\\Users\\ogguo\\my-analysis\\courses\\data100_run3\\derived\\label_batches\\batch_003.csv, lines 1-21\n1: id,kind,question,answer\n2: L18_C06,card,\"For two independent dice rolls X1 and X2, how do Var(2X1) and Var(X1 + X2) compare?\",\"Var(2X1) = 2²Var(X1) = 4Var(X1), while Var(X1 + X2) = Var(X1) + Var(X2) + 2Cov(X1,X2) = 2Var(X1), because X1 and X2 are independent.\"\n3: L21_C25,card,What do common table expressions (CTEs) allow you to do?,\"Compose multiple queries: each CTE is defined with WITH table_name AS (SELECT ...), and the final query can SELECT FROM those table names.\"\n4: L11_C21,card,What does the residual plot of a good regression look like?,It shows no pattern.\n5: fa24_q6_a,exam_item,\"6 But Would O-Ski Lose? [17 points] The dataset hockey_record describes the performance data of ice hockey teams across many games. The columns of hockey_record are as described below: • team_name: The team name. (type = str) • game_id: The ID of the game. (type = np.int64) • aggressiveness: The team’s aggressiveness in this game. All values are between 0 and 10 inclusive, with 0 being the least aggressive. (type = np.float32) • luck: The luckiness of the team in this game. All values are between 0 and 10 inclusive, with 0 being the least lucky. (type = np.float32) • defensiveness: The defensiveness of the team in this game. All values are between 0 and 10 inclusive, with 0 being the least defensive. (type = np.float32) • won: Indicates if the team won the game: 0 for a loss and 1 for a win. (type = int) A sample of hockey_record is shown below: (a) Evaluate the following statements about training a logistic regression model on a lin- early separable dataset. ⃝ True ⃝ False It is possible to find a classifier that achieves 100% accuracy. ⃝ True ⃝ False For all linearly separable datasets, there exists a finite number of op- timal solutions for model parameters.\",⃝ True | ⃝ False\n6: L06_C05,card,How do pandas str methods differ from base Python string operations?,\"Pandas str methods are vectorized: Series.str.<string_operation>() applies the operation to every string in the Series at once, without looping. The .str accessor works like .dt.\"\n7: L20_C28,card,What does the DEFAULT constraint do?,It provides a default value that is used when the user does not specify a value on insertion.\n8: L03_C25,card,What does the Series.value_counts() method return?,\"The number of times each unique value appears, as a sorted Series.\"\n9: L14_C09,card,How is the tangent slope at the current point obtained?,By taking the derivative at that point.\n10: L03_C29,card,What does the key argument of .sort_values() do when it is given a lambda?,\"It applies the anonymous function to the sorting column, effectively creating a temporary column with the length of each name, sorting on it, and then dropping it.\"\n11: L20_C08,card,What does the AS keyword do in a SELECT clause?,\"It renames a selected column, giving it an alias; SELECT cute AS cuteness returns the cute column under the name cuteness.\"\n12: L11_C25,card,How are log(Age) predictions converted into Age predictions?,\"Exponentiate the log(Age) predictions; the log predictions are linear in Length, but the Age predictions are not.\"\n13: fa24_q3_e_ii,exam_item,\"3 Skater and Critic [18 points] We have skate_record, a DataFrame where each row describes a skating performance with the following columns: • critic_1: Critic 1’s rating on the performance. (type = numpy.int64) • critic_2: Critic 2’s rating on the performance. (type = numpy.int64) • comment: An audience comment on that performance. (type = str) • self_rating: The skater’s self-rating on the performance. (type = numpy.int64) All ratings are between 0 to 100 inclusive. A sample of skate_record is shown below: (e) We now use the following model to predict self_rating: d (cid:92) (cid:88) self _rating ˆ ˆ (critic_1)i = θ + θ × 0 i i=1 and trains it with L2 regularization and hyper-parameter λ. We perform 4-fold cross-validation and find the following table of cross-validation errors for each (λ, d) pair: λ = 0.01 λ = 0.05 λ = 0.1 d = 1 5.5 1.6 2.5 d = 2 5 0.6 3.3 d = 3 6.5 3.5 6.3 (ii) From the above table, which pair of hyperparameters (λ,d) is expected to lead to the highest model bias squared? Answer: (λ = _________, d = _________)\",\n14: fa24_q1_e_iii,exam_item,\"1 Welcome to the Olympics [10 points] DATA C100 staff are hosting a Winter Olympics event. All attendees and their tickets are described in the DataFrame named ticket. Each attendee has one ticket. If attendees bought jackets in the event shop, the number of jackets they bought is recorded in the DataFrame named jacket. Each row of jacket describes one unique attendee. The columns of ticket are as described below: • passport_id: The attendee’s passport ID. (type = str) • name: The attendee’s name. Attendees with different passport IDs may have the same name. (type = str) • ticket_type: The attendee’s ticket type. Values can be either \"\"Economy\"\", \"\"Standard\"\", or \"\"VIP\"\", listed in order of increasing price. (type = str) The columns of jacket are as described below: • passport_id: The attendee’s passport ID. (type = str) • name: The attendee’s name. Attendees with different passport IDs may have the same name. (type = str) • collar_size: The attendee’s jacket collar size. (type = np.float32) • num_jacket_bought: The number of jackets the attendee bought. (type = np.int64) Above is a sample of ticket Above is a sample of jacket (e) Aneesh wants to produce a contour plot that visualizes the joint distribution of collar_size and num_jacket_bought from jacket_miss. Fill all missing values with 0. Do not include any datapoint where the value of num_jacket_bought is higher than 10. Fill in the blanks to achieve this: df_to_plot = jacket_miss._____________(i)_____________ _____________(ii)_____________( data = df_to_plot_____________(iii)_______________, x = \"\"collar_size\"\", y=\"\"num_jacket_bought\"\" ) (iii) Fill in blank (iii):\",\"[df_to_plot[\"\"num_jacket_bought\"\"] <= 10] If use jointplot above, must attach , kind=\"\"kde\"\" after the indexing.\"\n15: fa24_q1_b_ii,exam_item,\"1 Welcome to the Olympics [10 points] DATA C100 staff are hosting a Winter Olympics event. All attendees and their tickets are described in the DataFrame named ticket. Each attendee has one ticket. If attendees bought jackets in the event shop, the number of jackets they bought is recorded in the DataFrame named jacket. Each row of jacket describes one unique attendee. The columns of ticket are as described below: • passport_id: The attendee’s passport ID. (type = str) • name: The attendee’s name. Attendees with different passport IDs may have the same name. (type = str) • ticket_type: The attendee’s ticket type. Values can be either \"\"Economy\"\", \"\"Standard\"\", or \"\"VIP\"\", listed in order of increasing price. (type = str) The columns of jacket are as described below: • passport_id: The attendee’s passport ID. (type = str) • name: The attendee’s name. Attendees with different passport IDs may have the same name. (type = str) • collar_size: The attendee’s jacket collar size. (type = np.float32) • num_jacket_bought: The number of jackets the attendee bought. (type = np.int64) Above is a sample of ticket Above is a sample of jacket (b) Xiaorui wants to know about attendee’s experiences buying jackets. He sent a survey to all attendees in ticket. (ii) What is the population of this survey? ⃝ All attendees who own a ticket to the event. ⃝ All attendees who visited the event shop. ⃝ Attendees who have bought jackets in the event shop.\",⃝ Attendees who have bought jackets in the event shop.\n16: L22_C23,card,Why does squared loss make gradient descent unreliable for logistic regression?,\"The loss surface is non-convex, so it is not greater than 0 for all θ; gradient descent gets stuck in local minima and different initial guesses yield different optimal estimates.\"\n17: L19_C22,card,\"If the goal is inference about the coefficient on college degree, is it appropriate to add an indicator for living in a college town to the model?\",\"Probably not: adding new terms to a regularized model often improves predictive performance, but that gain does not make the term appropriate when the goal is inference about the degree coefficient.\"\n18: L25_C08,card,What minimization problem is equivalent to maximizing the variance of the projected points in PCA?,Minimizing the sum of squared perpendicular distances from the data points to the line.\n19: L24_C27,card,What are the drawbacks of inertia as a clustering loss function?,\"Inertia always decreases as k increases, so it does not penalize overfitting, and it does not consider whether clusters are well-separated or non-spherical; lower inertia indicates tighter clusters.\"\n20: L22_C08,card,Why is the sigmoid function a better choice than e^x for turning a real-valued input into a probability?,\"The sigmoid is S-shaped and maps -∞ to 0 and ∞ to 1, so its outputs lie between 0 and 1, whereas e^x maps positive inputs to values greater than 1, outside [0, 1].\"\n21: L11_C11,card,What does the constant model RMSE of 7.72 versus the SLR RMSE of 4.31 indicate about the constant model fit?,\"That the constant model has a poorer fit than the linear model, using RMSE as the metric.\""
+       }
+      ],
+      "metadata": {
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": 1796243049865,
+      "ran": 1796243050123,
+      "completed": 1796243050137
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "47e163ba0ae97cc9fbf42fcfc99121daa63c5f32",
+    "end": "47e163ba0ae97cc9fbf42fcfc99121daa63c5f32",
+    "files": []
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 5028,
+    "output": 119,
+    "reasoning": 10,
+    "cache": {
+     "read": 8576,
+     "write": 0
+    }
+   },
+   "id": "msg_2386dc7b1001TJcCsGVYJWMoEX",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796243050389,
+    "firstToken": 1796243051457,
+    "streamed": 1796243119949,
+    "completed": 1796243120514
+   },
+   "agent": "labeller",
+   "model": {
+    "id": "deepseek-v4.1-flash",
+    "providerID": "opencode-go",
+    "variant": "label"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "The output doesn't exist. 20 rows. Let me label each.\n\nRow 2: L18_C06, card. Question: \"For two independent dice rolls X1 and X2, how do Var(2X1) and Var(X1 + X2) compare?\" Answer: \"Var(2X1) = 2²Var(X1) = 4Var(X1), while Var(X1 + X2) = Var(X1) + Var(X2) + 2Cov(X1,X2) = 2Var(X1), because X1 and X2 are independent.\"\n\nType: compute — algebra lines combining symbols visible. Steps: question side: 0 blanks, no sub-parts → 0. Answer side: lines of algebra: \"Var(2X1) = 2²Var(X1) = 4Var(X1)\" is one line (one chain of equalities = 1 line? It's written within a sentence). Hmm. Count lines of algebra or arithmetic in the answer. The answer contains two equation chains: `Var(2X1) = 2²Var(X1) = 4Var(X1)` and `Var(X1 + X2) = Var(X1) + Var(X2) + 2Cov(X1,X2) = 2Var(X1)`. That's 2 lines → 2 steps → basic. Could arguably count three: Var(2X1)=4Var(X1) as one, and the variance sum formula as another, then 2Var(X1) as another. But reasonable count is 2 equation chains. Steps = 2, basic.\n\nNeeds figure: no.\n\nEvidence: two spans: `Var(2X1) = 2²Var(X1) = 4Var(X1)` / `= 2Var(X1)`. Need character-exact. First span appears in answer. Second: \"Var(X1 + X2) = Var(X1) + Var(X2) + 2Cov(X1,X2) = 2Var(X1)\" is a span; use it but words count fine. Total words: span1: \"Var(2X1) = 2²Var(X1) = 4Var(X1)\" = 5 tokens. span2 = 11 tokens. Total 16 ≤ 25. Note evidence contains commas → needs quoting. Contains no double quotes.\n\nCareful with the exact character ² — copy as printed.\n\nRow 3: L21_C25: \"What do common table expressions (CTEs) allow you to do?\" Answer: \"Compose multiple queries: each CTE is defined with WITH table_name AS (SELECT ...), and the final query can SELECT FROM those table names.\"\n\nType: The answer describes SQL text? The question asks what CTEs allow you to do — the answer is a description, mentioning syntax. Is the graded answer program text? No — it's a description/fact. The student answers by stating a property. So recall. The answer includes SQL fragment but it's explanation, not the answer to write. Hmm, the answer is a sentence describing that each CTE is defined with WITH... It's \"recall\" — a fact/property, no arithmetic. Steps: 0 blanks, 0 statements → question side 0; answer side: no algebra lines. Steps 0 → basic. Hmm, that's allowed: steps 0 is possible? Instructions say steps whole number 0 or more; difficulty basic when 0,1,2. The skill says for other/unclear count visible steps; for recall with no slots, 0 seems right? Hmm. A card with no blanks: question side 0, answer side 0 → steps 0 → basic. The codebook table example: card \"What does granularity mean?\" basic (1 statement). Hmm, they counted a statement. But a card front question isn't a printed answer slot. Codebook §3: \"what does granularity mean?\" — basic (1 statement). So maybe treat a card's single question as 1 answer act → 1 step. That's reasonable: the card asks one thing, one statement produced.\n\nFor cards generally: one question → 1 step. But multi-part cards? E.g., row 2 (L18_C06) asks comparison of two things; answer side 2 lines → 2.\n\nI think for cards, count 1 per distinct answer being produced if visible... The codebook says count blanks/statements visible in question. A card front like \"What does X do?\" carries one answer, so 1 step, basic. That matches the codebook example \"basic (1 statement)\".\n\nConsistency: I'll count a simple single-question card as 1 step. That still yields basic for steps 1.\n\nRow 3: recall, basic, steps 1, no.\n\nEvidence: \"Compose multiple queries\" — hmm, first span should carry type. Better: `each CTE is defined with WITH table_name AS (SELECT ...)`. That's fine and contains no comma until \"and the final query\". Span: \"each CTE is defined with WITH table_name AS (SELECT ...)\" — appears exactly in answer. Yes.\n\nSecond span maybe not needed. Use one span. Contains no comma? \"each CTE is defined with WITH table_name AS (SELECT ...)\" — no comma, no quote → bare field. Good.\n\nWait — should type be `code` because the item involves SQL? No: graded answer is a sentence describing what CTEs allow, not SQL text to write. Recall.\n\nRow 4: L11_C21: \"What does the residual plot of a good regression look like?\" Answer: \"It shows no pattern.\" recall, 1 step, basic, no figure. Evidence: \"It shows no pattern.\" — exact from answer. Contains period only, bare.\n\nRow 5: fa24_q6_a, exam_item. Big stem. Question: \"(a) Evaluate the following statements about training a logistic regression model on a linearly separable dataset. ⃝ True ⃝ False It is possible to find a classifier that achieves 100% accuracy. ⃝ True ⃝ False For all linearly separable datasets, there exists a finite number of optimal solutions for model parameters.\" Answer: \"⃝ True | ⃝ False\".\n\nHmm, the answer given is just \"⃝ True | ⃝ False\" — truncated/ambiguous? The question has two True/False statements. Answer given: \"⃝ True | ⃝ False\" — seems to show one answer? That's odd. But type: recall (judging statements about properties). Steps: question side: 2 True/False lines → 2 steps. Difficulty basic (2). needs_figure: question references \"A sample of hockey_record is shown below\" but the statements don't depend on it. Answerable from prose → no.\n\nType: recall — judging properties, no arithmetic. Steps 2 → basic.\n\nEvidence: pick \"It is possible to find a classifier that achieves 100% accuracy.\" Hmm must be exact span, and second span \"For all linearly separable datasets, there exists a finite number of op- timal solutions\" — note the hyphenation \"op- timal\" in the text. Better to keep evidence simple: span1 \"Evaluate the following statements about training a logistic regression model\" (10 tokens) and maybe \"It is possible to find a classifier that achieves 100% accuracy.\" Total tokens: 10 + 11 = 21. OK. Hmm, but does that justify needs_figure no? Fine.\n\nActually maybe evidence should include the two True/False pair to justify 2 steps: \"⃝ True ⃝ False It is possible to find a classifier that achieves 100% accuracy. ⃝ True ⃝ False\" — one span, tokens: ⃝(1) True(2) ⃝(3) False(4) It(5) is(6) possible(7) to(8) find(9) a(10) classifier(11) that(12) achieves(13) 100%(14) accuracy.(15) ⃝(16) True(17) ⃝(18) False(19) = 19 tokens. That's a good single span, justifying type (judging) and steps (2 lines). Let me use it. Need exact copy: \"⃝ True ⃝ False It is possible to find a classifier that achieves 100% accuracy. ⃝ True ⃝ False\". Check original: \"⃝ True ⃝ False It is possible to find a classifier that achieves 100% accuracy. ⃝ True ⃝ False For all linearly separable datasets...\" Yes.\n\nRow 6: L06_C05: \"How do pandas str methods differ from base Python string operations?\" Answer: \"Pandas str methods are vectorized: Series.str.<string_operation>() applies the operation to every string in the Series at once, without looping. The .str accessor works like .dt.\"\n\nType: recall — explaining a difference; answer mentions method syntax but not writing code. Hmm. Is the graded answer program text? No, it's a description. recall. Steps 1, basic, no figure.\n\nEvidence: \"Pandas str methods are vectorized\" — exact. Maybe include \"applies the operation to every string in the Series at once\". Two spans: \"Pandas str methods are vectorized: Series.str.<string_operation>() applies the operation to every string in the Series at once\" — one span, 17 tokens? Count: Pandas1 str2 methods3 are4 vectorized:5 Series.str.<string_operation>()6 applies7 the8 operation9 to10 every11 string12 in13 the14 Series15 at16 once,17 → 17 tokens. Contains comma → quote field. No double quotes. Fine.\n\nRow 7: L20_C28: \"What does the DEFAULT constraint do?\" Answer: \"It provides a default value that is used when the user does not specify a value on insertion.\" recall, 1 step, basic, no. Evidence: answer sentence.\n\nRow 8: L03_C25: \"What does the Series.value_counts() method return?\" Answer: \"The number of times each unique value appears, as a sorted Series.\" recall (definition of return value; no arithmetic). 1 step, basic, no. Evidence: answer sentence — contains comma → quote.\n\nRow 9: L14_C09: \"How is the tangent slope at the current point obtained?\" Answer: \"By taking the derivative at that point.\" recall (no numbers combined; it's a method statement). 1 step, basic, no. Hmm — is this \"compute\"? No arithmetic. recall. Evidence: \"By taking the derivative at that point.\"\n\nRow 10: L03_C29: \"What does the key argument of .sort_values() do when it is given a lambda?\" Answer: \"It applies the anonymous function to the sorting column, effectively creating a temporary column with the length of each name, sorting on it, and then dropping it.\" recall — describes behavior; not program text. 1 step basic no. Evidence: \"It applies the anonymous function to the sorting column\" (contains comma, quote).\n\nRow 11: L20_C08: \"What does the AS keyword do in a SELECT clause?\" Answer: \"It renames a selected column, giving it an alias; SELECT cute AS cuteness returns the cute column under the name cuteness.\" recall. Evidence: \"It renames a selected column, giving it an alias\" — comma → quote.\n\nRow 12: L11_C25: \"How are log(Age) predictions converted into Age predictions?\" Answer: \"Exponentiate the log(Age) predictions; the log predictions are linear in Length, but the Age predictions are not.\" recall (no numbers combined; describes transformation). Hmm, is it compute? No numbers combined. recall. Steps 1 basic no. Evidence: \"Exponentiate the log(Age) predictions\".\n\nRow 13: fa24_q3_e_ii, exam_item. Question: model info with corrupted LaTeX: \"d (cid:92) (cid:88) self _rating ˆ ˆ (critic_1)i = θ + θ × 0 i i=1\" — corrupted. Then: \"We perform 4-fold cross-validation and find the following table of cross-validation errors for each (λ, d) pair: λ = 0.01 λ = 0.05 λ = 0.1 d = 1 5.5 1.6 2.5 d = 2 5 0.6 3.3 d = 3 6.5 3.5 6.3 (ii) From the above table, which pair of hyperparameters (λ,d) is expected to lead to the highest model bias squared? Answer: (λ = _________, d = _________)\"\n\nType: The question asks which pair leads to highest model bias squared — recall-ish judgement from the table (higher bias = lower complexity = smaller d? choosing d=1). No arithmetic — the table values are read, not combined. Codebook: fa24_q8_a_i (coordinates given, key is just a label) → recall. So recall.\n\nSteps: question side: 2 blanks (λ = ____, d = ____). Hmm — are those two answer slots? Yes, \"Answer: (λ = ____, d = ____)\" holds two blank runs. Per codebook, one blank = 1 step, but a pair answering one thing counts as...? Hmm. The question asks for one pair; two blanks filled. §2 counts blanks. I'd count 2 steps → basic. Alternatively 1 step since one choice. Let me think: the blanks are two separate answer slots (λ value, d value), so 2.\n\nAnswer side: no answer text (answer is blank). So steps = 2 → basic.\n\nNeeds_figure: The table is printed in text (values visible in the item: \"λ = 0.01 λ = 0.05 λ = 0.1 d = 1 5.5 1.6 2.5...\"), so answerable from text. But careful — the table in the item text is given as values in sequence; you can read it. So no. Hmm, but does the item depend on the model formula which is corrupted (\"d (cid:92) (cid:88) self _rating ˆ ...\")? The question doesn't need the formula to answer. The demand: pick pair with highest bias squared from table. Clear enough. Type recall.\n\nHmm — but should this be other/unclear because the formula is corrupted? The graded part (ii) is answerable from the table and the concept of bias. The demand is clear. The corrupted formula is context. I'll label recall, steps 2, basic, no figure.\n\nEvidence: first span: \"which pair of hyperparameters (λ,d) is expected to lead to the highest model bias squared?\" (14 tokens) plus \"Answer: (λ = _________, d = _________)\" (8 tokens) = 22 tokens. Contains commas → quoted. No double quotes. Good. But wait, needs_figure no justification isn't needed strictly; evidence carries type primarily.\n\nHmm, but table presence: the answer needs values read off a table — but the table is in the item text (not an image). The rule: \"when the answer needs something that only appears in a missing table or figure\". Here the table is present in text. So no.\n\nRow 14: fa24_q1_e_iii, exam_item. Question: ... (e) \"... Fill in the blanks to achieve this: df_to_plot = jacket_miss._____________(i)_____________ _____________(ii)_____________( data = df_to_plot_____________(iii)_______________, x = \"collar_size\", y=\"num_jacket_bought\" ) (iii) Fill in blank (iii):\" Answer: `[df_to_plot[\"num_jacket_bought\"] <= 10] If use jointplot above, must attach , kind=\"kde\" after the indexing.`\n\nType: code — the blank is a code position; answer is a pandas expression. Steps: this item only — blank (iii) only: 1 step. (The parenthetical says fill blank (iii).) Answer side: answer contains an indexing expression — is it a \"line of algebra or arithmetic\"? No. So steps = 1 → basic.\n\nNeeds figure: no — the plot isn't needed.\n\nEvidence: \"Fill in blank (iii):\" — exact from question. And maybe second span with the answer code. Use two spans? First \"Fill in blank (iii):\" then second span could be `[df_to_plot[\"num_jacket_bought\"] <= 10]`. That has double quotes → field quoted, inner doubled. Token count fine.\n\nRow 15: fa24_q1_b_ii, exam_item. Question: \"(b) Xiaorui wants to know about attendee's experiences buying jackets. He sent a survey to all attendees in ticket. (ii) What is the population of this survey? ⃝ All attendees who own a ticket to the event. ⃝ All attendees who visited the event shop. ⃝ Attendees who have bought jackets in the event shop.\" Answer: \"⃝ Attendees who have bought jackets in the event shop.\"\n\nType: recall — choose-one conceptual. Steps: choose-one item = 1 step. basic. Needs figure: no.\n\nEvidence: \"What is the population of this survey?\" (7 tokens). Maybe add \"⃝ Attendees who have bought jackets in the event shop.\" Good for type. Total 15 tokens. Contains no comma? \"⃝ Attendees who have bought jackets in the event shop.\" no comma. And \"What is the population of this survey?\" no comma → bare field.\n\nRow 16: L22_C23: \"Why does squared loss make gradient descent unreliable for logistic regression?\" Answer: \"The loss surface is non-convex, so it is not greater than 0 for all θ; gradient descent gets stuck in local minima and different initial guesses yield different optimal estimates.\" recall. 1 step basic no. Evidence: \"The loss surface is non-convex\" (comma after? \"non-convex, so\" — span \"The loss surface is non-convex\" no comma) → bare.\n\nRow 17: L19_C22: \"If the goal is inference about the coefficient on college degree, is it appropriate to add an indicator for living in a college town to the model?\" Answer: \"Probably not: adding new terms to a regularized model often improves predictive performance, but that gain does not make the term appropriate when the goal is inference about the degree coefficient.\" recall — judgement. 1 step basic no. Evidence: \"Probably not: adding new terms to a regularized model often improves predictive performance\" — contains comma → quote. Good, 14 tokens.\n\nRow 18: L25_C08: \"What minimization problem is equivalent to maximizing the variance of the projected points in PCA?\" Answer: \"Minimizing the sum of squared perpendicular distances from the data points to the line.\" recall — states equivalence, no algebra shown. Hmm, is this compute? No numbers/symbols combined. recall. Steps 1 basic no. Evidence: answer sentence (no comma).\n\nRow 19: L24_C27: \"What are the drawbacks of inertia as a clustering loss function?\" Answer: \"Inertia always decreases as k increases, so it does not penalize overfitting, and it does not consider whether clusters are well-separated or non-spherical; lower inertia indicates tighter clusters.\" recall. Steps: one question → 1... but the answer lists multiple drawbacks. Question side: 1 question. Count 1 → basic. Hmm, could count 2 drawbacks. Rule counts visible slots, not list items. 1 step. basic. Evidence: \"Inertia always decreases as k increases\" (6 tokens).\n\nRow 20: L22_C08: \"Why is the sigmoid function a better choice than e^x for turning a real-valued input into a probability?\" Answer: \"The sigmoid is S-shaped and maps -∞ to 0 and ∞ to 1, so its outputs lie between 0 and 1, whereas e^x maps positive inputs to values greater than 1, outside [0, 1].\" recall — property/explanation, no arithmetic combining. Hmm, there are numbers (0, 1) but nothing combined. recall. 1 step basic no. Evidence: \"The sigmoid is S-shaped and maps -∞ to 0 and ∞ to 1\" (contains comma? \"to 1, so\" — span ends at \"1\" before comma, fine) → bare. Actually the span \"The sigmoid is S-shaped and maps -∞ to 0 and ∞ to 1\" — no comma. 13 tokens.\n\nRow 21: L11_C11: \"What does the constant model RMSE of 7.72 versus the SLR RMSE of 4.31 indicate about the constant model fit?\" Answer: \"That the constant model has a poorer fit than the linear model, using RMSE as the metric.\" Numbers appear (7.72, 4.31) but they are compared, not combined. Is that \"compute\"? The visible test: numbers combined — comparison of two numbers given in the question; the answer says \"poorer fit\". Codebook example: `fa24_q1_c_ii` (asks about α = 0.1/0.5/1.5 but only compares curve smoothness) → recall. So comparing given numbers, no calculation → recall. Steps 1 basic no. Evidence: \"That the constant model has a poorer fit than the linear model\" (comma → quote).\n\nNow, revisit cards steps: I'm assigning 1 for single-question cards. Is that defensible? The alternative is 0 (no blanks, no answer lines). Codebook §3 shows \"basic (1 statement)\" for a card front question. So 1 is defensible. But what about cards whose answer lists multiple things, like L24_C27 (three drawbacks) — still 1 question. Fine.\n\nRow 2 L18_C06: answer side 2 equation chains → steps 2. basic.\n\nLet me double check whether the question side counts for row 2: \"how do Var(2X1) and Var(X1 + X2) compare?\" — no blanks, but two things compared... If counting \"one statement judged\"? Not a True/False. Keep steps 2 from answer side.\n\nNow check some evidence exactness against raw text. I need exact characters. Let me re-read specific rows carefully, especially the em dashes, curly quotes, weird chars.\n\nRow 5 (fa24_q6_a) exact text: \"(a) Evaluate the following statements about training a logistic regression model on a lin- early separable dataset. ⃝ True ⃝ False It is possible to find a classifier that achieves 100% accuracy. ⃝ True ⃝ False For all linearly separable datasets, there exists a finite number of op- timal solutions for model parameters.\"\n\nMy span: \"⃝ True ⃝ False It is possible to find a classifier that achieves 100% accuracy. ⃝ True ⃝ False\" — exact substring yes.\n\n19 tokens. Fine.\n\nRow 13 (fa24_q3_e_ii) span: \"which pair of hyperparameters (λ,d) is expected to lead to the highest model bias squared?\" — exact from \"From the above table, which pair of hyperparameters (λ,d) is expected to lead to the highest model bias squared?\" yes.\n\nSecond span: \"Answer: (λ = _________, d = _________)\" — exact: \"Answer: (λ = _________, d = _________)\" yes.\n\nRow 14 span: \"Fill in blank (iii):\" — question ends \"Fill in blank (iii):\" yes. Second span: `[df_to_plot[\"num_jacket_bought\"] <= 10]` in answer: \"[df_to_plot[\"\"num_jacket_bought\"\"] <= 10]\" — in raw CSV the answer is quoted with doubled quotes, so actual text is `[df_to_plot[\"num_jacket_bought\"] <= 10]`. Yes.\n\nNow formatting: fields with commas or quotes must be quoted, and inner quotes doubled.\n\nLet me construct each line.\n\n1. L18_C06: evidence `Var(2X1) = 2²Var(X1) = 4Var(X1) / Var(X1 + X2) = Var(X1) + Var(X2) + 2Cov(X1,X2) = 2Var(X1)` — contains commas → quote. No double quotes.\n\nLine: `L18_C06,compute,basic,2,no,\"Var(2X1) = 2²Var(X1) = 4Var(X1) / Var(X1 + X2) = Var(X1) + Var(X2) + 2Cov(X1,X2) = 2Var(X1)\"`\n\n2. L21_C25,recall,basic,1,no,each CTE is defined with WITH table_name AS (SELECT ...)\n— no comma? \"(SELECT ...)\" fine. Bare.\n\n3. L11_C21,recall,basic,1,no,It shows no pattern.\n\n4. fa24_q6_a,recall,basic,2,no, no comma in span → bare. But span has ⃝ and %. Bare ok.\n\n5. L06_C05: evidence \"Pandas str methods are vectorized: Series.str.<string_operation>() applies the operation to every string in the Series at once\" — contains comma? \"at once\" — I ended before the comma. Let me check: \"...at once, without looping.\" So span \"Pandas str methods are vectorized: Series.str.<string_operation>() applies the operation to every string in the Series at once\" has no comma. But it contains `<` `>` — fine. Bare.\n\nHmm, but is the span meaningful? Yes.\n\n6. L20_C28: \"It provides a default value that is used when the user does not specify a value on insertion.\" No comma → bare.\n\n7. L03_C25: \"The number of times each unique value appears, as a sorted Series.\" → comma → quote.\n\n8. L14_C09: \"By taking the derivative at that point.\" bare.\n\n9. L03_C29: \"It applies the anonymous function to the sorting column\" — comma follows in original (\"column, effectively\"). Span ends at \"column\" → no comma → bare.\n\n10. L20_C08: \"It renames a selected column, giving it an alias\" → comma → quote. Could add second span \"; SELECT cute AS cuteness returns the cute column under the name cuteness\"? Not needed.\n\n11. L11_C25: \"Exponentiate the log(Age) predictions\" bare.\n\n12. fa24_q3_e_ii: quoted.\n\n13. fa24_q1_e_iii: evidence `Fill in blank (iii): / [df_to_plot[\"num_jacket_bought\"] <= 10]` — contains double quotes → quote and double them: `\"Fill in blank (iii): / [df_to_plot[\"\"num_jacket_bought\"\"] <= 10]\"`.\n\n14. fa24_q1_b_ii: `What is the population of this survey? / ⃝ Attendees who have bought jackets in the event shop.` — no comma, no quote → bare. Hmm, but does it include a comma? No. Bare.\n\n15. L22_C23: \"The loss surface is non-convex\" bare → wait, check \"non-convex\" uses hyphen-minus? Text: \"The loss surface is non-convex, so it is not greater than 0 for all θ\". Yes.\n\n16. L19_C22: \"Probably not: adding new terms to a regularized model often improves predictive performance\" → comma → quote.\n\n17. L25_C08: \"Minimizing the sum of squared perpendicular distances from the data points to the line.\" bare.\n\n18. L24_C27: \"Inertia always decreases as k increases\" bare.\n\n19. L22_C08: \"The sigmoid is S-shaped and maps -∞ to 0 and ∞ to 1\" — no comma → bare. Wait the exact text: \"The sigmoid is S-shaped and maps -∞ to 0 and ∞ to 1, so its outputs lie between 0 and 1, whereas e^x maps positive inputs to values greater than 1, outside [0, 1].\" Span ends before comma. Bare.\n\n20. L11_C11: \"That the constant model has a poorer fit than the linear model\" → comma → quote.\n\nNow the tricky part: exact character fidelity for row 5 evidence (⃝ chars, spaces). In the raw file row 5 question: \"⃝ True ⃝ False It is possible to find a classifier that achieves 100% accuracy. ⃝ True ⃝ False For all linearly separable...\"\n\nAlso for row 15: \"⃝ All attendees who own a ticket to the event. ⃝ All attendees who visited the event shop. ⃝ Attendees who have bought jackets in the event shop.\" answer \"⃝ Attendees who have bought jackets in the event shop.\"\n\nGood.\n\nFor row 13: \"λ\" character and \"_________\" (nine underscores?). Let me count from the read output: \"Answer: (λ = _________, d = _________)\". Counting underscores in read: \"_________\" appears as 9. I must copy exactly. I'll trust copying from the read output string. Actually risky — I copied it from the read output above in my analysis; I'll reproduce carefully by copying the substring I typed from the read: \"Answer: (λ = _________, d = _________)\". In the read line 13 it appears as: `Answer: (λ = _________, d = _________)`. I'll copy that.\n\nSimilarly row 14: \"Fill in blank (iii):\".\n\nAlso verify row 13's \"hyperparameters (λ,d)\" — yes \"which pair of hyperparameters (λ,d) is expected\".\n\nNow, is row 13 evidence with two spans ≤25 words? 14 + 8 = 22. OK.\n\nRow 5 span tokens: let me recount: \"⃝\"1 \"True\"2 \"⃝\"3 \"False\"4 \"It\"5 \"is\"6 \"possible\"7 \"to\"8 \"find\"9 \"a\"10 \"classifier\"11 \"that\"12 \"achieves\"13 \"100%\"14 \"accuracy.\"15 \"⃝\"16 \"True\"17 \"⃝\"18 \"False\"19. Good.\n\nRow 1 tokens: span1 5, span2: Var(X1 1 +2 X2)3 =4 Var(X1)5 +6 Var(X2)7 +8 2Cov(X1,X2)9 =10 2Var(X1)11 → 16 total.\n\nNow write file.\n\nWait, double-check row 5 type and steps: two T/F statements → 2 steps. But the answer provided is \"⃝ True | ⃝ False\" which looks like an incomplete answer key. Does that make it other/unclear? The demand is clear: evaluate statements. Type recall. Steps from question side = 2. Fine.\n\nAlso row 5 needs_figure: mentions \"A sample of hockey_record is shown below:\" — sample table might be an image, but statements don't need it. no.\n\nRow 13 needs_figure: the CV error table appears in text form in the item. no.\n\nRow 14 needs_figure: no.\n\nRow 15: \"Above is a sample of ticket / Above is a sample of jacket\" — images; but part (ii) is conceptual about population, doesn't need the sample. no.\n\nNow write.\n\nColumns: id,type,difficulty,steps,needs_figure,evidence.\n\nLet me write with LF endings, one trailing newline.\n\nAlso check: any field with quote besides row 14? Row 13's span \"which pair of hyperparameters (λ,d)\" no quotes. Row 12? no quotes. Row 10? no. Row 6? no.\n\nLine 14 (row ordering): ids in input order: L18_C06, L21_C25, L11_C21, fa24_q6_a, L06_C05, L20_C28, L03_C25, L14_C09, L03_C29, L20_C08, L11_C25, fa24_q3_e_ii, fa24_q1_e_iii, fa24_q1_b_ii, L22_C23, L19_C22, L25_C08, L24_C27, L22_C08, L11_C11.\n\n20 rows.\n\nType counts: compute 1 (L18_C06); code 1 (fa24_q1_e_iii); recall 18. Wait rows: recall = all others: 20-2 = 18.\n\nDifficulty: all basic, steps: L18 2, others 1 except fa24_q6_a 2, fa24_q3_e_ii 2. All ≤2 → basic. 20 basic, 0 advanced.\n\nneeds_figure: all no.\n\nHmm, is anything advanced? None. That's fine — don't aim at a mix.\n\nLet me reconsider row 2 (L18_C06) more: could be advanced if counting 3 algebra lines: \"Var(2X1) = 2²Var(X1)\" then \"= 4Var(X1)\" then variance sum rule then \"= 2Var(X1)\". Per rule \"one line of algebra\" counted per line combining numbers/symbols. The answer is prose with two equation chains. I'd count 2. Basic.\n\nAlso reconsider whether L06_C05 answer should be `code`? The answer describes \"Series.str.<string_operation>()\" — that's an expression but it's a generic description, not program text to be written. Recall. Fine.\n\nL20_C08 answer contains SQL \"SELECT cute AS cuteness returns...\" — description of AS keyword; the student answers what it does, not write SQL. Recall. Good.\n\nL03_C29 — describes what key argument does; recall.\n\nNow write file.",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796243051459,
+      "completed": 1796243119945
+     }
+    },
+    {
+     "type": "text",
+     "text": "Output file does not exist (only `batch_001.csv`/`batch_002.csv` present). Batch read: 20 rows. Writing labels."
+    },
+    {
+     "type": "tool",
+     "id": "call_d17e409f033b4f74848ebae1",
+     "name": "write",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "path": "C:\\Users\\ogguo\\my-analysis\\courses\\data100_run3\\derived\\labels\\batch_003.csv",
+       "content": "id,type,difficulty,steps,needs_figure,evidence\nL18_C06,compute,basic,2,no,\"Var(2X1) = 2²Var(X1) = 4Var(X1) / Var(X1 + X2) = Var(X1) + Var(X2) + 2Cov(X1,X2) = 2Var(X1)\"\nL21_C25,recall,basic,1,no,each CTE is defined with WITH table_name AS (SELECT ...)\nL11_C21,recall,basic,1,no,It shows no pattern.\nfa24_q6_a,recall,basic,2,no,⃝ True ⃝ False It is possible to find a classifier that achieves 100% accuracy. ⃝ True ⃝ False\nL06_C05,recall,basic,1,no,Pandas str methods are vectorized: Series.str.<string_operation>() applies the operation to every string in the Series at once\nL20_C28,recall,basic,1,no,It provides a default value that is used when the user does not specify a value on insertion.\nL03_C25,recall,basic,1,no,\"The number of times each unique value appears, as a sorted Series.\"\nL14_C09,recall,basic,1,no,By taking the derivative at that point.\nL03_C29,recall,basic,1,no,It applies the anonymous function to the sorting column\nL20_C08,recall,basic,1,no,\"It renames a selected column, giving it an alias\"\nL11_C25,recall,basic,1,no,Exponentiate the log(Age) predictions\nfa24_q3_e_ii,recall,basic,2,no,\"which pair of hyperparameters (λ,d) is expected to lead to the highest model bias squared? / Answer: (λ = _________, d = _________)\"\nfa24_q1_e_iii,code,basic,1,no,\"Fill in blank (iii): / [df_to_plot[\"\"num_jacket_bought\"\"] <= 10]\"\nfa24_q1_b_ii,recall,basic,1,no,What is the population of this survey? / ⃝ Attendees who have bought jackets in the event shop.\nL22_C23,recall,basic,1,no,The loss surface is non-convex\nL19_C22,recall,basic,1,no,\"Probably not: adding new terms to a regularized model often improves predictive performance\"\nL25_C08,recall,basic,1,no,Minimizing the sum of squared perpendicular distances from the data points to the line.\nL24_C27,recall,basic,1,no,Inertia always decreases as k increases\nL22_C08,recall,basic,1,no,The sigmoid is S-shaped and maps -∞ to 0 and ∞ to 1\nL11_C11,recall,basic,1,no,\"That the constant model has a poorer fit than the linear model\"\n"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Created file successfully: courses/data100_run3/derived/labels/batch_003.csv"
+       }
+      ],
+      "metadata": {
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": 1796243115451,
+      "ran": 1796243119948,
+      "completed": 1796243119958
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "47e163ba0ae97cc9fbf42fcfc99121daa63c5f32",
+    "end": "1406328e16d0de866e0dc2e45692ec33a6e367da",
+    "files": [
+     "courses/data100_run3/derived/labels/batch_003.csv"
+    ]
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 2713,
+    "output": 782,
+    "reasoning": 7338,
+    "cache": {
+     "read": 13568,
+     "write": 0
+    }
+   },
+   "id": "msg_2386dcf92001C3ALbDoy0vxDZu",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796243120534,
+    "firstToken": 1796243121952,
+    "streamed": 1796243122263,
+    "completed": 1796243122450
+   },
+   "agent": "labeller",
+   "model": {
+    "id": "deepseek-v4.1-flash",
+    "providerID": "opencode-go",
+    "variant": "label"
+   },
+   "content": [
+    {
+     "type": "tool",
+     "id": "call_f6b771e1c35b41cc9c8fa561",
+     "name": "read",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "path": "C:\\Users\\ogguo\\my-analysis\\courses\\data100_run3\\derived\\labels\\batch_003.csv"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Read file C:\\Users\\ogguo\\my-analysis\\courses\\data100_run3\\derived\\labels\\batch_003.csv, lines 1-21\n1: id,type,difficulty,steps,needs_figure,evidence\n2: L18_C06,compute,basic,2,no,\"Var(2X1) = 2²Var(X1) = 4Var(X1) / Var(X1 + X2) = Var(X1) + Var(X2) + 2Cov(X1,X2) = 2Var(X1)\"\n3: L21_C25,recall,basic,1,no,each CTE is defined with WITH table_name AS (SELECT ...)\n4: L11_C21,recall,basic,1,no,It shows no pattern.\n5: fa24_q6_a,recall,basic,2,no,⃝ True ⃝ False It is possible to find a classifier that achieves 100% accuracy. ⃝ True ⃝ False\n6: L06_C05,recall,basic,1,no,Pandas str methods are vectorized: Series.str.<string_operation>() applies the operation to every string in the Series at once\n7: L20_C28,recall,basic,1,no,It provides a default value that is used when the user does not specify a value on insertion.\n8: L03_C25,recall,basic,1,no,\"The number of times each unique value appears, as a sorted Series.\"\n9: L14_C09,recall,basic,1,no,By taking the derivative at that point.\n10: L03_C29,recall,basic,1,no,It applies the anonymous function to the sorting column\n11: L20_C08,recall,basic,1,no,\"It renames a selected column, giving it an alias\"\n12: L11_C25,recall,basic,1,no,Exponentiate the log(Age) predictions\n13: fa24_q3_e_ii,recall,basic,2,no,\"which pair of hyperparameters (λ,d) is expected to lead to the highest model bias squared? / Answer: (λ = _________, d = _________)\"\n14: fa24_q1_e_iii,code,basic,1,no,\"Fill in blank (iii): / [df_to_plot[\"\"num_jacket_bought\"\"] <= 10]\"\n15: fa24_q1_b_ii,recall,basic,1,no,What is the population of this survey? / ⃝ Attendees who have bought jackets in the event shop.\n16: L22_C23,recall,basic,1,no,The loss surface is non-convex\n17: L19_C22,recall,basic,1,no,\"Probably not: adding new terms to a regularized model often improves predictive performance\"\n18: L25_C08,recall,basic,1,no,Minimizing the sum of squared perpendicular distances from the data points to the line.\n19: L24_C27,recall,basic,1,no,Inertia always decreases as k increases\n20: L22_C08,recall,basic,1,no,The sigmoid is S-shaped and maps -∞ to 0 and ∞ to 1\n21: L11_C11,recall,basic,1,no,\"That the constant model has a poorer fit than the linear model\""
+       }
+      ],
+      "metadata": {
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": 1796243121952,
+      "ran": 1796243122262,
+      "completed": 1796243122269
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "1406328e16d0de866e0dc2e45692ec33a6e367da",
+    "end": "1406328e16d0de866e0dc2e45692ec33a6e367da",
+    "files": []
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 8175,
+    "output": 64,
+    "reasoning": 0,
+    "cache": {
+     "read": 16256,
+     "write": 0
+    }
+   },
+   "id": "msg_2386ee191001E0DRdmzf0R7067",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796243122471,
+    "firstToken": 1796243124045,
+    "streamed": 1796243131724,
+    "completed": 1796243132350
+   },
+   "agent": "labeller",
+   "model": {
+    "id": "deepseek-v4.1-flash",
+    "providerID": "opencode-go",
+    "variant": "label"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "Now verify checks:\n\n1. Path: courses/data100_run3/derived/labels/batch_003.csv — correct.\n2. Header exact. ✓\n3. 20 rows data + header = 21 lines. ✓\n4. ids in input order: L18_C06, L21_C25, L11_C21, fa24_q6_a, L06_C05, L20_C28, L03_C25, L14_C09, L03_C29, L20_C08, L11_C25, fa24_q3_e_ii, fa24_q1_e_iii, fa24_q1_b_ii, L22_C23, L19_C22, L25_C08, L24_C27, L22_C08, L11_C11 ✓ matches input.\n5. Values valid. ✓\n6. Evidence spans present, ≤2 spans, ≤25 words:\n - Row 2: spans 2, tokens 16, both in answer. ✓\n - Row 3: \"each CTE is defined with WITH table_name AS (SELECT ...)\" — in answer: \"each CTE is defined with WITH table_name AS (SELECT ...),\" yes exact. ✓\n - Row 5: span present ✓ 19 tokens.\n - Row 6: present in answer ✓ (ends \"at once\" before comma). 17 tokens.\n - Row 7: present ✓.\n - Row 8: present ✓.\n - Row 9: present ✓.\n - Row 10: \"It applies the anonymous function to the sorting column\" ✓.\n - Row 11: ✓.\n - Row 12: \"Exponentiate the log(Age) predictions\" — answer: \"Exponentiate the log(Age) predictions; ...\" ✓.\n - Row 13: both spans ✓. tokens 22.\n - Row 14: \"Fill in blank (iii):\" ✓; `[df_to_plot[\"num_jacket_bought\"] <= 10]` ✓.\n - Row 15: \"What is the population of this survey?\" ✓; \"⃝ Attendees who have bought jackets in the event shop.\" ✓.\n - Row 16: \"The loss surface is non-convex\" ✓.\n - Row 17: \"Probably not: adding new terms to a regularized model often improves predictive performance\" ✓ (comma appears after? \"...predictive performance, but\" so span ends before comma — fine, no comma in span actually!). Wait: span text I quoted has no comma. I quoted it as `\"Probably not: adding new terms to a regularized model often improves predictive performance\"` with quotes. Check rule 7: quote only fields containing comma, double quote, CR or LF. This field has no comma... Does it? \"Probably not: adding new terms...\" — no comma. Hmm, so this field should be bare, per \"quote no other field\". That violates check 7 in the sense of unnecessary quoting? Check 7 says \"every field that holds a comma or a quote is quoted, and every quote inside a quoted field is doubled\". It doesn't strictly test that unneeded fields are unquoted, but the writing rule says quote no other field. Better fix to be safe.\n\nSimilarly row 8: \"The number of times each unique value appears, as a sorted Series.\" has comma → quoted ✓.\n\nRow 17 needs unquoting. Let me also check row 2: contains commas ✓ quoted.\n\nRow 13: commas ✓. Row 14: quotes ✓. Row 11: comma ✓. Row 11 fine.\n\nAny other unnecessarily quoted? Row 17 only.\n\n- Row 18: present ✓.\n - Row 19: ✓.\n - Row 20: \"The sigmoid is S-shaped and maps -∞ to 0 and ∞ to 1\" ✓ no comma → bare ✓.\n - Row 21: \"That the constant model has a poorer fit than the linear model\" has comma ✓ quoted.\n7. Fix row 17.\n8. difficulty matches steps ✓.\n\nFix row 17.",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796243124045,
+      "completed": 1796243131714
+     }
+    },
+    {
+     "type": "text",
+     "text": "One fix needed: row `L19_C22`'s evidence contains no comma, so it must be bare."
+    },
+    {
+     "type": "tool",
+     "id": "call_ef79c719fd1c48e093047488",
+     "name": "edit",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "path": "C:\\Users\\ogguo\\my-analysis\\courses\\data100_run3\\derived\\labels\\batch_003.csv",
+       "oldString": "L19_C22,recall,basic,1,no,\"Probably not: adding new terms to a regularized model often improves predictive performance\"",
+       "newString": "L19_C22,recall,basic,1,no,Probably not: adding new terms to a regularized model often improves predictive performance"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Edited courses/data100_run3/derived/labels/batch_003.csv (1 replacement)"
+       }
+      ],
+      "metadata": {
+       "files": [
+        {
+         "file": "courses/data100_run3/derived/labels/batch_003.csv",
+         "patch": "Index: courses/data100_run3/derived/labels/batch_003.csv\n===================================================================\n--- courses/data100_run3/derived/labels/batch_003.csv\n+++ courses/data100_run3/derived/labels/batch_003.csv\n@@ -13,9 +13,9 @@\n fa24_q3_e_ii,recall,basic,2,no,\"which pair of hyperparameters (λ,d) is expected to lead to the highest model bias squared? / Answer: (λ = _________, d = _________)\"\n fa24_q1_e_iii,code,basic,1,no,\"Fill in blank (iii): / [df_to_plot[\"\"num_jacket_bought\"\"] <= 10]\"\n fa24_q1_b_ii,recall,basic,1,no,What is the population of this survey? / ⃝ Attendees who have bought jackets in the event shop.\n L22_C23,recall,basic,1,no,The loss surface is non-convex\n-L19_C22,recall,basic,1,no,\"Probably not: adding new terms to a regularized model often improves predictive performance\"\n+L19_C22,recall,basic,1,no,Probably not: adding new terms to a regularized model often improves predictive performance\n L25_C08,recall,basic,1,no,Minimizing the sum of squared perpendicular distances from the data points to the line.\n L24_C27,recall,basic,1,no,Inertia always decreases as k increases\n L22_C08,recall,basic,1,no,The sigmoid is S-shaped and maps -∞ to 0 and ∞ to 1\n L11_C11,recall,basic,1,no,\"That the constant model has a poorer fit than the linear model\"\n",
+         "status": "modified",
+         "additions": 1,
+         "deletions": 1
+        }
+       ],
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": 1796243130957,
+      "ran": 1796243131721,
+      "completed": 1796243131735
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "1406328e16d0de866e0dc2e45692ec33a6e367da",
+    "end": "0173bd516edec1aa1595b807c4ac2a69653d5db1",
+    "files": [
+     "courses/data100_run3/derived/labels/batch_003.csv"
+    ]
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 936,
+    "output": 178,
+    "reasoning": 849,
+    "cache": {
+     "read": 24320,
+     "write": 0
+    }
+   },
+   "id": "msg_2386ee922001VypNbrh0gZlbOi",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796243132367,
+    "firstToken": 1796243133454,
+    "streamed": 1796243133884,
+    "completed": 1796243134022
+   },
+   "agent": "labeller",
+   "model": {
+    "id": "deepseek-v4.1-flash",
+    "providerID": "opencode-go",
+    "variant": "label"
+   },
+   "content": [
+    {
+     "type": "tool",
+     "id": "call_4ed5fabbb39b48c89b80efc4",
+     "name": "read",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "path": "C:\\Users\\ogguo\\my-analysis\\courses\\data100_run3\\derived\\labels\\batch_003.csv"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Read file C:\\Users\\ogguo\\my-analysis\\courses\\data100_run3\\derived\\labels\\batch_003.csv, lines 1-21\n1: id,type,difficulty,steps,needs_figure,evidence\n2: L18_C06,compute,basic,2,no,\"Var(2X1) = 2²Var(X1) = 4Var(X1) / Var(X1 + X2) = Var(X1) + Var(X2) + 2Cov(X1,X2) = 2Var(X1)\"\n3: L21_C25,recall,basic,1,no,each CTE is defined with WITH table_name AS (SELECT ...)\n4: L11_C21,recall,basic,1,no,It shows no pattern.\n5: fa24_q6_a,recall,basic,2,no,⃝ True ⃝ False It is possible to find a classifier that achieves 100% accuracy. ⃝ True ⃝ False\n6: L06_C05,recall,basic,1,no,Pandas str methods are vectorized: Series.str.<string_operation>() applies the operation to every string in the Series at once\n7: L20_C28,recall,basic,1,no,It provides a default value that is used when the user does not specify a value on insertion.\n8: L03_C25,recall,basic,1,no,\"The number of times each unique value appears, as a sorted Series.\"\n9: L14_C09,recall,basic,1,no,By taking the derivative at that point.\n10: L03_C29,recall,basic,1,no,It applies the anonymous function to the sorting column\n11: L20_C08,recall,basic,1,no,\"It renames a selected column, giving it an alias\"\n12: L11_C25,recall,basic,1,no,Exponentiate the log(Age) predictions\n13: fa24_q3_e_ii,recall,basic,2,no,\"which pair of hyperparameters (λ,d) is expected to lead to the highest model bias squared? / Answer: (λ = _________, d = _________)\"\n14: fa24_q1_e_iii,code,basic,1,no,\"Fill in blank (iii): / [df_to_plot[\"\"num_jacket_bought\"\"] <= 10]\"\n15: fa24_q1_b_ii,recall,basic,1,no,What is the population of this survey? / ⃝ Attendees who have bought jackets in the event shop.\n16: L22_C23,recall,basic,1,no,The loss surface is non-convex\n17: L19_C22,recall,basic,1,no,Probably not: adding new terms to a regularized model often improves predictive performance\n18: L25_C08,recall,basic,1,no,Minimizing the sum of squared perpendicular distances from the data points to the line.\n19: L24_C27,recall,basic,1,no,Inertia always decreases as k increases\n20: L22_C08,recall,basic,1,no,The sigmoid is S-shaped and maps -∞ to 0 and ∞ to 1\n21: L11_C11,recall,basic,1,no,\"That the constant model has a poorer fit than the linear model\""
+       }
+      ],
+      "metadata": {
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": 1796243133455,
+      "ran": 1796243133883,
+      "completed": 1796243133891
+     }
+    }
+   ],
+   "snapshot": {
+    "start": "0173bd516edec1aa1595b807c4ac2a69653d5db1",
+    "end": "0173bd516edec1aa1595b807c4ac2a69653d5db1",
+    "files": []
+   },
+   "finish": "tool-calls",
+   "rawFinish": "tool_calls",
+   "cost": 0,
+   "tokens": {
+    "input": 1097,
+    "output": 64,
+    "reasoning": 0,
+    "cache": {
+     "read": 25216,
+     "write": 0
+    }
+   },
+   "id": "msg_2386f0fcb001mcSlh6UtFsfM7n",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796243134036,
+    "firstToken": 1796243135238,
+    "streamed": 1796243139832,
+    "completed": 1796243139993
+   },
+   "agent": "labeller",
+   "model": {
+    "id": "deepseek-v4.1-flash",
+    "providerID": "opencode-go",
+    "variant": "label"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "All checks pass now. Row 17 evidence: does it actually appear exactly? \"Probably not: adding new terms to a regularized model often improves predictive performance, but that gain...\" Yes, substring present.\n\nReport.",
+     "native": {
+      "reasoningField": "reasoning_content"
+     },
+     "time": {
+      "created": 1796243135239,
+      "completed": 1796243139829
+     }
+    },
+    {
+     "type": "text",
+     "text": "**Batch 003 labelled**\n\n- Input: `courses/data100_run3/derived/label_batches/batch_003.csv`\n- Output: `courses/data100_run3/derived/labels/batch_003.csv` (created; 20 rows in, 20 rows out)\n\nCounts\n- `type`: recall 18, compute 1 (`L18_C06`), code 1 (`fa24_q1_e_iii`), other/unclear 0\n- `difficulty`: basic 20, advanced 0\n- `needs_figure`: no 20, yes 0\n- `other/unclear` ids: none\n\nRows where I had to choose (codebook silent or borderline)\n- `L18_C06`: counted the answer's two equation chains as 2 steps (not one per equality sign) → basic.\n- `fa24_q6_a`: two True/False lines → 2 steps; the answer cell holds only `⃝ True | ⃝ False`, but the demand is clear, so labelled on the question side.\n- `fa24_q3_e_ii`: two printed blanks in one answer slot (λ and d) → 2 steps; the CV-error table is present as text in the item, and the corrupted formula is context only, so `recall` / `no`.\n- `fa24_q1_e_iii`: counted only blank (iii), per \"this item only\" → 1 step, `code`.\n- Cards with one question and no printed slots (`L21_C25`, `L11_C21`, etc.): 1 step, following codebook §3's \"basic (1 statement)\" card example.\n- `L11_C11`: RMSE values 7.72 vs 4.31 are compared, not combined; no work shown → `recall`.\n\nConfirmation: the output path returned \"File not found\" before the run; the file was written once and re-read, and all eight checks pass after unquoting the `L19_C22` evidence field.\n\nNothing was left unlabelled; nothing failed to check."
+    }
+   ],
+   "snapshot": {
+    "start": "0173bd516edec1aa1595b807c4ac2a69653d5db1",
+    "end": "0173bd516edec1aa1595b807c4ac2a69653d5db1",
+    "files": []
+   },
+   "finish": "stop",
+   "rawFinish": "stop",
+   "cost": 0,
+   "tokens": {
+    "input": 898,
+    "output": 444,
+    "reasoning": 44,
+    "cache": {
+     "read": 26240,
+     "write": 0
+    }
+   },
+   "id": "msg_2386f1650001f2GUFUCz7HtbIw",
+   "type": "assistant"
+  },
+  {
+   "time": {
+    "created": 1796243139999
+   },
+   "outcome": "succeeded",
+   "id": "msg_2386f2d9f001yuVKVnmaOwOKhe",
+   "type": "idle"
+  }
+ ]
+}
