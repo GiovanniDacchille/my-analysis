@@ -10,7 +10,7 @@ Individual AI project, 20595 Business Analytics (Bocconi, MSc DSBA).
 | [`reflection.md`](reflection.md) | **The reflection**: where the agents went wrong, how I found out, and what I would do differently |
 | [`mistakes.md`](mistakes.md) | **Verification**: all 52 problems found, with who made each, its type, how it was found and what changed |
 | [`logs/sessions/`](logs/sessions/) | **Verification**: the exported OpenCode sessions (prompts, tool calls, outputs, model and version), listed in `logs/sessions/index.csv` |
-| git history (`.git/`) | **Verification**: when each file was committed and every change since. For example, `git log --stat -- plan.md courses/data100/results/decisions.md` lets you check that the decision rules were committed before the results they judge. The run-4 model settings are on the branch `strong-model`. |
+| git history (`.git/`) | **Verification**: when each file was committed and every change since. For example, `git log --stat -- plan.md courses/data100/results/decisions.md` lets you check that the decision rules were committed before the results they judge. The run-4 model settings are on the branch `strong-model`. Online: https://github.com/GiovanniDacchille/my-analysis_3264871 |
 
 **Note on analysis vs reflection.** The line between the two is blurred in this project, because the agents' reliability is itself part of the results. Some parts of `analysis.md` might better suit the reflection: how far the agents' outputs can be trusted (section 1.9), why the pipeline is built the way it is (section 2.4) and what the larger model changed (section 3.1). I kept them in the analysis because the results depend on them, and `reflection.md` points back to `mistakes.md` for the details.
 

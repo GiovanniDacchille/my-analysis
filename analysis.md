@@ -179,6 +179,8 @@ In some rounds the weighted deck did put more of its copies on cards the held-ou
 
 The in-sample result (−6.42 pp, on the very exams the mix was built from) rules out the explanation `plan.md` expected first, that the mix changes between years. The loss comes from how copies are spread over cards, not from the mix moving.
 
+**Is the result built into the memory rule?** Partly, and it is worth saying plainly. With a rule where each extra copy adds less, an even spread is favoured before looking at any data. But only up to a point: moving copies pays as soon as the past exams point at the right cards strongly enough (about 2.5 times more likely to be needed, as above). So the test really asks whether the past exams' type × difficulty mix gives that much targeting. It did not, not even in-sample. The weighted deck did aim better (up to 19.0% of its copies on needed cards, against at most 5.9%), but not enough to pay for the hundreds of needed cards that fell to one copy. A rule where every copy adds the same would favour concentrating copies; it was not tested.
+
 ### 1.9 How far the inputs can be trusted
 
 The headline uses the agents' labels and coverage, so their quality bounds what the headline means.
